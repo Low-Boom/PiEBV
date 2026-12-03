@@ -45,6 +45,42 @@ class Board:
         for t in old:
             self.b.RemoveNative(t)
 
+    def split_tees(self):
+        """Where a track end is on the centre line of a track of the same net, split that track there."""
+        n = 0
+        segs = [t for t in self.b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T]
+        ends = {}
+        for t in segs:
+            for e in (t.GetStart(), t.GetEnd()):
+                ends.setdefault((t.GetNetCode(), t.GetLayer()), set()).add((e.x, e.y))
+        for t in segs:
+            a, c = t.GetStart(), t.GetEnd()
+            dx, dy = c.x - a.x, c.y - a.y
+            ll = float(dx * dx + dy * dy)
+            cut = []
+            for ex, ey in ends.get((t.GetNetCode(), t.GetLayer()), ()):
+                if (ex, ey) in ((a.x, a.y), (c.x, c.y)) or ll == 0:
+                    continue
+                u = ((ex - a.x) * dx + (ey - a.y) * dy) / ll
+                if 0 < u < 1 and abs((ex - a.x) * dy - (ey - a.y) * dx) / ll ** 0.5 < 1000:   # 1 um
+                    cut.append((u, ex, ey))
+            last = (a.x, a.y)
+            for u, ex, ey in sorted(cut):
+                if (ex, ey) == last:
+                    continue
+                s = pcbnew.PCB_TRACK(self.b)
+                s.SetNet(t.GetNet())
+                s.SetLayer(t.GetLayer())
+                s.SetWidth(t.GetWidth())
+                s.SetStart(pcbnew.VECTOR2I(*last))
+                s.SetEnd(pcbnew.VECTOR2I(ex, ey))
+                self.b.Add(s)
+                last = (ex, ey)
+                n += 1
+            if cut:
+                t.SetStart(pcbnew.VECTOR2I(*last))
+        return n
+
     def prune(self, nets=None):
         """Remove track pieces that have a free end (left over escape tracks). Returns the count."""
         removed = 0

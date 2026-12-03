@@ -80,6 +80,9 @@ for spec in ('U20.1',):                # too small for thermal spokes; it has it
 def in_island(net, p, shrink=0.7):
     if net == 'GND':
         return True
+    if PRIO.get(net, 2) < 2 and any(r[0] - 0.7 <= p[0] <= r[2] + 0.7 and r[1] - 0.7 <= p[1] <= r[3] + 0.7
+                                    for n, rs in ISLANDS.items() if PRIO.get(n, 2) == 2 for r in rs):
+        return False                   # an island with a higher priority has this area
     return any(r[0] + shrink <= p[0] <= r[2] - shrink and r[1] + shrink <= p[1] <= r[3] - shrink
                for r in ISLANDS[net])
 
@@ -114,6 +117,18 @@ brd.via('GND', (247.45, g[1]))
 a, c = pad('U16.1'), pad('C15.1')                        # +5V_PD passes below that via
 brd.track('/+5V_PD', 'F', [a, (246.75, a[1]), (246.95, a[1] + 0.2), (c[0], a[1] + 0.2)], 0.4)
 DONE = {('U16', '2'), ('U20', '6')}
+
+# J17: the two VBUS pads join on B.Cu, so that the CC pads between them can go out on F.Cu
+for name in ('A9', 'B9'):
+    v = pad('J17.' + name)
+    brd.track('/VBUS_PD', 'F', [v, (280.9, v[1])], 0.5)
+    for x in (281.8, 280.9):
+        brd.via('/VBUS_PD', (x, v[1]))
+for x in (281.8, 280.9):
+    brd.track('/VBUS_PD', 'B', [(x, pad('J17.A9')[1]), (x, pad('J17.B9')[1])], 0.5)
+for name in ('A5', 'B5'):
+    v = pad('J17.' + name)
+    brd.track(brd.padnet('J17.' + name), 'F', [v, (280.0, v[1])], 0.2)
 
 # ---- wide local nets ------------------------------------------------------------------------
 g5 = Grid(brd, 0.5)

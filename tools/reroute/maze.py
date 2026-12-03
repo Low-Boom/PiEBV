@@ -314,7 +314,7 @@ def components(grid, netname):
     return comps
 
 
-def connect(grid, netname, width=None, layers=LAYERS, via_cost=12.0, verbose=True):
+def connect(grid, netname, width=None, layers=LAYERS, via_cost=12.0, verbose=True, limit=600000):
     """Join all copper of a net. Returns the number of connections that failed."""
     code = grid.brd.net(netname).GetNetCode()
     comps = components(grid, netname)
@@ -349,7 +349,7 @@ def connect(grid, netname, width=None, layers=LAYERS, via_cost=12.0, verbose=Tru
         for margin in (40, 120, 400):
             win = (max(0, min(xs) - margin), max(0, min(ys) - margin), min(NX - 1, max(xs) + margin), min(NY - 1, max(ys) + margin))
             path = grid.search(code, srcs, lambda ix, iy, l: (ix, iy, l) in others, hpt=hpt, layers=layers,
-                               via_cost=via_cost, window=win)
+                               via_cost=via_cost, window=win, limit=limit)
             if path:
                 break
         if not path:
