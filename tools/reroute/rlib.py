@@ -45,6 +45,33 @@ class Board:
         for t in old:
             self.b.RemoveNative(t)
 
+    def prune(self, nets=None):
+        """Remove track pieces that have a free end (left over escape tracks). Returns the count."""
+        removed = 0
+        while True:
+            tr = [t for t in self.b.GetTracks() if nets is None or t.GetNetname() in nets]
+            segs = [t for t in tr if t.Type() != pcbnew.PCB_VIA_T]
+            vias = [t for t in tr if t.Type() == pcbnew.PCB_VIA_T]
+            pads = {}
+            for f in self.b.GetFootprints():
+                for p in f.Pads():
+                    pads.setdefault(p.GetNetCode(), []).append(p)
+            dead = []
+            for t in segs:
+                for e in (t.GetStart(), t.GetEnd()):
+                    ok = any(p.HitTest(e) and (p.HasHole() or p.IsOnLayer(t.GetLayer())) for p in pads.get(t.GetNetCode(), []))
+                    ok = ok or any(v.GetNetCode() == t.GetNetCode() and v.HitTest(e) for v in vias)
+                    ok = ok or any(o is not t and o.GetLayer() == t.GetLayer() and o.GetNetCode() == t.GetNetCode()
+                                   and o.HitTest(e) for o in segs if o.m_Uuid != t.m_Uuid)
+                    if not ok:
+                        dead.append(t)
+                        break
+            if not dead:
+                return removed
+            for t in dead:
+                self.b.RemoveNative(t)
+            removed += len(dead)
+
     def net(self, name):
         n = self.b.FindNet(name)
         assert n is not None, name
