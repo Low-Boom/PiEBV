@@ -81,6 +81,7 @@ def plen(pts):
 
 def chamfer(pts, c=0.5):
     """Replace each 90 degree corner with a 45 degree chamfer (size c, limited by the segments)."""
+    pts = [p for i, p in enumerate(pts) if i == 0 or math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-9]
     out = [pts[0]]
     n = len(pts)
     for i in range(1, n - 1):
