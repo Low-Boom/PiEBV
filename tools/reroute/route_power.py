@@ -15,10 +15,9 @@ pad = brd.pad
 # In2 islands: net -> rectangles (x1, y1, x2, y2). +5V has priority 1, the others 2 (they cut +5V).
 ISLANDS = {      # rectangles: where a plane via of the net can go
     '+3V3': [(139.5, 30.5, 265.0, 37.8), (139.5, 37.6, 146.0, 44.5), (236.8, 37.6, 265.0, 46.5)],
-    '+5V': [(130.5, 46.9, 227.8, 129.5), (130.5, 30.5, 139.0, 47.1), (227.6, 106.5, 248.0, 114.0),
-            (196.0, 38.3, 217.0, 47.1)],
-    '+VCAM': [(172.0, 74.5, 207.5, 97.0), (135.5, 85.5, 218.5, 129.5), (228.4, 47.0, 232.4, 88.5),
-              (228.4, 39.5, 234.2, 51.5)],
+    '+5V': [(130.5, 46.9, 227.8, 100.2), (130.5, 30.5, 139.0, 47.1), (196.0, 38.3, 217.0, 47.1)],
+    '+VCAM': [(172.0, 74.5, 207.5, 97.0), (135.5, 85.5, 218.5, 129.5), (218.3, 100.7, 232.4, 104.7),
+              (228.4, 47.0, 232.4, 104.7), (228.4, 39.5, 234.2, 51.5)],
     '+12V': [(234.8, 48.5, 250.5, 79.7), (243.5, 79.5, 250.5, 100.5)],
     '/VBUS_SW': [(235.5, 80.3, 242.9, 104.5), (235.5, 101.2, 269.5, 104.5), (266.2, 101.2, 274.0, 128.5)],
 }
@@ -26,22 +25,24 @@ OUTLINE = {      # the same areas as one outline for each zone
     '+3V3': [(139.5, 30.5), (265, 30.5), (265, 46.5), (236.8, 46.5), (236.8, 37.8), (146, 37.8), (146, 44.5),
              (139.5, 44.5)],
     '+5V': [(130.5, 30.5), (139, 30.5), (139, 46.9), (196, 46.9), (196, 38.3), (217, 38.3), (217, 46.9),
-            (227.8, 46.9), (227.8, 106.5), (248, 106.5), (248, 114), (227.8, 114), (227.8, 129.5), (130.5, 129.5)],
-    # +VCAM: one island below the camera buffers and all B.Cu camera lines, one at the mux U20.
-    # A 0.5 mm track joins them (VCAM_LINK), so that the +5V island can go between them.
-    '+VCAM': [(172, 74.5), (207.5, 74.5), (207.5, 85.5), (218.5, 85.5), (218.5, 129.5), (135.5, 129.5),
-              (135.5, 85.5), (172, 85.5)],
-    '+VCAM mux': [(228.4, 39.5), (234.2, 39.5), (234.2, 51.5), (232.4, 51.5), (232.4, 88.5), (228.4, 88.5)],
+            (227.8, 46.9), (227.8, 100.2), (218.2, 100.2), (218.2, 129.5), (130.5, 129.5)],
+    # +VCAM: one island, from the mux U20 down a strip, then below the camera buffers and all B.Cu camera lines.
+    # U16 is on the +5V side of the strip, so that no island needs a link on another layer.
+    '+VCAM': [(172, 74.5), (207.5, 74.5), (207.5, 85.5), (218.5, 85.5), (218.5, 100.7), (228.4, 100.7), (228.4, 39.5),
+              (234.2, 39.5), (234.2, 51.5), (232.4, 51.5), (232.4, 104.7), (218.5, 104.7), (218.5, 129.5),
+              (135.5, 129.5), (135.5, 85.5), (172, 85.5)],
     '+12V': [(234.8, 48.5), (250.5, 48.5), (250.5, 100.5), (243.5, 100.5), (243.5, 79.7), (234.8, 79.7)],
     '/VBUS_SW': [(235.5, 80.3), (242.9, 80.3), (242.9, 101.2), (274, 101.2), (274, 128.5), (266.2, 128.5),
                  (266.2, 104.5), (235.5, 104.5)],
 }
 PRIO = {'+5V': 1}
-WIDE = ['/VBUS_PD', '/+5V_PD', 'Net-(U15-SW)', '/+12V_FAN']          # 0.5 mm tracks, no island
+WIDE = ['/VBUS_PD', 'Net-(U15-SW)', '/+12V_FAN']                     # 0.5 mm tracks, no island
+WIDE10 = ['/+5V_PD']                                                 # 1.0 mm: the buck output to U16
 NARROW = ['Net-(U15-BST)', '+1V8']
 PLANE = ['GND'] + list(ISLANDS)
 
-brd.clear(PLANE + WIDE + NARROW)
+brd.place('U16', 224.5, 93.0)             # on the +5V side of the +VCAM strip
+brd.clear(PLANE + WIDE + WIDE10 + NARROW)
 for z in list(b.Zones()):
     if not z.GetIsRuleArea() or z.GetZoneName().startswith('no pour:'):
         b.RemoveNative(z)
@@ -106,7 +107,7 @@ ESCAPE = {
     ('U20', '1'): u20('1', 0.6, 0.6, 0.56), ('U20', '2'): u20('2', 0.8, 0.8, 0.96),
     ('U20', '3'): u20('3', 0.8, -0.8, 0.96), ('U20', '4'): u20('4', 0.6, -0.6, 0.56),
     ('U20', '5'): u20('5', -0.6, -0.6, 0.56), ('U20', '7'): u20('7', -0.6, 0.6, 0.96),
-    ('U16', '3'): [pad('U16.3'), (246.7, pad('U16.3')[1]), (247.3, pad('U16.3')[1] - 0.6)],
+    ('U16', '3'): [pad('U16.3'), (pad('U16.3')[0] + 0.56, pad('U16.3')[1]), (pad('U16.3')[0] + 1.16, pad('U16.3')[1] - 0.6)],
 }
 for (ref, pin), pts in ESCAPE.items():
     n = brd.padnet(ref + '.' + pin)
@@ -116,10 +117,10 @@ a5, a6 = pad('U20.5'), pad('U20.6')                      # the two +3V3 pins sha
 brd.track('+3V3', 'F', [a6, (a5[0] - 0.56, a6[1]), (a5[0] - 0.56, a5[1])], 0.2)
 ESCAPE[('U20', '6')] = ESCAPE[('U20', '5')]
 g = pad('U16.2')                                         # U16 GND: the middle pin, straight out to a via
-brd.track('GND', 'F', [g, (247.45, g[1])], 0.2)
-brd.via('GND', (247.45, g[1]))
-a, c = pad('U16.1'), pad('C15.1')                        # +5V_PD passes below that via
-brd.track('/+5V_PD', 'F', [a, (246.75, a[1]), (246.95, a[1] + 0.2), (c[0], a[1] + 0.2)], 0.4)
+brd.track('GND', 'F', [g, (g[0] + 1.31, g[1])], 0.2)
+brd.via('GND', (g[0] + 1.31, g[1]))
+a = pad('U16.1')                                         # +5V_PD passes below that via, then gets wide
+brd.track('/+5V_PD', 'F', [a, (a[0] + 0.61, a[1]), (a[0] + 0.81, a[1] + 0.2), (a[0] + 3.2, a[1] + 0.2)], 0.4)
 DONE = {('U16', '2'), ('U20', '6')}
 
 # J17: the two VBUS pads join on B.Cu, so that the CC pads between them can go out on F.Cu
@@ -139,6 +140,18 @@ g5 = Grid(brd, 0.5)
 fails = 0
 for n in WIDE:
     fails += connect(g5, n, 0.5, layers=('F',))
+g10 = Grid(brd, 1.0)                                     # +5V_PD: 1.0 mm from the U16 escape to C15,
+code = brd.net('/+5V_PD').GetNetCode()                   # then 0.5 mm for the other pads (U15.1 is a sense pin)
+e, c15 = (a[0] + 3.2, a[1] + 0.2), pad('C15.1')
+path = g10.search(code, [cell(e) + ('F',)],
+                  lambda i, j, l: abs(pos(i, j)[0] - c15[0]) <= 0.4 and abs(pos(i, j)[1] - c15[1]) <= 0.3,
+                  hpt=cell(c15), layers=('F',), limit=4000000)
+if path:
+    g10.commit('/+5V_PD', path, 1.0, start_pt=e, end_pt=pos(*path[-1][:2]))
+else:
+    print('  NO ROUTE +5V_PD U16 to C15')
+    fails += 1
+fails += connect(Grid(brd, 0.5), '/+5V_PD', 0.5, layers=('F',))
 
 # ---- one plane via for each SMD pad of a plane net -----------------------------------------
 g3 = Grid(brd, 0.3)
@@ -180,31 +193,10 @@ for net in PLANE:
             continue
         g3.commit(net, path, 0.3, start_pt=start, via_end=True)
         count[net] = count.get(net, 0) + 1
-# ---- +VCAM: join the mux island and the camera island with one 0.5 mm track ------------------
-g5 = Grid(brd, 0.5)
-code = brd.net('+VCAM').GetNetCode()
-ends = []
-for want, rect in (((230.4, 86.5), (229.2, 80.0, 231.6, 87.7)), ((206.0, 86.5), (200.0, 76.0, 206.7, 96.0))):
-    cx, cy = cell(want)
-    best = min(((abs(i - cx) + abs(j - cy), i, j) for i in range(cx - 60, cx + 61) for j in range(cy - 60, cy + 61)
-                if rect[0] <= pos(i, j)[0] <= rect[2] and rect[1] <= pos(i, j)[1] <= rect[3]
-                and g5.via_ok(i, j, code) and g5.free('F', i, j, code) and g5.free('B', i, j, code)))
-    ends.append((best[1], best[2]))
-    brd.via('+VCAM', pos(best[1], best[2]))
-    g5.add_via(code, pos(best[1], best[2]))
-(ax, ay), (bx, by) = ends
-path = g5.search(code, [(ax, ay, 'F'), (ax, ay, 'B')], lambda i, j, l: (i, j) == (bx, by), hpt=(bx, by),
-                 window=(bx - 100, min(ay, by) - 200, ax + 100, max(ay, by) + 200), limit=4000000)
-if path:
-    g5.commit('+VCAM', path, 0.5, start_pt=pos(ax, ay), end_pt=pos(bx, by))
-    print('VCAM link: via %s to via %s' % (pos(ax, ay), pos(bx, by)))
-else:
-    print('  NO VCAM LINK')
-    fails += 1
 g3 = Grid(brd, 0.3)
 for n in NARROW:
     fails += connect(g3, n, 0.3)
-print('plane vias:', count, ' failures:', fails, ' pruned:', brd.prune(set(PLANE + WIDE + NARROW)))
+print('plane vias:', count, ' failures:', fails, ' pruned:', brd.prune(set(PLANE + WIDE + WIDE10 + NARROW)))
 
 if '--fill' in sys.argv:
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())

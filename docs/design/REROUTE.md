@@ -30,7 +30,8 @@ The board is not built. The signal simulation was run on this routing; see [Simu
 2. **VBUS gate.** See [VBUS gate](#vbus-gate-q3-u25).
 3. **Placement.** Camera headers J1–J6 at 15 mm pitch from x = 143. The power input group (J17,
    U14, buck, fan supply, VBUS gate) at the bottom right. The camera buffers U1–U6 and C1–C3 moved
-   so that the camera lines leave the buffers without crossings.
+   so that the camera lines leave the buffers without crossings. U16 moved to the +5V island (see
+   [Power islands](#power-islands-in2cu)).
 4. **Routing.** All tracks are new. See the sections below.
 
 ## VBUS gate (Q3, U25)
@@ -121,19 +122,24 @@ The map is made by `tools/reroute/island_map.py`. The copper of the layer:
 
 | Island | Copper area | Plane vias from SMD pads |
 |---|---|---|
-| +5V | 4168 mm² | 14 |
-| +VCAM (cameras) | 3758 mm² | 15 for the two +VCAM islands, and the 2 vias of the link |
-| +VCAM (mux U20) | 214 mm² | |
+| +VCAM | 4076 mm² | 15 |
+| +5V | 3776 mm² | 14 |
 | +3V3 | 1169 mm² | 18 |
 | +12V | 620 mm² | 15 |
 | VBUS_SW | 459 mm² | 8 |
-| GND (the remaining area) | 4115 mm² | 82 GND vias go to In1 and to the GND fills |
+| GND (the remaining area) | 4410 mm² | 82 GND vias go to In1 and to the GND fills |
 
 - Each SMD pad of a plane net has its own via through a short 0.3 mm track. Through-hole pins
   connect directly.
-- **The two +VCAM islands** are joined by one 0.5 mm F.Cu track, 24.4 mm long, between a via at
-  (230.4, 86.5) and a via at (206.0, 86.5). This lets the +5V island go between them from U16 to
-  the Pico. The parts on the camera island are U1–U6 with C1–C3.
+- **Each rail is one island. No island has a link on another layer.** +VCAM goes from the mux U20
+  down a 4 mm strip (x 228.4–232.4), then west (y 100.7–104.7) into the area below the camera
+  buffers and the camera headers.
+- **U16 is on the +5V side of the +VCAM strip**, at (224.5, 93.0). It was at (245.3, 110.2), where
+  the +VCAM strip was between U16 and the +5V island. The surface track `+5V_PD` (buck output to
+  U16) is now 1.0 mm wide and 27.3 mm long from C15 to U16 (0.4 mm for the last 3.3 mm at the pin).
+  Its calculated resistance is approximately 14 mΩ (35 µm copper). The other `+5V_PD` tracks
+  (L1, C14, C15, the sense pin U15.1) are 0.5 mm. `PWM_TRIG_TAP` runs beside this track for 9.2 mm
+  with a 0.29 mm gap; `+5V_PD` is the filtered buck output.
 - **J17.** The two VBUS pads are joined on B.Cu (two 0.5 mm tracks, two vias at each pad). The
   CC1 and CC2 tracks leave the pads between them on F.Cu.
 - +1V8 has no island. It is a 0.3 mm track.

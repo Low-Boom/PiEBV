@@ -8,12 +8,12 @@ GP11 edge start to the camera header pin 4 (J1-J6), reference level VCAM / 2, J1
 
 | +VCAM | corner | camera rise min (ns) | max | camera fall min (ns) | max | J12 minus camera, rise (ns) | fall (ns) |
 |---|---|---|---|---|---|---|---|
-| 1.8 V | min | 7.01 | 7.11 | 7.55 | 7.65 | 3.35 | 2.25 |
-| 1.8 V | typ | 10.95 | 11.01 | 11.31 | 11.36 | 10.49 | 9.47 |
-| 1.8 V | max | 18.78 | 18.81 | 19.03 | 19.06 | 13.24 | 12.47 |
+| 1.8 V | min | 7.01 | 7.11 | 7.56 | 7.65 | 3.35 | 2.25 |
+| 1.8 V | typ | 10.96 | 11.01 | 11.31 | 11.36 | 10.49 | 9.47 |
+| 1.8 V | max | 18.78 | 18.81 | 19.03 | 19.07 | 13.24 | 12.47 |
 | 3.3 V | min | 5.82 | 5.92 | 5.28 | 5.52 | 4.54 | 4.45 |
-| 3.3 V | typ | 8.40 | 8.50 | 7.67 | 7.70 | 13.02 | 13.12 |
-| 3.3 V | max | 10.88 | 10.93 | 10.00 | 10.04 | 21.13 | 21.49 |
+| 3.3 V | typ | 8.40 | 8.51 | 7.68 | 7.70 | 13.02 | 13.12 |
+| 3.3 V | max | 10.88 | 10.93 | 10.01 | 10.04 | 21.13 | 21.49 |
 
 The three corners use the same corner for the camera gates and for U19, as signal_sim.py does in its own offset table; that table also crosses the corners. At 3.3 V the camera gates are faster, so J12 is later relative to the camera pin than at 1.8 V. Measure the offset for the +VCAM setting in use (docs/FIRST_BOARD_CHECKS.md, check 4).
 

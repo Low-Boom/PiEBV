@@ -62,19 +62,18 @@ for f in b.GetFootprints():                # through-hole pins on an island net
         if p.HasHole() and n in COL and n != 'GND':
             o.append('<rect x="%s" y="%s" width="9" height="9" fill="%s" stroke="white" stroke-width="1.2"/>'
                      % (X(M(p.GetPosition().x) - 0.375), Y(M(p.GetPosition().y) - 0.375), DARK[n]))
-for t in b.GetTracks():                    # the +VCAM link track
-    if t.Type() != pcbnew.PCB_VIA_T and t.GetNetname() == '+VCAM' and M(t.GetWidth()) == 0.5:
-        o.append('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="6" stroke-dasharray="10 5"/>'
-                 % (X(M(t.GetStart().x)), Y(M(t.GetStart().y)), X(M(t.GetEnd().x)), Y(M(t.GetEnd().y)), DARK['+VCAM']))
+for t in b.GetTracks():                    # the +5V_PD surface track (buck output to U16)
+    if t.Type() != pcbnew.PCB_VIA_T and t.GetNetname() == '/+5V_PD' and M(t.GetWidth()) >= 0.4:
+        o.append('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#a8590c" stroke-width="%.1f" stroke-linecap="round" '
+                 'stroke-dasharray="10 6"/>' % (X(M(t.GetStart().x)), Y(M(t.GetStart().y)), X(M(t.GetEnd().x)),
+                                                 Y(M(t.GetEnd().y)), M(t.GetWidth()) * K))
 LBL = {'+5V': (150, 60), '+VCAM': (160, 104), '+3V3': (190, 34), '+12V': (242.6, 64), '/VBUS_SW': (254, 102.9),
        'GND': (268, 66)}
 for n, (x, y) in LBL.items():
     o.append('<text x="%s" y="%s" font-size="26" font-weight="bold" text-anchor="middle" fill="%s" stroke="white" '
              'stroke-width="5" paint-order="stroke">%s</text>' % (X(x), Y(y), DARK[n], n.lstrip('/')))
-o.append('<text x="%s" y="%s" font-size="15" text-anchor="middle" fill="%s" stroke="white" stroke-width="4" '
-         'paint-order="stroke">+VCAM link, 0.5 mm F.Cu track</text>' % (X(218.2), Y(83.9), DARK['+VCAM']))
-o.append('<text x="%s" y="%s" font-size="15" text-anchor="middle" fill="%s" stroke="white" stroke-width="4" '
-         'paint-order="stroke">+VCAM (mux U20)</text>' % (X(231), Y(70), DARK['+VCAM']))
+o.append('<text x="%s" y="%s" font-size="15" text-anchor="middle" fill="#a8590c" stroke="white" stroke-width="4" '
+         'paint-order="stroke">+5V_PD, 1.0 mm F.Cu track (buck to U16)</text>' % (X(246), Y(98.6)))
 x = 10
 for n in ('+5V', '+VCAM', '+3V3', '+12V', '/VBUS_SW', 'GND'):
     o.append('<rect x="%d" y="%d" width="26" height="26" fill="%s" stroke="%s"/>' % (x, H * K + 22, COL[n], DARK[n]))
