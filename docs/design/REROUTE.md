@@ -45,7 +45,7 @@ is off until `VBUS_PD` is above the threshold.
 | R71, R72 | 100 kΩ, 24 kΩ | divider from `VBUS_PD` to the reference pin of U25 |
 | R73 | 6.8 kΩ | gate to source of Q3 (keeps Q3 off) |
 | R74 | 6.8 kΩ | cathode of U25 to the gate of Q3 |
-| C39 | 1 µF | gate to source of Q3 (slow turn-on, time constant approximately 3.4 ms) |
+| C39 | 1 µF 50 V X7R, 0805 (LCSC C28323, the same part as C37) | gate to source of Q3 (slow turn-on, time constant approximately 3.4 ms) |
 
 - **Threshold:** 2.495 V × (1 + 100/24) = 12.9 V, plus the reference pin current through R71
   (2 µA typical × 100 kΩ = 0.2 V): approximately 13.1 V. A 15 V contract switches the rail on. A

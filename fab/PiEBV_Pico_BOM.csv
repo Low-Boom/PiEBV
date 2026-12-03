@@ -1,6 +1,6 @@
 "Reference","Value","Footprint","Qty","DNP","LCSC"
 "C1-C5,C9,C13,C20,C21,C25-C30","0.1uF 50V X7R","Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder","15","","C49678"
-"C6,C11,C16,C23,C24,C37,C38","1uF 50V X7R","Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder","7","","C28323"
+"C6,C11,C16,C23,C24,C37,C38,C39","1uF 50V X7R","Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder","8","","C28323"
 "C7","2.2uF 16V X7R","Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder","1","","C28234"
 "C10,C12,C17,C22","10uF 50V X7R","Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder","4","","C89632"
 "C14,C15","22uF 25V X5R","Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder","2","","C45783"
