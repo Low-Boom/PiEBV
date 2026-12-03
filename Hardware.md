@@ -2,6 +2,10 @@
 
 This page is the bench reference for the PiEBV board: the parts, the pins, the limits, the jumpers and the LEDs. The board has a socketed Raspberry Pi Pico 2 W on 4 copper layers. To *use* the board, see the [README](README.md). The reasons, the analysis and the history are in the [design notes](docs/DESIGN_NOTES.md).
 
+> **Branch `pcb-reroute`:** the board was routed again and a VBUS gate was added. The board views,
+> the positions and the power description on this page are those of the board before the re-route.
+> The facts of the new board are in [docs/design/REROUTE.md](docs/design/REROUTE.md).
+
 **Board revision 2** (2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. DRC gives one accepted warning on the U14 footprint (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)). Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
 
 ## Contents

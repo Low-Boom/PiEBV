@@ -5,6 +5,10 @@ power-good gate, the fan supply, the +VCAM mux with its data-sheet values and lo
 derivation of the board output rating.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
+> **Branch `pcb-reroute`:** U17 (+12 V) and U24 (fan) are now on the gated rail `VBUS_SW`, not on
+> `VBUS_PD`. See [VBUS gate](REROUTE.md#vbus-gate-q3-u25). The island data on this page is that of
+> the board before the re-route.
+
 ---
 
 ## Supply overview

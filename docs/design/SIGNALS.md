@@ -6,6 +6,10 @@ and the output mode, External Sync Out timing, the camera line series resistors,
 interlock and the status LED circuits.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
+> **Branch `pcb-reroute`:** the board was routed again. The track lengths and the skew values on
+> this page are those of the board before the re-route. The new lengths are in
+> [REROUTE.md](REROUTE.md).
+
 ---
 
 ## Camera signal chains

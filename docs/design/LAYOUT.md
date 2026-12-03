@@ -4,6 +4,10 @@ This page gives the board images of each layer, the stackup, the finish and foot
 EuroCard mechanics, the routing, the power islands on In2.Cu and the KiCad checks.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
+> **Branch `pcb-reroute`:** the board was routed again. The routing, the lengths, the island shapes
+> and the build steps on this page are those of the board before the re-route. The facts of the
+> new board are in [REROUTE.md](REROUTE.md).
+
 ---
 
 ## Board images
