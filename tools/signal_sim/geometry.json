@@ -528,7 +528,7 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 73.6,
-     "frac_gap_lt_0p35mm": 0.862,
+     "frac_gap_lt_0p35mm": 0.863,
      "frac_gap_lt_0p6mm": 0.913,
      "frac_gap_lt_1mm": 0.955
     },

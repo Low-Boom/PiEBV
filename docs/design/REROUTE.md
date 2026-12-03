@@ -136,10 +136,11 @@ The map is made by `tools/reroute/island_map.py`. The copper of the layer:
   buffers and the camera headers.
 - **U16 is on the +5V side of the +VCAM strip**, at (224.5, 93.0). It was at (245.3, 110.2), where
   the +VCAM strip was between U16 and the +5V island. The surface track `+5V_PD` (buck output to
-  U16) is now 1.0 mm wide and 27.3 mm long from C15 to U16 (0.4 mm for the last 3.3 mm at the pin).
-  Its calculated resistance is approximately 14 mΩ (35 µm copper). The other `+5V_PD` tracks
-  (L1, C14, C15, the sense pin U15.1) are 0.5 mm. `PWM_TRIG_TAP` runs beside this track for 9.2 mm
-  with a 0.29 mm gap; `+5V_PD` is the filtered buck output.
+  U16) is 1.0 mm wide from the inductor L1 through C14 and C15 to U16 (33.9 mm). At the U16 pin
+  the width decreases in steps: 0.7 mm for 0.9 mm, then 0.4 mm for the last 1.0 mm (the pin pad
+  is 0.36 mm wide). The calculated resistance from L1 to U16 is approximately 18 mΩ (35 µm
+  copper, 0.49 mΩ per square). Only the branch to the sense pin U15.1 is 0.5 mm; it has no load
+  current. No signal track runs beside `+5V_PD` for 3 mm or more with a gap less than 0.5 mm.
 - **J17.** The two VBUS pads are joined on B.Cu (two 0.5 mm tracks, two vias at each pad). The
   CC1 and CC2 tracks leave the pads between them on F.Cu.
 - +1V8 has no island. It is a 0.3 mm track.

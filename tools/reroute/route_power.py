@@ -119,8 +119,11 @@ ESCAPE[('U20', '6')] = ESCAPE[('U20', '5')]
 g = pad('U16.2')                                         # U16 GND: the middle pin, straight out to a via
 brd.track('GND', 'F', [g, (g[0] + 1.31, g[1])], 0.2)
 brd.via('GND', (g[0] + 1.31, g[1]))
-a = pad('U16.1')                                         # +5V_PD passes below that via, then gets wide
-brd.track('/+5V_PD', 'F', [a, (a[0] + 0.61, a[1]), (a[0] + 0.81, a[1] + 0.2), (a[0] + 3.2, a[1] + 0.2)], 0.4)
+a = pad('U16.1')                                         # +5V_PD: out of the pin, below that via, in 3 widths
+brd.track('/+5V_PD', 'F', [a, (a[0] + 0.7, a[1]), (a[0] + 0.9, a[1] + 0.2)], 0.4)
+brd.track('/+5V_PD', 'F', [(a[0] + 0.9, a[1] + 0.2), (a[0] + 1.1, a[1] + 0.4), (a[0] + 1.7, a[1] + 0.4)], 0.7)
+c15, c14, l1 = pad('C15.1'), pad('C14.1'), pad('L1.2')   # buck output: L1 - C14 - C15 at 1.0 mm
+brd.track('/+5V_PD', 'F', [c15, c14, (l1[0] - 1.15, c14[1]), (l1[0] - 0.55, c14[1] + 0.6)], 1.0)
 DONE = {('U16', '2'), ('U20', '6')}
 
 # J17: the two VBUS pads join on B.Cu, so that the CC pads between them can go out on F.Cu
@@ -142,7 +145,7 @@ for n in WIDE:
     fails += connect(g5, n, 0.5, layers=('F',))
 g10 = Grid(brd, 1.0)                                     # +5V_PD: 1.0 mm from the U16 escape to C15,
 code = brd.net('/+5V_PD').GetNetCode()                   # then 0.5 mm for the other pads (U15.1 is a sense pin)
-e, c15 = (a[0] + 3.2, a[1] + 0.2), pad('C15.1')
+e = (a[0] + 1.7, a[1] + 0.4)
 path = g10.search(code, [cell(e) + ('F',)],
                   lambda i, j, l: abs(pos(i, j)[0] - c15[0]) <= 0.4 and abs(pos(i, j)[1] - c15[1]) <= 0.3,
                   hpt=cell(c15), layers=('F',), limit=4000000)
