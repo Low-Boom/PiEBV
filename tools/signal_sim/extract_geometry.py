@@ -10,8 +10,8 @@ import numpy as np
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOARD = os.path.normpath(os.path.join(HERE, "..", "..", "PiEBV_Pico.kicad_pcb"))
-OUT = os.path.join(HERE, "geometry.json")
+BOARD = os.environ.get("PIEBV_BOARD") or os.path.normpath(os.path.join(HERE, "..", "..", "PiEBV_Pico.kicad_pcb"))
+OUT = os.environ.get("PIEBV_GEOMETRY") or os.path.join(HERE, "geometry.json")
 C0 = 299792458.0
 ETA0 = 376.730313668
 MASK_ER = 3.8  # ESTIMATE: LPI solder mask er (stackup has no value; typical 3.3-4.0)
@@ -180,7 +180,7 @@ class UF:
 
 def main():
     b = pcbnew.LoadBoard(BOARD)
-    NETS.extend(n for n in NETS_C if b.FindNet(n) is not None)      # Rev 2 boards only
+    NETS.extend(n for n in NETS_C if b.FindNet(n) is not None or b.FindNet('/' + n) is not None)      # Rev 2 boards only
     LN = lambda l: b.GetLayerName(l)
     # ---------------- stackup
     # stackup block parsed from the file text (BOARD_STACKUP is not wrapped in KiCad 10 python)
@@ -205,10 +205,10 @@ def main():
     # ---------------- nets
     pads_by_net = {}
     for p in b.GetPads():
-        pads_by_net.setdefault(p.GetNetname(), []).append(p)
+        pads_by_net.setdefault(p.GetNetname().lstrip('/'), []).append(p)   # re-routed board: names start with '/'
     tracks_by_net = {}
     for t in b.GetTracks():
-        tracks_by_net.setdefault(t.GetNetname(), []).append(t)
+        tracks_by_net.setdefault(t.GetNetname().lstrip('/'), []).append(t)
     # Canonical item order (audit n12): the tree walk and the BFS keep the first edge they meet, so on a net with
     # loops the branches, their labels and the path lengths followed the item order of the board file, which
     # changes when a tool saves the board again. Sort pads by name and tracks / vias by geometry.
@@ -481,6 +481,7 @@ def main():
 
     # ---------------- per-width Z0 / Td
     layers = {}
+    widths_used.add(("B.Cu", 0.3))      # devices.json option_d uses this line; no routed net may have it
     for ln, w in sorted(widths_used):
         key = "%s_w%.3f" % (ln, w)
         z_hj, e_hj = hj_microstrip(w, h, tcu, er)

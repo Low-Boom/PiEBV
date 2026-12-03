@@ -84,7 +84,13 @@ print('Pico pin to R25/R26 pad: CH1 %.3f mm, CH2 %.3f mm (before: %.3f, %.3f)'
 y1, y2 = pad('U7.2')[1], pad('U8.2')[1]
 r19, r17, r18 = pad('R19.1'), pad('R17.1'), pad('R18.1')
 T('/_PULSE_OUT_CH1', [(r19[0], y1), r19, r17])                # R19 (to J10) and pull-down R17
-T('/_PULSE_OUT_CH2', [(r18[0], y2), r18])                     # pull-down R18
+# Pull-down R18 on a long branch: a balance stub. Its capacitance on CH2 balances the R19 / R17 / J10
+# branch on CH1, so that the two pulses get to U7 and U8 at the same time (tools/signal_sim).
+STUB = float(sys.argv[2]) if len(sys.argv) > 2 else 22.8      # mm, branch length from the lane to R18.1
+yr = y2 + 1.3                                                 # the row below the lane, above J20
+yb = yr + (STUB - 14.25) / 2                                  # depth of the U at the start of the branch
+stub = [(180.0, y2), (180.0, yb), (182.0, yb), (182.0, yr), (192.1, yr), r18]
+print('CH2 balance stub: %.2f mm' % T('/_PULSE_OUT_CH2', stub))
 
 # ---- LASER_EN: U10 -> gates. It crosses the CH2 lane on B.Cu. ------------------------------------
 a, g7, g8 = pad('U10.4'), pad('U7.1'), pad('U8.1')

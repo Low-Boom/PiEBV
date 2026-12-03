@@ -1,0 +1,1597 @@
+{
+ "/EXT_SYNC_DRIVE_RAW": {
+  "F.Cu": 12.33,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 12.33
+  },
+  "changes": []
+ },
+ "/SYNC_SENSE": {
+  "F.Cu": 24.53,
+  "B.Cu": 36.5,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.57,
+   "own hole": 2.46
+  },
+  "changes": []
+ },
+ "/EXT_SYNC_OUT": {
+  "F.Cu": 11.9,
+  "B.Cu": 0.0,
+  "open_mm": 1.0,
+  "over": {
+   "GND": 8.0,
+   "open": 1.0,
+   "own hole": 2.9
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.35,
+    90.45
+   ],
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    269.7,
+    90.45
+   ],
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    275.45,
+    90.45
+   ]
+  ]
+ },
+ "/CH1_DRIVE_RAW": {
+  "F.Cu": 12.9,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 12.9
+  },
+  "changes": []
+ },
+ "/CH1_SENSE": {
+  "F.Cu": 23.33,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 23.33
+  },
+  "changes": []
+ },
+ "/_PULSE_OUT_CH1": {
+  "F.Cu": 60.32,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 59.08,
+   "own hole": 1.04,
+   "open": 0.2
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    173.2,
+    58.22
+   ]
+  ]
+ },
+ "/CH1_J10": {
+  "F.Cu": 5.56,
+  "B.Cu": 4.1,
+  "open_mm": 0.55,
+  "over": {
+   "GND": 4.96,
+   "own hole": 2.2,
+   "+5V": 1.95,
+   "open": 0.55
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    198.94,
+    54.94
+   ]
+  ]
+ },
+ "/TDRSTN4": {
+  "F.Cu": 3.52,
+  "B.Cu": 57.08,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.32,
+   "own hole": 2.46,
+   "+VCAM": 55.83
+  },
+  "changes": []
+ },
+ "/TDRSTN4_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 3.88,
+   "open": 0.2,
+   "own hole": 1.0
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    186.89,
+    114.25
+   ]
+  ]
+ },
+ "Net-(D2-A)": {
+  "F.Cu": 2.66,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.66
+  },
+  "changes": []
+ },
+ "/+12V_FAN": {
+  "F.Cu": 21.39,
+  "B.Cu": 0.0,
+  "open_mm": 0.5,
+  "over": {
+   "GND": 19.89,
+   "own hole": 1.0,
+   "open": 0.5
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    255.06,
+    122.44
+   ]
+  ]
+ },
+ "/TDRSTN6": {
+  "F.Cu": 3.52,
+  "B.Cu": 57.08,
+  "open_mm": 0.0,
+  "over": {
+   "own hole": 2.46,
+   "GND": 2.32,
+   "+VCAM": 55.83
+  },
+  "changes": []
+ },
+ "/TDRSTN6_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 3.88,
+   "open": 0.2,
+   "own hole": 1.0
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    216.89,
+    114.25
+   ]
+  ]
+ },
+ "/Trigger1_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 5.78,
+   "open": 0.15,
+   "own hole": 1.06
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    146.18,
+    113.09
+   ]
+  ]
+ },
+ "/Trigger1": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "Net-(U21A-RCext)": {
+  "F.Cu": 4.51,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 4.51
+  },
+  "changes": []
+ },
+ "Net-(U21A-Cext)": {
+  "F.Cu": 2.65,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.65
+  },
+  "changes": []
+ },
+ "/+5V_PD": {
+  "F.Cu": 22.61,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 22.61
+  },
+  "changes": []
+ },
+ "/LASER_EN_JMP": {
+  "F.Cu": 7.9,
+  "B.Cu": 11.57,
+  "open_mm": 0.65,
+  "over": {
+   "GND": 6.16,
+   "open": 0.65,
+   "own hole": 3.33,
+   "+5V": 6.3,
+   "+VCAM": 3.03
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    201.72,
+    76.72
+   ],
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    205.5,
+    74.2
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+VCAM",
+    205.46,
+    74.54
+   ],
+   [
+    "B.Cu",
+    "+VCAM",
+    "open",
+    203.32,
+    76.68
+   ]
+  ]
+ },
+ "Net-(D1-A)": {
+  "F.Cu": 1.98,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 1.98
+  },
+  "changes": []
+ },
+ "/TDRSTN2": {
+  "F.Cu": 3.73,
+  "B.Cu": 56.88,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.52,
+   "own hole": 2.41,
+   "+VCAM": 55.68
+  },
+  "changes": []
+ },
+ "/TDRSTN2_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 3.88,
+   "open": 0.2,
+   "own hole": 1.0
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    156.89,
+    114.25
+   ]
+  ]
+ },
+ "/VCAM_SEL": {
+  "F.Cu": 16.62,
+  "B.Cu": 7.02,
+  "open_mm": 0.45,
+  "over": {
+   "GND": 15.93,
+   "own hole": 4.14,
+   "+3V3": 3.11,
+   "open": 0.45
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "GND",
+    "open",
+    227.19,
+    38.09
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+3V3",
+    226.87,
+    37.77
+   ]
+  ]
+ },
+ "+1V8": {
+  "F.Cu": 25.48,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 25.48
+  },
+  "changes": []
+ },
+ "/SYNC_N": {
+  "F.Cu": 28.03,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 28.03
+  },
+  "changes": []
+ },
+ "/Sync1": {
+  "F.Cu": 12.78,
+  "B.Cu": 89.54,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 11.54,
+   "own hole": 2.44,
+   "+VCAM": 88.34
+  },
+  "changes": []
+ },
+ "/Sync2": {
+  "F.Cu": 9.96,
+  "B.Cu": 92.36,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 8.72,
+   "own hole": 2.49,
+   "+VCAM": 91.11
+  },
+  "changes": []
+ },
+ "/Sync3": {
+  "F.Cu": 7.14,
+  "B.Cu": 95.19,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 5.89,
+   "own hole": 2.49,
+   "+VCAM": 93.94
+  },
+  "changes": []
+ },
+ "/Sync4": {
+  "F.Cu": 5.99,
+  "B.Cu": 96.34,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 4.74,
+   "own hole": 2.49,
+   "+VCAM": 95.09
+  },
+  "changes": []
+ },
+ "/Sync5": {
+  "F.Cu": 8.69,
+  "B.Cu": 93.63,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 7.45,
+   "own hole": 2.49,
+   "+VCAM": 92.38
+  },
+  "changes": []
+ },
+ "/Sync6": {
+  "F.Cu": 11.51,
+  "B.Cu": 90.81,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 10.27,
+   "own hole": 2.44,
+   "+VCAM": 89.61
+  },
+  "changes": []
+ },
+ "Net-(U14-CFG1)": {
+  "F.Cu": 12.08,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 12.08
+  },
+  "changes": []
+ },
+ "Net-(U22A-RCext)": {
+  "F.Cu": 4.51,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 4.51
+  },
+  "changes": []
+ },
+ "Net-(U22A-Cext)": {
+  "F.Cu": 2.65,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.65
+  },
+  "changes": []
+ },
+ "/TDRSTN3_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 3.88,
+   "own hole": 1.0,
+   "open": 0.2
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    171.89,
+    114.25
+   ]
+  ]
+ },
+ "/Trigger3_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 5.78,
+   "open": 0.15,
+   "own hole": 1.06
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    176.18,
+    113.09
+   ]
+  ]
+ },
+ "/Sync3_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "open": 0.21,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    171.88,
+    116.81
+   ]
+  ]
+ },
+ "/LASER_EN": {
+  "F.Cu": 12.34,
+  "B.Cu": 35.02,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 9.97,
+   "own hole": 5.98,
+   "+5V": 31.42
+  },
+  "changes": []
+ },
+ "/CH1_GATED": {
+  "F.Cu": 11.21,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 11.21
+  },
+  "changes": []
+ },
+ "Net-(Q3-G)": {
+  "F.Cu": 10.49,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 10.49
+  },
+  "changes": []
+ },
+ "Net-(U25-K)": {
+  "F.Cu": 4.93,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 4.93
+  },
+  "changes": []
+ },
+ "/ARMED_LED": {
+  "F.Cu": 5.56,
+  "B.Cu": 26.73,
+  "open_mm": 0.51,
+  "over": {
+   "GND": 21.86,
+   "own hole": 2.23,
+   "open": 0.51,
+   "+5V": 7.7
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "open",
+    "GND",
+    178.94,
+    40.76
+   ],
+   [
+    "B.Cu",
+    "GND",
+    "open",
+    195.7,
+    40.4
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+5V",
+    196.05,
+    40.4
+   ]
+  ]
+ },
+ "Net-(D2-K)": {
+  "F.Cu": 6.26,
+  "B.Cu": 2.55,
+  "open_mm": 0.0,
+  "over": {
+   "own hole": 2.52,
+   "GND": 5.01,
+   "+5V": 1.27
+  },
+  "changes": []
+ },
+ "Net-(D3-K)": {
+  "F.Cu": 3.07,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 3.07
+  },
+  "changes": []
+ },
+ "/CH2_TERM": {
+  "F.Cu": 4.01,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.0,
+   "open": 0.15,
+   "GND": 2.86
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    268.5,
+    66.44
+   ]
+  ]
+ },
+ "Net-(U18-INA+)": {
+  "F.Cu": 10.46,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 10.46
+  },
+  "changes": []
+ },
+ "/CH2_DRIVE_RAW": {
+  "F.Cu": 13.36,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 13.36
+  },
+  "changes": []
+ },
+ "/CH2_SENSE": {
+  "F.Cu": 13.28,
+  "B.Cu": 27.84,
+  "open_mm": 0.85,
+  "over": {
+   "GND": 14.03,
+   "own hole": 2.36,
+   "+12V": 21.77,
+   "+3V3": 2.11,
+   "open": 0.85
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "+3V3",
+    "open",
+    251.79,
+    46.51
+   ],
+   [
+    "B.Cu",
+    "open",
+    "GND",
+    251.47,
+    46.83
+   ],
+   [
+    "B.Cu",
+    "GND",
+    "open",
+    250.08,
+    48.22
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+12V",
+    249.8,
+    48.5
+   ]
+  ]
+ },
+ "Net-(U21A-Q)": {
+  "F.Cu": 2.12,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.13
+  },
+  "changes": []
+ },
+ "Net-(U17-ADJ)": {
+  "F.Cu": 9.54,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 9.54
+  },
+  "changes": []
+ },
+ "Net-(J17-CC1)": {
+  "F.Cu": 9.43,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 9.43
+  },
+  "changes": []
+ },
+ "/VBUS_PD": {
+  "F.Cu": 54.25,
+  "B.Cu": 6.08,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 54.51,
+   "own hole": 5.81
+  },
+  "changes": []
+ },
+ "Net-(J17-CC2)": {
+  "F.Cu": 6.03,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 6.03
+  },
+  "changes": []
+ },
+ "/TDRSTN3": {
+  "F.Cu": 3.73,
+  "B.Cu": 56.88,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.52,
+   "own hole": 2.41,
+   "+VCAM": 55.67
+  },
+  "changes": []
+ },
+ "Net-(D4-A)": {
+  "F.Cu": 2.2,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.2
+  },
+  "changes": []
+ },
+ "/CH2_DRIVE": {
+  "F.Cu": 21.5,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 20.4,
+   "open": 0.15,
+   "own hole": 0.95
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.4,
+    72.67
+   ]
+  ]
+ },
+ "/CH2_OUT": {
+  "F.Cu": 11.9,
+  "B.Cu": 0.0,
+  "open_mm": 1.0,
+  "over": {
+   "GND": 8.0,
+   "open": 1.0,
+   "own hole": 2.9
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.35,
+    70.13
+   ],
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    269.7,
+    70.13
+   ],
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    275.45,
+    70.13
+   ]
+  ]
+ },
+ "/PWM_1MHz": {
+  "F.Cu": 17.48,
+  "B.Cu": 55.42,
+  "open_mm": 0.45,
+  "over": {
+   "GND": 16.88,
+   "own hole": 4.37,
+   "+5V": 51.2,
+   "open": 0.45
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    181.66,
+    59.86
+   ],
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    179.84,
+    58.64
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+5V",
+    142.15,
+    67.0
+   ]
+  ]
+ },
+ "/Sync2_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "open": 0.21,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    156.88,
+    116.81
+   ]
+  ]
+ },
+ "/PIXRST_GATE": {
+  "F.Cu": 40.37,
+  "B.Cu": 24.89,
+  "open_mm": 0.45,
+  "over": {
+   "GND": 41.12,
+   "own hole": 4.07,
+   "open": 0.45,
+   "+5V": 19.62
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    181.65,
+    42.1
+   ],
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    190.9,
+    46.86
+   ],
+   [
+    "B.Cu",
+    "open",
+    "GND",
+    190.9,
+    46.56
+   ]
+  ]
+ },
+ "/PIXRST_N": {
+  "F.Cu": 25.64,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 25.64
+  },
+  "changes": []
+ },
+ "Net-(U17-IMAX)": {
+  "F.Cu": 8.27,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 8.27
+  },
+  "changes": []
+ },
+ "Net-(U15-SW)": {
+  "F.Cu": 7.03,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 7.03
+  },
+  "changes": []
+ },
+ "/Sync1_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "own hole": 1.01,
+   "open": 0.21
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    141.88,
+    116.81
+   ]
+  ]
+ },
+ "Net-(D6-A)": {
+  "F.Cu": 2.2,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.2
+  },
+  "changes": []
+ },
+ "Net-(U17-BYP)": {
+  "F.Cu": 5.5,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 5.5
+  },
+  "changes": []
+ },
+ "/Sync6_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "open": 0.21,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    216.88,
+    116.81
+   ]
+  ]
+ },
+ "Net-(U25-REF)": {
+  "F.Cu": 6.22,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 6.22
+  },
+  "changes": []
+ },
+ "/LASER_EN_PU": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "GND": 5.85,
+   "open": 0.2,
+   "own hole": 0.95
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    198.85,
+    77.5
+   ]
+  ]
+ },
+ "Net-(D3-A)": {
+  "F.Cu": 2.66,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.66
+  },
+  "changes": []
+ },
+ "/CH1_DRIVE": {
+  "F.Cu": 24.33,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 23.23,
+   "open": 0.15,
+   "own hole": 0.95
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.4,
+    47.91
+   ]
+  ]
+ },
+ "/CH1_OUT": {
+  "F.Cu": 11.9,
+  "B.Cu": 0.0,
+  "open_mm": 1.0,
+  "over": {
+   "GND": 8.0,
+   "open": 1.0,
+   "own hole": 2.9
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.35,
+    50.45
+   ],
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    269.7,
+    50.45
+   ],
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    275.45,
+    50.45
+   ]
+  ]
+ },
+ "/CH1_TERM": {
+  "F.Cu": 4.01,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.0,
+   "open": 0.15,
+   "GND": 2.86
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    268.5,
+    54.14
+   ]
+  ]
+ },
+ "/Trigger5_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 5.78,
+   "open": 0.15,
+   "own hole": 1.06
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    206.18,
+    113.09
+   ]
+  ]
+ },
+ "/Trigger5": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "/LASER_PWR_OK": {
+  "F.Cu": 117.23,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 117.23
+  },
+  "changes": []
+ },
+ "/PWM_TRIG_TAP": {
+  "F.Cu": 73.6,
+  "B.Cu": 9.58,
+  "open_mm": 0.35,
+  "over": {
+   "GND": 71.83,
+   "own hole": 3.22,
+   "open": 0.35,
+   "+5V": 7.78
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    203.3,
+    55.2
+   ],
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    202.5,
+    57.15
+   ]
+  ]
+ },
+ "Net-(D5-A)": {
+  "F.Cu": 2.2,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.2
+  },
+  "changes": []
+ },
+ "/CH2_GATED": {
+  "F.Cu": 10.44,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 10.44
+  },
+  "changes": []
+ },
+ "/TRIG_N": {
+  "F.Cu": 25.59,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 25.59
+  },
+  "changes": []
+ },
+ "/Trigger2": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "/Trigger3": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "/Trigger4": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "/Trigger6": {
+  "F.Cu": 58.62,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 58.62
+  },
+  "changes": []
+ },
+ "Net-(J22-Pin_2)": {
+  "F.Cu": 13.34,
+  "B.Cu": 0.0,
+  "open_mm": 0.1,
+  "over": {
+   "GND": 12.23,
+   "open": 0.1,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    230.36,
+    37.04
+   ]
+  ]
+ },
+ "/Trigger6_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 5.78,
+   "open": 0.15,
+   "own hole": 1.06
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    221.18,
+    113.09
+   ]
+  ]
+ },
+ "Net-(U23A-RCext)": {
+  "F.Cu": 4.51,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 4.51
+  },
+  "changes": []
+ },
+ "Net-(U23A-Cext)": {
+  "F.Cu": 2.65,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.65
+  },
+  "changes": []
+ },
+ "/EXT_SYNC_DRIVE": {
+  "F.Cu": 18.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 16.9,
+   "open": 0.15,
+   "own hole": 0.95
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.4,
+    87.91
+   ]
+  ]
+ },
+ "/Trigger4_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.06,
+   "GND": 5.78,
+   "open": 0.15
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    191.18,
+    113.09
+   ]
+  ]
+ },
+ "/Trigger2_C": {
+  "F.Cu": 7.0,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.06,
+   "GND": 5.78,
+   "open": 0.15
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    161.18,
+    113.09
+   ]
+  ]
+ },
+ "Net-(U18-INB-)": {
+  "F.Cu": 7.14,
+  "B.Cu": 3.25,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 5.96,
+   "own hole": 2.43,
+   "+5V": 2.0
+  },
+  "changes": []
+ },
+ "/Sync5_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "open": 0.21,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    201.88,
+    116.81
+   ]
+  ]
+ },
+ "/PWM_Trig": {
+  "F.Cu": 41.98,
+  "B.Cu": 0.0,
+  "open_mm": 0.3,
+  "over": {
+   "GND": 39.53,
+   "open": 0.3,
+   "own hole": 2.14
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    168.73,
+    58.57
+   ],
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    204.25,
+    56.85
+   ]
+  ]
+ },
+ "/CLK_SEL": {
+  "F.Cu": 3.55,
+  "B.Cu": 27.83,
+  "open_mm": 0.15,
+  "over": {
+   "GND": 2.95,
+   "own hole": 2.24,
+   "+5V": 26.04,
+   "open": 0.15
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    166.2,
+    60.2
+   ]
+  ]
+ },
+ "/_PULSE_OUT_CH2": {
+  "F.Cu": 77.64,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.01,
+   "open": 0.15,
+   "GND": 76.48
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    170.49,
+    60.55
+   ]
+  ]
+ },
+ "/TDRSTN5": {
+  "F.Cu": 3.52,
+  "B.Cu": 57.08,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.32,
+   "own hole": 2.41,
+   "+VCAM": 55.88
+  },
+  "changes": []
+ },
+ "/TDRSTN5_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "own hole": 1.0,
+   "GND": 3.88,
+   "open": 0.2
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    201.89,
+    114.25
+   ]
+  ]
+ },
+ "Net-(U15-BST)": {
+  "F.Cu": 2.71,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.71
+  },
+  "changes": []
+ },
+ "/CLK_SEL_JMP": {
+  "F.Cu": 1.42,
+  "B.Cu": 4.04,
+  "open_mm": 0.46,
+  "over": {
+   "GND": 0.82,
+   "own hole": 2.19,
+   "open": 0.46,
+   "+5V": 1.98
+  },
+  "changes": [
+   [
+    "B.Cu",
+    "+5V",
+    "open",
+    187.11,
+    69.2
+   ]
+  ]
+ },
+ "Net-(U23A-Q)": {
+  "F.Cu": 2.12,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.13
+  },
+  "changes": []
+ },
+ "Net-(U14-DM)": {
+  "F.Cu": 1.08,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 1.08
+  },
+  "changes": []
+ },
+ "/TDRSTN1_C": {
+  "F.Cu": 5.09,
+  "B.Cu": 0.0,
+  "open_mm": 0.2,
+  "over": {
+   "own hole": 1.0,
+   "GND": 3.88,
+   "open": 0.2
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    141.89,
+    114.25
+   ]
+  ]
+ },
+ "/TDRSTN1": {
+  "F.Cu": 3.73,
+  "B.Cu": 56.88,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.52,
+   "own hole": 2.36,
+   "+VCAM": 55.73
+  },
+  "changes": []
+ },
+ "Net-(U22A-Q)": {
+  "F.Cu": 2.12,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.13
+  },
+  "changes": []
+ },
+ "/Sync4_C": {
+  "F.Cu": 4.85,
+  "B.Cu": 0.0,
+  "open_mm": 0.21,
+  "over": {
+   "GND": 3.64,
+   "open": 0.21,
+   "own hole": 1.01
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    186.88,
+    116.81
+   ]
+  ]
+ },
+ "/EXT_SYNC_TERM": {
+  "F.Cu": 4.01,
+  "B.Cu": 0.0,
+  "open_mm": 0.15,
+  "over": {
+   "own hole": 1.0,
+   "open": 0.15,
+   "GND": 2.86
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    268.5,
+    94.14
+   ]
+  ]
+ },
+ "/LASER_EN_TAP": {
+  "F.Cu": 3.35,
+  "B.Cu": 2.3,
+  "open_mm": 0.0,
+  "over": {
+   "own hole": 2.36,
+   "GND": 2.16,
+   "+5V": 1.12
+  },
+  "changes": []
+ }
+}

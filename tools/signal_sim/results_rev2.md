@@ -8,12 +8,12 @@ GP11 edge start to the camera header pin 4 (J1-J6), reference level VCAM / 2, J1
 
 | +VCAM | corner | camera rise min (ns) | max | camera fall min (ns) | max | J12 minus camera, rise (ns) | fall (ns) |
 |---|---|---|---|---|---|---|---|
-| 1.8 V | min | 7.03 | 7.07 | 7.55 | 7.59 | 3.43 | 2.36 |
-| 1.8 V | typ | 11.01 | 11.07 | 11.35 | 11.41 | 10.50 | 9.50 |
-| 1.8 V | max | 18.91 | 18.96 | 19.14 | 19.20 | 13.17 | 12.42 |
-| 3.3 V | min | 5.88 | 5.95 | 5.44 | 5.54 | 4.57 | 4.44 |
-| 3.3 V | typ | 8.44 | 8.48 | 7.68 | 7.71 | 13.07 | 13.18 |
-| 3.3 V | max | 10.97 | 11.02 | 10.07 | 10.09 | 21.11 | 21.51 |
+| 1.8 V | min | 7.01 | 7.11 | 7.55 | 7.65 | 3.35 | 2.25 |
+| 1.8 V | typ | 10.95 | 11.01 | 11.31 | 11.36 | 10.49 | 9.47 |
+| 1.8 V | max | 18.78 | 18.81 | 19.03 | 19.06 | 13.24 | 12.47 |
+| 3.3 V | min | 5.82 | 5.92 | 5.28 | 5.52 | 4.54 | 4.45 |
+| 3.3 V | typ | 8.40 | 8.50 | 7.67 | 7.70 | 13.02 | 13.12 |
+| 3.3 V | max | 10.88 | 10.93 | 10.00 | 10.04 | 21.13 | 21.49 |
 
 The three corners use the same corner for the camera gates and for U19, as signal_sim.py does in its own offset table; that table also crosses the corners. At 3.3 V the camera gates are faster, so J12 is later relative to the camera pin than at 1.8 V. Measure the offset for the +VCAM setting in use (docs/FIRST_BOARD_CHECKS.md, check 4).
 
@@ -23,39 +23,39 @@ One U2 / U4 / U6 output (SN74LVC04A) drives its routed board line (`Trigger3` as
 
 | camera | +VCAM | ribbon | on-board series R (ohm) | corner | high (V) | peak (V) | lowest after the fall (V) | rise to VCAM/2 (ns) | EVK4 LED current (mA) | EVK4: lowest level after the rise (V) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| IDS | 1.8 V | 0.5 m | 0 | min | 1.84 | 3.02 | -1.19 | 3.29 | - | - |
-| IDS | 1.8 V | 0.5 m | 0 | typ | 1.80 | 2.51 | -0.71 | 3.61 | - | - |
-| IDS | 1.8 V | 0.5 m | 0 | max | 1.76 | 1.80 | -0.03 | 4.46 | - | - |
-| IDS | 1.8 V | 0.5 m | 47 | min | 1.84 | 2.18 | -0.34 | 3.38 | - | - |
-| IDS | 1.8 V | 0.5 m | 47 | typ | 1.80 | 1.89 | -0.09 | 3.77 | - | - |
-| IDS | 1.8 V | 0.5 m | 47 | max | 1.76 | 1.76 | 0.00 | 4.74 | - | - |
-| IDS | 1.8 V | 2.0 m | 0 | min | 1.87 | 3.00 | -1.22 | 10.79 | - | - |
-| IDS | 1.8 V | 2.0 m | 0 | typ | 1.80 | 2.50 | -0.70 | 11.11 | - | - |
-| IDS | 1.8 V | 2.0 m | 0 | max | 1.76 | 1.80 | -0.03 | 11.96 | - | - |
-| IDS | 1.8 V | 2.0 m | 47 | min | 1.84 | 2.17 | -0.33 | 10.88 | - | - |
-| IDS | 1.8 V | 2.0 m | 47 | typ | 1.80 | 1.89 | -0.09 | 11.27 | - | - |
-| IDS | 1.8 V | 2.0 m | 47 | max | 1.76 | 1.76 | 0.00 | 12.25 | - | - |
-| EVK4 | 3.3 V | 0.5 m | 0 | min | 3.32 | 5.58 | -2.94 | 3.34 | 5.30 | 2.20 |
-| EVK4 | 3.3 V | 0.5 m | 0 | typ | 3.18 | 4.80 | -2.15 | 3.61 | 4.84 | 2.54 |
-| EVK4 | 3.3 V | 0.5 m | 0 | max | 2.99 | 3.81 | -1.10 | 4.13 | 4.23 | 2.81 |
-| EVK4 | 3.3 V | 0.5 m | 47 | min | 3.11 | 3.78 | -0.88 | 3.47 | 4.63 | 2.97 |
-| EVK4 | 3.3 V | 0.5 m | 47 | typ | 2.99 | 3.42 | -0.54 | 3.77 | 4.25 | 2.89 |
-| EVK4 | 3.3 V | 0.5 m | 47 | max | 2.84 | 2.93 | -0.11 | 4.38 | 3.75 | 2.69 |
-| EVK4 | 3.3 V | 2.0 m | 0 | min | 3.20 | 5.54 | -2.93 | 10.84 | 4.93 | 2.22 |
-| EVK4 | 3.3 V | 2.0 m | 0 | typ | 3.13 | 4.77 | -2.13 | 11.11 | 4.68 | 2.55 |
-| EVK4 | 3.3 V | 2.0 m | 0 | max | 2.98 | 3.79 | -1.10 | 11.64 | 4.21 | 2.81 |
-| EVK4 | 3.3 V | 2.0 m | 47 | min | 3.11 | 3.77 | -0.87 | 10.97 | 4.62 | 2.96 |
-| EVK4 | 3.3 V | 2.0 m | 47 | typ | 2.99 | 3.41 | -0.55 | 11.27 | 4.24 | 2.88 |
-| EVK4 | 3.3 V | 2.0 m | 47 | max | 2.83 | 2.93 | -0.12 | 11.88 | 3.74 | 2.69 |
+| IDS | 1.8 V | 0.5 m | 0 | min | 1.84 | 2.98 | -1.14 | 3.36 | - | - |
+| IDS | 1.8 V | 0.5 m | 0 | typ | 1.80 | 2.49 | -0.69 | 3.67 | - | - |
+| IDS | 1.8 V | 0.5 m | 0 | max | 1.76 | 1.79 | -0.02 | 4.49 | - | - |
+| IDS | 1.8 V | 0.5 m | 47 | min | 1.84 | 2.16 | -0.32 | 3.44 | - | - |
+| IDS | 1.8 V | 0.5 m | 47 | typ | 1.80 | 1.89 | -0.09 | 3.81 | - | - |
+| IDS | 1.8 V | 0.5 m | 47 | max | 1.76 | 1.76 | 0.00 | 4.77 | - | - |
+| IDS | 1.8 V | 2.0 m | 0 | min | 1.83 | 2.96 | -1.17 | 10.86 | - | - |
+| IDS | 1.8 V | 2.0 m | 0 | typ | 1.80 | 2.48 | -0.68 | 11.17 | - | - |
+| IDS | 1.8 V | 2.0 m | 0 | max | 1.76 | 1.78 | -0.02 | 12.00 | - | - |
+| IDS | 1.8 V | 2.0 m | 47 | min | 1.84 | 2.15 | -0.31 | 10.94 | - | - |
+| IDS | 1.8 V | 2.0 m | 47 | typ | 1.80 | 1.88 | -0.08 | 11.31 | - | - |
+| IDS | 1.8 V | 2.0 m | 47 | max | 1.76 | 1.76 | 0.00 | 12.28 | - | - |
+| EVK4 | 3.3 V | 0.5 m | 0 | min | 3.32 | 5.56 | -2.91 | 3.42 | 5.30 | 2.19 |
+| EVK4 | 3.3 V | 0.5 m | 0 | typ | 3.18 | 4.76 | -2.12 | 3.68 | 4.84 | 2.55 |
+| EVK4 | 3.3 V | 0.5 m | 0 | max | 2.99 | 3.79 | -1.08 | 4.19 | 4.23 | 2.82 |
+| EVK4 | 3.3 V | 0.5 m | 47 | min | 3.11 | 3.89 | -0.99 | 3.53 | 4.63 | 2.95 |
+| EVK4 | 3.3 V | 0.5 m | 47 | typ | 2.99 | 3.47 | -0.62 | 3.82 | 4.25 | 2.88 |
+| EVK4 | 3.3 V | 0.5 m | 47 | max | 2.84 | 2.91 | -0.09 | 4.42 | 3.75 | 2.69 |
+| EVK4 | 3.3 V | 2.0 m | 0 | min | 3.22 | 5.53 | -2.90 | 10.92 | 4.96 | 2.21 |
+| EVK4 | 3.3 V | 2.0 m | 0 | typ | 3.13 | 4.74 | -2.11 | 11.18 | 4.69 | 2.56 |
+| EVK4 | 3.3 V | 2.0 m | 0 | max | 2.98 | 3.77 | -1.07 | 11.69 | 4.21 | 2.82 |
+| EVK4 | 3.3 V | 2.0 m | 47 | min | 3.11 | 3.88 | -0.98 | 11.03 | 4.62 | 2.95 |
+| EVK4 | 3.3 V | 2.0 m | 47 | typ | 2.99 | 3.46 | -0.61 | 11.32 | 4.24 | 2.87 |
+| EVK4 | 3.3 V | 2.0 m | 47 | max | 2.83 | 2.91 | -0.10 | 11.92 | 3.74 | 2.69 |
 
 The ribbon is a transmission line with an open end (IDS) or a high-resistance end (EVK4). Without a series resistor the output resistance of U2 / U4 / U6 is lower than the line impedance at the fast and typical corners, so the edge overshoots at the camera. The output resistances at the min and typ corners are estimates.
 
-- **EVK4 at 3.3 V, no series resistor:** steady level 2.98-3.32 V, LED current 4.2-5.3 mA, peak 5.58 V, -2.94 V after a falling edge, and the level falls back to 2.20 V after a rising edge (the camera manual gives 2.5 V as the lowest high level and 5.5 V as the highest input voltage).
-- **EVK4 at 3.3 V, on-board 47 ohm (R52-R63):** steady level 2.83-3.11 V (2.5 V or more is needed), LED current 3.7-4.6 mA (2.7 mA or more), peak 3.78 V, -0.88 V after a falling edge, lowest level after a rising edge 2.69 V.
-- **IDS at 1.8 V, no series resistor (the Rev 1 condition, with the ribbon in the model):** peak 3.02 V and -1.22 V after a falling edge at the fast corner. IDS documents these pins as 1.8 V and publishes no input protection data.
-- **IDS at 1.8 V, on-board 47 ohm (R52-R69):** peak 2.18 V, -0.34 V after a falling edge; the edge at the camera is 0.3 ns later at most.
+- **EVK4 at 3.3 V, no series resistor:** steady level 2.98-3.32 V, LED current 4.2-5.3 mA, peak 5.56 V, -2.91 V after a falling edge, and the level falls back to 2.19 V after a rising edge (the camera manual gives 2.5 V as the lowest high level and 5.5 V as the highest input voltage).
+- **EVK4 at 3.3 V, on-board 47 ohm (R52-R63):** steady level 2.83-3.11 V (2.5 V or more is needed), LED current 3.7-4.6 mA (2.7 mA or more), peak 3.89 V, -0.99 V after a falling edge, lowest level after a rising edge 2.69 V.
+- **IDS at 1.8 V, no series resistor (the Rev 1 condition, with the ribbon in the model):** peak 2.98 V and -1.17 V after a falling edge at the fast corner. IDS documents these pins as 1.8 V and publishes no input protection data.
+- **IDS at 1.8 V, on-board 47 ohm (R52-R69):** peak 2.16 V, -0.32 V after a falling edge; the edge at the camera is 0.3 ns later at most.
 
-**Wrong J22 setting (3.3 V with an IDS camera):** the 1.8 V pin would see 3.20-3.40 V steady and 4.43 V peak. That is why J22 stays open with IDS cameras.
+**Wrong J22 setting (3.3 V with an IDS camera):** the 1.8 V pin would see 3.20-3.40 V steady and 4.49 V peak. That is why J22 stays open with IDS cameras.
 
 ### All camera lines
 
@@ -63,11 +63,11 @@ Each of the 18 lines with its own routed copper, its on-board 47 ohm resistor (R
 
 | camera | +VCAM | lines | high (V) | highest peak (V) | lowest after the fall (V) | rise to VCAM/2 (ns) | EVK4: lowest level after the rise (V) |
 |---|---|---|---|---|---|---|---|
-| IDS | 1.8 V | Sync1-6 | 1.84 - 1.84 | 2.16 | -0.33 | 11.02 - 11.09 | - |
-| IDS | 1.8 V | Trigger1-6 | 1.84 - 1.84 | 2.17 | -0.33 | 10.88 - 10.91 | - |
-| IDS | 1.8 V | TDRSTN1-6 | 1.84 - 1.84 | 2.16 | -0.32 | 10.89 - 10.94 | - |
-| EVK4 | 3.3 V | Sync1-6 | 3.11 - 3.11 | 3.82 | -0.92 | 11.10 - 11.17 | 2.96 |
-| EVK4 | 3.3 V | Trigger1-6 | 3.11 - 3.11 | 3.77 | -0.88 | 10.97 - 11.00 | 2.96 |
+| IDS | 1.8 V | Sync1-6 | 1.84 - 1.84 | 2.22 | -0.38 | 11.23 - 11.23 | - |
+| IDS | 1.8 V | Trigger1-6 | 1.84 - 1.84 | 2.15 | -0.31 | 10.94 - 10.94 | - |
+| IDS | 1.8 V | TDRSTN1-6 | 1.84 - 1.84 | 2.16 | -0.32 | 10.99 - 10.99 | - |
+| EVK4 | 3.3 V | Sync1-6 | 3.11 - 3.11 | 3.94 | -1.04 | 11.32 - 11.33 | 2.90 |
+| EVK4 | 3.3 V | Trigger1-6 | 3.11 - 3.11 | 3.88 | -0.98 | 11.03 - 11.03 | 2.95 |
 
 The rise time includes the board line and 2.0 m of ribbon. The spread of the rise time in a group is the residual skew of the model at the camera end.
 
@@ -84,17 +84,17 @@ Six EVK4 cameras draw at most 58 mA from +VCAM while Sync and Trigger are both h
 
 | output | pulse at the driver output | peak at pin B, min corner (V) | typ | max | shortest time above 2.0 V (ns) |
 |---|---|---|---|---|---|
-| Laser 1 | 10 ns | 4.14 | 3.64 | 3.34 | 9.2 |
-| Laser 1 | 20 ns | 4.14 | 3.64 | 3.34 | 19.2 |
-| Laser 1 | 100 ns | 4.14 | 3.64 | 3.36 | 99.3 |
-| Laser 2 | 10 ns | 4.07 | 3.52 | 3.21 | 9.0 |
-| Laser 2 | 20 ns | 4.07 | 3.52 | 3.21 | 19.0 |
-| Laser 2 | 100 ns | 4.07 | 3.52 | 3.29 | 99.2 |
-| Ext Sync | 10 ns | 3.79 | 3.29 | 3.01 | 8.7 |
-| Ext Sync | 20 ns | 3.79 | 3.29 | 3.01 | 18.7 |
-| Ext Sync | 100 ns | 3.79 | 3.35 | 3.19 | 99.0 |
+| Laser 1 | 10 ns | 4.12 | 3.64 | 3.34 | 9.2 |
+| Laser 1 | 20 ns | 4.12 | 3.64 | 3.34 | 19.2 |
+| Laser 1 | 100 ns | 4.12 | 3.64 | 3.36 | 99.3 |
+| Laser 2 | 10 ns | 4.06 | 3.52 | 3.21 | 9.0 |
+| Laser 2 | 20 ns | 4.06 | 3.52 | 3.21 | 19.0 |
+| Laser 2 | 100 ns | 4.06 | 3.52 | 3.29 | 99.2 |
+| Ext Sync | 10 ns | 3.71 | 3.27 | 3.01 | 8.7 |
+| Ext Sync | 20 ns | 3.71 | 3.27 | 3.01 | 18.7 |
+| Ext Sync | 100 ns | 3.71 | 3.35 | 3.19 | 99.0 |
 
-The monostables run from +3V3: high threshold 2.0 V (VIH min 2.0 V at VCC 2.7-3.6 V (LVC logic)), inputs rated to 5.5 V. The settled level at pin B is 3.18-3.76 V; the highest peak is 4.14 V. The monostable needs 3.0 ns above its threshold (SN74LVC1G123: minimum trigger pulse duration 3 ns at VCC 3.3 V, 2.5 ns at 5 V (web search of the TI datasheet SCES586)). The shortest laser pulse of the firmware is 20 ns (10 ns with the 300 MHz clock jumper): the input is above the threshold for at least 18.7 ns (20 ns pulse) and 8.7 ns (10 ns pulse). Corners: min = fast driver at the highest +12V, max = slow driver at the lowest +12V.
+The monostables run from +3V3: high threshold 2.0 V (VIH min 2.0 V at VCC 2.7-3.6 V (LVC logic)), inputs rated to 5.5 V. The settled level at pin B is 3.18-3.76 V; the highest peak is 4.12 V. The monostable needs 3.0 ns above its threshold (SN74LVC1G123: minimum trigger pulse duration 3 ns at VCC 3.3 V, 2.5 ns at 5 V (web search of the TI datasheet SCES586)). The shortest laser pulse of the firmware is 20 ns (10 ns with the 300 MHz clock jumper): the input is above the threshold for at least 18.7 ns (20 ns pulse) and 8.7 ns (10 ns pulse). Corners: min = fast driver at the highest +12V, max = slow driver at the lowest +12V.
 
 | corner | J7 level into 50 ohm without the divider (V) | with the divider (V) | change (mV) |
 |---|---|---|---|
@@ -110,35 +110,46 @@ Over the 0.5 mm gap between two islands the track has no plane 0.21 mm below it.
 
 | track width | Z0 over an island (ohm) | Z0 over the gap, with the B.Cu pour (ohm) | Z0 over the gap, no pour (ohm) |
 |---|---|---|---|
-| 0.3 mm | 54.5 | 78.5 | 114.1 |
-| 0.5 mm | 40.8 | 68.6 | 99.1 |
+| 0.25 mm | 59.5 | 83.3 | 120.9 |
+| 0.30 mm | 54.5 | 78.5 | 114.1 |
 
 Line of the net's length with a 40 ohm, 1 ns, 3.3 V source and a 5 pF load; 1.0 mm of the line replaced by the gap impedance, against the same line without a gap:
 
 | net | crossing (plane_check.py) | gap model | Z0 over the gap (ohm) | added delay at the load (ps) | largest change of the load waveform (mV) |
 |---|---|---|---|---|---|
-| PWM_1MHz | (195.02, 86.32) +5V -> +VCAM, 0.5 mm track | with pour | 69 | -2.0 | 11 |
-| PWM_1MHz | (195.02, 86.32) +5V -> +VCAM, 0.5 mm track | no pour (bound) | 99 | -2.0 | 20 |
-| PWM_TRIG_TAP | (227.58, 74.58) +5V -> +VCAM, 0.3 mm track | with pour | 79 | 0.4 | 8 |
-| PWM_TRIG_TAP | (227.58, 74.58) +5V -> +VCAM, 0.3 mm track | no pour (bound) | 114 | 2.7 | 20 |
+| PIXRST_GATE | (190.90, 46.56) +5V -> GND fill, 0.25 mm track | with pour | 83 | 0.4 | 8 |
+| PIXRST_GATE | (190.90, 46.56) +5V -> GND fill, 0.25 mm track | no pour (bound) | 121 | 2.8 | 22 |
 
-Every B.Cu camera track (Sync, Trigger, TDRSTN) stays over the +VCAM island (`plane_check.py`), so no camera line crosses a gap. `PWM_1MHz` and `PWM_TRIG_TAP` each cross one gap (+5V to +VCAM). The other B.Cu tracks that change island carry DC or indicator signals (`LASER_PWR_OK`, `CH2_SENSE`, `SYNC_SENSE`, the D2 cathode link, `+12V`).
+Re-routed board (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): every B.Cu camera track (Sync, TDRSTN) is over the +VCAM island and every Trigger track is on F.Cu over the In1 GND plane, so no camera line crosses a gap. `PWM_1MHz` and `PWM_TRIG_TAP` stay over the +5V island on B.Cu. `PIXRST_GATE` crosses one gap (+5V island to the GND fill of In2). The other B.Cu tracks that change island carry static signals (`LASER_EN_JMP`, `VCAM_SEL`, `ARMED_LED`, `CH2_SENSE`).
 
-| net | B.Cu length (mm) | over | island changes |
+| net | F.Cu length (mm) | B.Cu length (mm) | over (mm) |
 |---|---|---|---|
-| PIXRST_GATE | 39.2 | +5V 39.2 | 0 |
-| PWM_1MHz | 79.6 | +5V 74.5, +VCAM 4.4, GND 0.7 | 1 |
-| PWM_TRIG_TAP | 70.2 | +5V 40.6, +VCAM 28.9, GND 0.7 | 1 |
-| PWM_Trig | 9.6 | +5V 9.6 | 0 |
-| Sync1 | 34.7 | +VCAM 34.7 | 0 |
-| Sync2 | 67.6 | +VCAM 67.6 | 0 |
-| Sync4 | 62.7 | +VCAM 62.7 | 0 |
-| Sync5 | 49.8 | +VCAM 49.8 | 0 |
-| Sync6 | 51.3 | +VCAM 51.3 | 0 |
-| TDRSTN2 | 47.9 | +VCAM 47.9 | 0 |
-| TDRSTN4 | 46.8 | +VCAM 46.8 | 0 |
-| TDRSTN5 | 28.4 | +VCAM 28.4 | 0 |
-| TDRSTN6 | 48.5 | +VCAM 48.5 | 0 |
-| Trigger6 | 4.9 | +VCAM 4.9 | 0 |
+| PIXRST_GATE | 40.4 | 24.9 | GND 41.1, +5V 19.6, own hole 4.1, open 0.5 |
+| PIXRST_N | 25.6 | 0.0 | GND 25.6 |
+| PWM_1MHz | 17.5 | 55.4 | +5V 51.2, GND 16.9, own hole 4.4, open 0.5 |
+| PWM_TRIG_TAP | 73.6 | 9.6 | GND 71.8, +5V 7.8, own hole 3.2, open 0.3 |
+| PWM_Trig | 42.0 | 0.0 | GND 39.5, own hole 2.1, open 0.3 |
+| Sync1 | 12.8 | 89.5 | +VCAM 88.3, GND 11.5, own hole 2.4 |
+| Sync2 | 10.0 | 92.4 | +VCAM 91.1, GND 8.7, own hole 2.5 |
+| Sync3 | 7.1 | 95.2 | +VCAM 93.9, GND 5.9, own hole 2.5 |
+| Sync4 | 6.0 | 96.3 | +VCAM 95.1, GND 4.7, own hole 2.5 |
+| Sync5 | 8.7 | 93.6 | +VCAM 92.4, GND 7.5, own hole 2.5 |
+| Sync6 | 11.5 | 90.8 | +VCAM 89.6, GND 10.3, own hole 2.4 |
+| TDRSTN1 | 3.7 | 56.9 | +VCAM 55.7, GND 2.5, own hole 2.4 |
+| TDRSTN2 | 3.7 | 56.9 | +VCAM 55.7, GND 2.5, own hole 2.4 |
+| TDRSTN3 | 3.7 | 56.9 | +VCAM 55.7, GND 2.5, own hole 2.4 |
+| TDRSTN4 | 3.5 | 57.1 | +VCAM 55.8, own hole 2.5, GND 2.3 |
+| TDRSTN5 | 3.5 | 57.1 | +VCAM 55.9, own hole 2.4, GND 2.3 |
+| TDRSTN6 | 3.5 | 57.1 | +VCAM 55.8, own hole 2.5, GND 2.3 |
+| Trigger1 | 58.6 | 0.0 | GND 58.6 |
+| Trigger2 | 58.6 | 0.0 | GND 58.6 |
+| Trigger3 | 58.6 | 0.0 | GND 58.6 |
+| Trigger4 | 58.6 | 0.0 | GND 58.6 |
+| Trigger5 | 58.6 | 0.0 | GND 58.6 |
+| Trigger6 | 58.6 | 0.0 | GND 58.6 |
+| _PULSE_OUT_CH1 | 60.3 | 0.0 | GND 59.1, own hole 1.0, open 0.2 |
+| _PULSE_OUT_CH2 | 77.6 | 0.0 | GND 76.5, own hole 1.0, open 0.1 |
 
-Generated with 154 ngspice runs.
+`own hole` is track nearer than 1.0 mm to a via or pin of the same net; `open` is track with no plane copper below it (the clearance ring of the net's own through-hole pin).
+
+Generated with 150 ngspice runs.

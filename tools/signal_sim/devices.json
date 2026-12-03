@@ -617,9 +617,8 @@
    "run_mm": 1.0,
    "note": "gap between two In2 islands is 0.5 mm; a 45 deg crossing runs 0.71 mm over it; 1.0 mm is simulated",
    "crossings": {
-    "PWM_1MHz": "(195.02, 86.32) +5V -> +VCAM, 0.5 mm track",
-    "PWM_TRIG_TAP": "(227.58, 74.58) +5V -> +VCAM, 0.3 mm track"
-   }
+   "PIXRST_GATE": "(190.90, 46.56) +5V -> GND fill, 0.25 mm track"
+  }
   }
  }
 }

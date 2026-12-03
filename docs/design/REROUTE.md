@@ -21,7 +21,7 @@ exception of the VBUS gate below.
 | DRC, rule violations | 0 (the only messages are 163 `lib_footprint_issues` warnings: the footprint libraries are not installed on the build machine) |
 | Camera length check (`tools/reroute/lencheck.py`) | spread 0.0000 mm in each group |
 
-The board is not built. No signal-integrity simulation was done.
+The board is not built. The signal simulation was run on this routing; see [Simulation](#simulation).
 
 ## What changed
 
@@ -103,17 +103,26 @@ file; a via has no length in this count.
 
 - `_PULSE_OUT_CH1` and `_PULSE_OUT_CH2`: F.Cu, 0.3 mm, no vias, 45° corners. From the Pico socket
   pin to the R25/R26 pad, the copper length is 83.832 mm for each channel.
+- **Balance stub on CH2.** The branch from the CH2 lane to the pull-down R18 is 22.34 mm long (a U
+  shape below the lane). Its capacitance balances the R19 / R17 / J10 branch on CH1. Without it
+  the simulation gave a CH1-minus-CH2 skew of 85 ps at U7/U8; with it the skew is −24 to −5 ps at
+  U7/U8 and 3 to 15 ps at J7/J8 (see [Simulation](#simulation)). The old board had the same type
+  of stub (22.78 mm).
 - `LASER_EN`: 47.4 mm, 4 vias (35.0 mm on B.Cu).
 - `PWM_Trig`: F.Cu, no vias.
 
 ## Power islands (In2.Cu)
+
+![Power islands](../img/reroute_islands.png)
+
+The map is made by `tools/reroute/island_map.py`. The copper of the layer:
 
 ![In2.Cu](../img/reroute_In2_Cu.png)
 
 | Island | Copper area | Plane vias from SMD pads |
 |---|---|---|
 | +5V | 4168 mm² | 14 |
-| +VCAM (cameras) | 3758 mm² | 15 for the two +VCAM islands |
+| +VCAM (cameras) | 3758 mm² | 15 for the two +VCAM islands, and the 2 vias of the link |
 | +VCAM (mux U20) | 214 mm² | |
 | +3V3 | 1169 mm² | 18 |
 | +12V | 620 mm² | 15 |
@@ -131,6 +140,41 @@ file; a via has no length in this count.
 - `PWM_1MHz` (54.5 mm on B.Cu) and `PIXRST_GATE` (23.6 mm on B.Cu) were routed by the grid router
   with no reference-plane rule. They can cross island gaps.
 
+## Simulation
+
+`tools/signal_sim` was run on the routed geometry of this board (169 + 150 ngspice runs). The
+full tables are in `tools/signal_sim/results.md` and `results_rev2.md`. The model has no coupling
+between nets and no losses; many device values are estimates (see its README).
+
+| Result | Old board | This board |
+|---|---|---|
+| CH1 − CH2 skew at U7/U8, 4 mA GPIO, J10 on 2-3, R19 = 100 Ω (range over corners) | 0.000 to 0.023 ns | −0.024 to −0.005 ns |
+| CH1 − CH2 skew at J7/J8, same conditions | 0.013 to 0.022 ns | 0.003 to 0.015 ns |
+| Camera trigger arrival, spread over J1–J6 (IDS, 2 m cable, fast corner) | 30 ps | 10 ps or less |
+| Sync arrival, spread over J1–J6 | 70 ps | 10 ps or less |
+| IDS input peak, 1.8 V, on-board 47 Ω, 2 m (Sync / Trigger / TDRSTN) | 2.16 / 2.17 / 2.16 V | 2.22 / 2.15 / 2.16 V |
+| EVK4 input peak, 3.3 V, on-board 47 Ω (Sync / Trigger) | 3.82 / 3.77 V | 3.94 / 3.88 V |
+| EVK4 lowest level after a falling edge (Sync / Trigger) | −0.92 / −0.88 V | −1.04 / −0.98 V |
+| J12 delay from GP11, 50 Ω, typical, rising | 21.53 ns | 21.47 ns |
+
+- **Overshoot is a little higher** at the camera (0.06 V at 1.8 V, 0.12 V at 3.3 V). The camera
+  lines are 0.2 mm wide now (65.7 Ω; they were 0.3 mm, 54.5 Ω). The EVK4 peak stays below its
+  5.5 V limit.
+- **Reference planes** (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): no
+  camera line, pulse lane, `PWM_Trig`, `PWM_TRIG_TAP` or `PWM_1MHz` track crosses an island gap.
+  `PIXRST_GATE` crosses one gap (+5V island to the GND fill of In2 at (190.9, 46.6)): 0.4 ps and
+  8 mV with the B.Cu GND fill beside the track, 2.8 ps and 22 mV as the bound with no fill. The
+  other B.Cu tracks that change island carry static signals (`LASER_EN_JMP`, `VCAM_SEL`,
+  `ARMED_LED`, `CH2_SENSE`).
+- **Parallel runs** (`tools/reroute/parallel_check.py`, edge gap below 0.5 mm, 3 mm or longer,
+  different signals): `CLK_SEL` with `PWM_1MHz` 8.7 mm at 0.39 mm (B.Cu; `CLK_SEL` is static),
+  `CH2_GATED` with `LASER_PWR_OK` 4.5 mm at 0.47 mm, `PWM_Trig` with `_PULSE_OUT_CH2` 4.1 mm at
+  0.33 mm (at the Pico socket), `CH1_J10` with `_PULSE_OUT_CH1` 4.0 mm at 0.42 mm (the same
+  signal behind R19), `CH1_DRIVE` with `SYNC_SENSE` 3.0 mm at 0.43 mm. No Sync, Trigger or
+  TDRSTN line runs beside a line of a different group. Inside one group the six lines carry the
+  same signal (239 mm of parallel runs, smallest gap 0.22 mm); the outer and inner lines of a
+  group then have a small difference in delay, which the model does not calculate.
+
 ## How the board was made
 
 The scripts are in `tools/reroute/`. Each takes the board file as its argument. Run them in this
@@ -139,10 +183,12 @@ sequence on the board of commit `32b87e4` (placement done, no copper):
 | Step | Script | Result |
 |---|---|---|
 | 1 | `route_cam.py` | buffer placement, camera lines with equal lengths |
-| 2 | `route_laser.py` | laser lines |
+| 2 | `route_laser.py`, `set_values.py` | laser lines with the CH2 balance stub; the changed part values |
 | 3 | `route_power.py` | zones, islands, plane vias, wide power tracks |
 | 4 | `route_rest.py --fill` | the 47 other nets, zone fill |
 | check | `lencheck.py` | camera lengths and via counts |
+| check | `plane_check.py`, `parallel_check.py` | reference planes, parallel runs |
+| image | `island_map.py` | map of the In2.Cu islands |
 
 `maze.py` is the grid router of steps 3 and 4 (0.1 mm grid, 45° corners, 0.2 mm clearance).
 `sch_layout.py` made the schematic and `sync_pcb.py` moved the netlist to the board.
