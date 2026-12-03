@@ -5000,7 +5000,7 @@
 				)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "6.8k"
 			(at 0 1.65 90)
 			(layer "F.Fab")
 			(uuid "31056f59-0018-4f86-8fc2-7e503c85d847")
@@ -12537,7 +12537,7 @@
 				)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "6.8k"
 			(at 0 1.65 90)
 			(layer "F.Fab")
 			(uuid "add86fc4-25ea-4fbd-b76b-eb16cc006a72")
@@ -28244,7 +28244,7 @@
 				)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "1uF"
 			(at 0 1.68 90)
 			(layer "F.Fab")
 			(uuid "4817508a-7a72-4b98-b309-7f19a84d739a")
@@ -28266,7 +28266,7 @@
 				)
 			)
 		)
-		(property "Description" "Q3 gate to source: slow turn-on (about 5 ms)"
+		(property "Description" "Q3 gate to source: slow turn-on (about 3.4 ms)"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)

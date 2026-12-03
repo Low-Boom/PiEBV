@@ -43,9 +43,9 @@ is off until `VBUS_PD` is above the threshold.
 | Q3 | AO3401A (P-channel) | source on `VBUS_PD`, drain on `VBUS_SW` |
 | U25 | TL431 | comparator: its cathode pulls the gate of Q3 down through R74 |
 | R71, R72 | 100 kΩ, 24 kΩ | divider from `VBUS_PD` to the reference pin of U25 |
-| R73 | 100 kΩ | gate to source of Q3 (keeps Q3 off) |
-| R74 | 100 kΩ | cathode of U25 to the gate of Q3 |
-| C39 | 0.1 µF | gate to source of Q3 (slow turn-on) |
+| R73 | 6.8 kΩ | gate to source of Q3 (keeps Q3 off) |
+| R74 | 6.8 kΩ | cathode of U25 to the gate of Q3 |
+| C39 | 1 µF | gate to source of Q3 (slow turn-on, time constant approximately 3.4 ms) |
 
 - **Threshold:** 2.495 V × (1 + 100/24) = 12.9 V, plus the reference pin current through R71
   (2 µA typical × 100 kΩ = 0.2 V): approximately 13.1 V. A 15 V contract switches the rail on. A
@@ -53,11 +53,11 @@ is off until `VBUS_PD` is above the threshold.
 - **On `VBUS_SW`:** U17 (the +12 V regulator) with C16, and U24 (the fan supply) with C37 and D7.
 - **On `VBUS_PD` (not gated):** U14 (CH224A), C11, the buck U15 with C12, and the gate parts. The
   buck stays on `VBUS_PD` because it makes +5V_PD from 5 V before the contract.
-- **To check on the first board:** the cathode current of U25 is approximately 65 µA when Q3 is on
-  (R73 + R74 = 200 kΩ). The TL431 data sheet gives 1 mA as the minimum cathode current for
-  regulation. Here U25 operates as a comparator, not as a regulator. Measure the threshold and the
-  gate voltage of Q3 on the first board. A low-current type with the same pin-out (for example
-  ATL431) is an alternative; examine its data sheet before a part change.
+- **Cathode current of U25:** approximately 1 mA when Q3 is on at 15 V ((15 V − 2 V) / 13.6 kΩ).
+  This is the TL431 data sheet minimum for regulation. The first values (R73 = R74 = 100 kΩ,
+  C39 = 0.1 µF) gave only 65 µA and were changed. The gate-source voltage of Q3 is approximately
+  −6.5 V. R73 and R74 dissipate approximately 15 mW together.
+- **To check on the first board:** measure the threshold and the gate voltage of Q3.
 
 ## Layers
 

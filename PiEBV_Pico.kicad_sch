@@ -25250,7 +25250,7 @@
 				)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "6.8k"
 			(at 143.562 265.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25329,7 +25329,7 @@
 				)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "6.8k"
 			(at 153.722 275.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25408,7 +25408,7 @@
 				)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "1uF"
 			(at 135.197 263.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25440,7 +25440,7 @@
 				)
 			)
 		)
-		(property "Description" "Q3 gate to source: slow turn-on (about 5 ms)"
+		(property "Description" "Q3 gate to source: slow turn-on (about 3.4 ms)"
 			(at 129.54 262.89 0)
 			(hide yes)
 			(show_name no)

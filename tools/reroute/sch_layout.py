@@ -53,9 +53,9 @@ s.new_part('U25', 'Q1', ref, 'TL431', 'Package_TO_SOT_SMD:SOT-23',
            {'1': KA, '2': REF, '3': 'GND'})
 s.new_part('R71', 'R10', 'Device:R_Small', '100k', R08, 'VBUS gate threshold divider, top', {'1': 'VBUS_PD', '2': REF})
 s.new_part('R72', 'R10', 'Device:R_Small', '24k', R08, 'VBUS gate threshold divider, bottom', {'1': REF, '2': 'GND'})
-s.new_part('R73', 'R10', 'Device:R_Small', '100k', R08, 'Q3 gate to source: holds Q3 off', {'1': 'VBUS_PD', '2': GATE})
-s.new_part('R74', 'R10', 'Device:R_Small', '100k', R08, 'Q3 gate drive: limits Vgs to half of VBUS', {'1': GATE, '2': KA})
-s.new_part('C39', 'C11', 'Device:C', '0.1uF', C08, 'Q3 gate to source: slow turn-on (about 5 ms)', {'1': 'VBUS_PD', '2': GATE})
+s.new_part('R73', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate to source: holds Q3 off', {'1': 'VBUS_PD', '2': GATE})
+s.new_part('R74', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate drive: limits Vgs to half of VBUS', {'1': GATE, '2': KA})
+s.new_part('C39', 'C11', 'Device:C', '1uF', C08, 'Q3 gate to source: slow turn-on (about 3.4 ms)', {'1': 'VBUS_PD', '2': GATE})
 
 U = 2.54
 
