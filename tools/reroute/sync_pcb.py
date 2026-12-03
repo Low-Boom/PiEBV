@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Make the PCB agree with the schematic netlist: add the VBUS gate parts, set all pad nets.
+
+    kicad-cli sch export netlist --format kicadsexpr -o X.net PiEBV_Pico.kicad_sch
+    python3 sync_pcb.py PiEBV_Pico.kicad_pcb X.net
+"""
+import sys
+import pcbnew
+from schlib import parse, get, getall
+
+PCB, NET = sys.argv[1:3]
+FPLIB = '/usr/share/kicad/footprints'
+MM = pcbnew.FromMM
+
+# new parts: ref -> (x, y, rotation); one row between R32 and the buck input capacitor C12
+# ref -> (x, y, rotation, reference text y)
+NEW = {
+    'Q3': (266.5, 105.2, 180, 102.5),
+    'R73': (262.9, 105.2, 90, 101.4),
+    'C39': (260.8, 105.2, 90, 102.5),
+    'R74': (258.7, 105.2, 90, 101.4),
+    'U25': (255.4, 105.2, 0, 102.5),
+    'R71': (252.1, 105.2, 90, 101.4),
+    'R72': (250.0, 105.2, 90, 102.5),
+}
+# reference texts of older parts that must leave the row: ref -> (x, y)
+REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4)}
+
+tree = parse(open(NET).read())
+comps = {}
+for c in getall(get(tree, 'components'), 'comp'):
+    d = get(c, 'description')
+    comps[str(get(c, 'ref')[1])] = (str(get(c, 'footprint')[1]), str(get(c, 'value')[1]),
+                                    str(get(get(c, 'sheetpath'), 'tstamps')[1]) + str(get(c, 'tstamps')[1]),
+                                    str(d[1]) if d else '')
+padnet = {}
+for n in getall(get(tree, 'nets'), 'net'):
+    name = str(get(n, 'name')[1])
+    for nd in getall(n, 'node'):
+        padnet[(str(get(nd, 'ref')[1]), str(get(nd, 'pin')[1]))] = name
+
+b = pcbnew.LoadBoard(PCB)
+fps = {f.GetReference(): f for f in b.GetFootprints()}
+
+for ref, (x, y, rot, ty) in NEW.items():
+    f = fps.get(ref)
+    if f is None:
+        lib, name = comps[ref][0].split(':')
+        f = pcbnew.FootprintLoad('%s/%s.pretty' % (FPLIB, lib), name)
+        f.SetFPID(pcbnew.LIB_ID(lib, name))
+        f.SetReference(ref)
+        f.SetValue(comps[ref][1])
+        b.Add(f)
+    f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+    f.SetOrientationDegrees(rot)
+    t = f.Reference()                      # small horizontal reference above the part
+    t.SetTextAngleDegrees(0)
+    t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
+    t.SetTextThickness(MM(0.12))
+    t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(ty)))
+    fps[ref] = f
+for ref, (x, y) in REFMOVE.items():
+    fps[ref].Reference().SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+
+extra = sorted(set(fps) - set(comps))
+missing = sorted(set(comps) - set(fps))
+print('on the PCB only:', [r for r in extra if not r.startswith(('MH', 'FID', 'H'))])
+print('in the schematic only:', missing)
+
+nets = {}
+changed = 0
+for ref, f in fps.items():
+    if ref in comps:
+        f.SetPath(pcbnew.KIID_PATH(comps[ref][2]))
+        if comps[ref][3]:
+            f.SetField('Description', comps[ref][3])
+        if f.GetValue() != comps[ref][1]:
+            print('value', ref, f.GetValue(), '->', comps[ref][1])
+            f.SetValue(comps[ref][1])
+    else:
+        f.SetBoardOnly(True)
+    for p in f.Pads():
+        name = padnet.get((ref, p.GetNumber()), '')
+        if name not in nets:
+            ni = b.FindNet(name) if name else b.FindNet(0)
+            if ni is None:
+                ni = pcbnew.NETINFO_ITEM(b, name)
+                b.Add(ni)
+            nets[name] = ni
+        if p.GetNetname() != name:
+            changed += 1
+        p.SetNet(nets[name])
+b.BuildListOfNets()
+b.Save(PCB)
+print('pads with a new net name:', changed)
