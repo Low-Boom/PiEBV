@@ -17,7 +17,7 @@ ISLANDS = {      # rectangles: where a plane via of the net can go
     '+3V3': [(139.5, 30.5, 265.0, 37.8), (139.5, 37.6, 146.0, 44.5), (236.8, 37.6, 265.0, 46.5)],
     '+5V': [(130.5, 46.9, 227.8, 129.5), (130.5, 30.5, 139.0, 47.1), (227.6, 106.5, 248.0, 114.0),
             (196.0, 38.3, 217.0, 47.1)],
-    '+VCAM': [(172.0, 74.5, 207.5, 97.0), (207.3, 84.5, 232.4, 88.5), (228.4, 47.0, 232.4, 88.5),
+    '+VCAM': [(172.0, 74.5, 207.5, 97.0), (135.5, 85.5, 218.5, 129.5), (228.4, 47.0, 232.4, 88.5),
               (228.4, 39.5, 234.2, 51.5)],
     '+12V': [(234.8, 48.5, 250.5, 79.7), (243.5, 79.5, 250.5, 100.5)],
     '/VBUS_SW': [(235.5, 80.3, 242.9, 104.5), (235.5, 101.2, 269.5, 104.5), (266.2, 101.2, 274.0, 128.5)],
@@ -27,8 +27,11 @@ OUTLINE = {      # the same areas as one outline for each zone
              (139.5, 44.5)],
     '+5V': [(130.5, 30.5), (139, 30.5), (139, 46.9), (196, 46.9), (196, 38.3), (217, 38.3), (217, 46.9),
             (227.8, 46.9), (227.8, 106.5), (248, 106.5), (248, 114), (227.8, 114), (227.8, 129.5), (130.5, 129.5)],
-    '+VCAM': [(172, 74.5), (207.5, 74.5), (207.5, 84.5), (228.4, 84.5), (228.4, 39.5), (234.2, 39.5),
-              (234.2, 51.5), (232.4, 51.5), (232.4, 88.5), (207.5, 88.5), (207.5, 97), (172, 97)],
+    # +VCAM: one island below the camera buffers and all B.Cu camera lines, one at the mux U20.
+    # A 0.5 mm track joins them (VCAM_LINK), so that the +5V island can go between them.
+    '+VCAM': [(172, 74.5), (207.5, 74.5), (207.5, 85.5), (218.5, 85.5), (218.5, 129.5), (135.5, 129.5),
+              (135.5, 85.5), (172, 85.5)],
+    '+VCAM mux': [(228.4, 39.5), (234.2, 39.5), (234.2, 51.5), (232.4, 51.5), (232.4, 88.5), (228.4, 88.5)],
     '+12V': [(234.8, 48.5), (250.5, 48.5), (250.5, 100.5), (243.5, 100.5), (243.5, 79.7), (234.8, 79.7)],
     '/VBUS_SW': [(235.5, 80.3), (242.9, 80.3), (242.9, 101.2), (274, 101.2), (274, 128.5), (266.2, 128.5),
                  (266.2, 104.5), (235.5, 104.5)],
@@ -68,8 +71,9 @@ FULL = (130.0, 30.0, 290.0, 130.0)
 for layer, name in ((pcbnew.F_Cu, 'GND F.Cu'), (pcbnew.In1_Cu, 'GND plane In1'), (pcbnew.In2_Cu, 'GND In2'),
                     (pcbnew.B_Cu, 'GND B.Cu')):
     zone('GND', layer, FULL, 0, name)
-for net, outline in OUTLINE.items():
-    zone(net, pcbnew.In2_Cu, outline, PRIO.get(net, 2), '%s island' % net.lstrip('/'))
+for name, outline in OUTLINE.items():
+    net = name.split(' ')[0]
+    zone(net, pcbnew.In2_Cu, outline, PRIO.get(net, 2), '%s island' % name.lstrip('/'))
 for spec in ('U20.1',):                # too small for thermal spokes; it has its own track and via
     ref, num = spec.split('.')
     for p in brd.fp[ref].Pads():
@@ -176,6 +180,28 @@ for net in PLANE:
             continue
         g3.commit(net, path, 0.3, start_pt=start, via_end=True)
         count[net] = count.get(net, 0) + 1
+# ---- +VCAM: join the mux island and the camera island with one 0.5 mm track ------------------
+g5 = Grid(brd, 0.5)
+code = brd.net('+VCAM').GetNetCode()
+ends = []
+for want, rect in (((230.4, 86.5), (229.2, 80.0, 231.6, 87.7)), ((206.0, 86.5), (200.0, 76.0, 206.7, 96.0))):
+    cx, cy = cell(want)
+    best = min(((abs(i - cx) + abs(j - cy), i, j) for i in range(cx - 60, cx + 61) for j in range(cy - 60, cy + 61)
+                if rect[0] <= pos(i, j)[0] <= rect[2] and rect[1] <= pos(i, j)[1] <= rect[3]
+                and g5.via_ok(i, j, code) and g5.free('F', i, j, code) and g5.free('B', i, j, code)))
+    ends.append((best[1], best[2]))
+    brd.via('+VCAM', pos(best[1], best[2]))
+    g5.add_via(code, pos(best[1], best[2]))
+(ax, ay), (bx, by) = ends
+path = g5.search(code, [(ax, ay, 'F'), (ax, ay, 'B')], lambda i, j, l: (i, j) == (bx, by), hpt=(bx, by),
+                 window=(bx - 100, min(ay, by) - 200, ax + 100, max(ay, by) + 200), limit=4000000)
+if path:
+    g5.commit('+VCAM', path, 0.5, start_pt=pos(ax, ay), end_pt=pos(bx, by))
+    print('VCAM link: via %s to via %s' % (pos(ax, ay), pos(bx, by)))
+else:
+    print('  NO VCAM LINK')
+    fails += 1
+g3 = Grid(brd, 0.3)
 for n in NARROW:
     fails += connect(g3, n, 0.3)
 print('plane vias:', count, ' failures:', fails, ' pruned:', brd.prune(set(PLANE + WIDE + NARROW)))
