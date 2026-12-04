@@ -279,8 +279,10 @@ Done on 2026-12-04 on the files in `fab/`.
   also have a line width of 0.12 mm. This has an effect on the legibility of the text only.
 - Stock: all 58 BOM lines have stock in the JLCPCB parts library (2026-12-04). The smallest
   values are U17 (17), U9 (152) and U2/U4/U6 (222); see `fab/jlc/JLC_ORDER.md`.
-- `README.md`, `Hardware.md` and `docs/SETUP.md` give the part positions of the board before the
-  re-route (for example J17 at the left edge). J17 is now at the right edge.
+- `docs/design/LAYOUT.md` and the enclosure clearance values in `fab/jlc/JLC_ORDER.md` describe
+  the board before the re-route. The positions of J17 (right edge, below J12) and J23 (bottom
+  right; pin 1, `+`, is the bottom pin) are corrected in `README.md`, `Hardware.md` and
+  `fab/jlc/JLC_ORDER.md`.
 - The Gerber zip was loaded with a second program (the Python package `gerbonara`). It found
   all 11 layers and the 2 drill files with the correct functions. The copper layers have the same
   extent (0.5 mm inside the outline), the bottom paste layer is empty, and the drill counts are

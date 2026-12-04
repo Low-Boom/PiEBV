@@ -101,9 +101,10 @@ adds U25.
 
 **Fabrication check of 2026-12-04** (`docs/design/REROUTE.md`, section "Fabrication check")
 
-**Not updated:** the position text in `README.md`, `Hardware.md`, `docs/SETUP.md` and in the
-sections below (for example "J17 at the left edge", "J23 at the bottom left") is that of the
-board before the re-route.
+**Not updated:** `docs/design/LAYOUT.md` and the clearance values in the enclosure notes below
+(for example the distances between TP3, J17 and J11 on the left edge) are those of the board
+before the re-route. The positions of J17 and J23 in `README.md`, `Hardware.md` and in this
+document are corrected.
 
 Goal: boards that arrive fully assembled, with every surface-mount (SMD) **and** through-hole part
 fitted by JLCPCB, so nothing needs soldering on delivery. Part numbers and stock were checked
@@ -221,7 +222,7 @@ board's pin-1 marks before approving:
 
 - SOT-23-5: U1, U3, U5, U7, U8, U9, U10 · TSOT-23-6: U15 · SOT-23-6: U18 · SC-70-6: U16
 - SOIC-8: U13, U19 · SOIC-14: U2, U4, U6 · ESSOP-10 with exposed pad: U14 · MSOP-12 with exposed pad: U17
-- J17 USB-C (opening toward the left edge) · J1–J6 IDC headers (key notch as on the silkscreen)
+- J17 USB-C (opening toward the right edge) · J1–J6 IDC headers (key notch as on the silkscreen)
 - J7/J8/J12 BNCs (barrels past the right edge) · TP3 (pins pointing toward the left edge, ending inside it)
 - Rev 2: D1–D7, Q1, Q2, U20, U21–U23 (see [Rev 2: do before ordering](#rev-2-do-before-ordering)) · J22 and J23 (as J20) · C6, C7 and U9 at their new place at the top centre
 - Rev 2, TO-252-2: U24. The tool flags its pad fit (0.65 mm, above its 0.2 mm limit). This is a land-pattern difference at the tab pad, not a placement error. The tab must point toward J23, the two leads toward D7, C37 and C38.
@@ -291,8 +292,8 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
     the first assembled board.
   - TP3 (right-angle 2-pin header) below the Pico, its pins pointing at the left edge and ending
     0.96 mm inside it: no cut-out, reach it from above.
-  - **J17 USB-C, `POWER ONLY`:** below TP3, at the bottom of the left edge, flush with the edge,
-    sitting on the board surface, centre 76.00 mm below the top edge. Needs a cut-out sized for
+  - **J17 USB-C, `POWER ONLY`:** on the right edge below the BNC J12, flush with the edge,
+    sitting on the board surface, centre 79.50 mm below the top edge. Needs a cut-out sized for
     the plug overmould (USB-C: up to 12.35 × 6.5 mm).
 - **Inside the enclosure, reached from above:**
   - The six camera IDC headers stand upright in one row along the bottom of the board (12 mm
@@ -300,8 +301,8 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   - J10, J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
     resistors and the BNCs).
   - J20 (clock jumper): vertical 2-pin header right of the Pico's GPIO end, below the J14 row.
-  - J23 (fan header, 12 V, 0.2 A maximum): vertical 2-pin header at the bottom left, right of MH3
-    and left of J1. Pin 1 (`+`) is the top pin.
+  - J23 (fan header, 12 V, 0.2 A maximum): vertical 2-pin header at the bottom right, right of J6
+    and left of U24. Pin 1 (`+`) is the bottom pin.
 - **Cable exits:** the camera harnesses and the J11 E-stop wires must leave through an end panel.
   Two strips of the short edges have no connector (measured between courtyards):
   - left edge: 31.8 mm between TP3 and J17 (38.8–70.6 mm below the top edge). J11 (47.5 mm below

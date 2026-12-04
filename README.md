@@ -124,8 +124,8 @@ The rules in detail are in [docs/SAFETY.md](docs/SAFETY.md).
 ## The board
 
 The board is a **EuroCard, 160 × 100 mm**. Orientation used below: the board is landscape (160 mm
-wide), seen from the top side. All connectors are on the two short edges: the Pico's micro-USB,
-TP3 and, at the bottom, the USB-C connector J17 on the **left** edge, and only the three BNCs on
+wide), seen from the top side. All connectors are on the two short edges: the Pico's micro-USB
+and TP3 on the **left** edge, and the three BNCs and, below them, the USB-C connector J17 on
 the **right** edge. The Pico plugs into two horizontal sockets at the top left, with its micro-USB at
 the left edge, and the six camera ports run in one row along the bottom. The two USB ports are
 labelled on the board: **`CONTROL / PROGRAM — PICO MICRO-USB`** (commands and firmware) and
@@ -139,13 +139,13 @@ board fits EuroCard card guides and slotted enclosures.
              |= TP3 (1 MHz scope)  J20 (clock)                    J19 J8 =|  Laser 2 (BNC)
              |  J12 offset field            J11 (laser enable)            |
              |                                                   J21 J12 =|  External Sync Out (BNC)
- USB-C       |= J17                                                       |
- = POWER ONLY|       J1   J2   J3   J4   J5   J6   (camera ports)         |
+             |                                                       J17 =|  USB-C = POWER ONLY
+             |  J1   J2   J3   J4   J5   J6   (camera ports)   J23        |
              +------------------------------------------------------------+
 ```
 
 (Not to scale. J18, J19 and J21 are the output-mode jumpers. J22, at the top centre, sets the camera signal level.
-J23, the fan header, is at the bottom left, between mounting hole MH3 and camera port J1.
+J23, the fan header, is at the bottom right, between camera port J6 and the regulator U24.
 The status LEDs are near the top edge. Images of the board are in
 [Hardware.md](Hardware.md#board-views).)
 
@@ -164,7 +164,7 @@ The status LEDs are near the top edge. Images of the board are in
 | **J20** | Clock jumper, 2-pin header right of the Pico, below the J14 row | Nothing (150 MHz), or a shunt (300 MHz overclock) | See [Jumpers](#jumpers). Leave it open unless that Pico passed the soak test. |
 | **TP3** | 2-pin header on the left edge, below the Pico | A scope | Pin 1 = the 1 MHz sync straight from the Pico (3.3 V) · pin 2 = ground |
 | **J22** | Camera signal level, 2-pin header at the top centre | Nothing (1.8 V, IDS cameras), or a shunt (3.3 V, Prophesee EVK4) | See [Jumpers](#jumpers). **Never fit it with an IDS camera connected.** |
-| **J23** | Fan supply, 2-pin header at the bottom left, marked `J23  FAN 12V` and `0.2 A MAX` | One 2-wire 12 V DC cooling fan of 40 mm, 200 mA maximum | Pin 1 (`+`, the top pin) = 12 V · pin 2 (`-`) = ground. The fan runs when the charger on J17 gives 15 V. There is no firmware control. The header has no key: connect the fan with the correct polarity. Do not fit a shunt on J23: it shorts the fan supply to ground. Do not connect a fan to the 12 V supply of the laser drivers. |
+| **J23** | Fan supply, 2-pin header at the bottom right, marked `J23  FAN 12V` and `0.2 A MAX` | One 2-wire 12 V DC cooling fan of 40 mm, 200 mA maximum | Pin 1 (`+`, the bottom pin) = 12 V · pin 2 (`-`) = ground. The fan runs when the charger on J17 gives 15 V. There is no firmware control. The header has no key: connect the fan with the correct polarity. Do not fit a shunt on J23: it shorts the fan supply to ground. Do not connect a fan to the 12 V supply of the laser drivers. |
 | **TP4–TP9** | Bare test pads at the top centre, marked `12V`, `5V`, `3V3`, `1V8`, `VCAM`, `GND` | A multimeter | Supply rails |
 
 ### Jumpers

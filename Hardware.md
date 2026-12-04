@@ -333,7 +333,7 @@ Each camera signal passes through two inversions, so it arrives the right way up
 Sync     GP15 (clk_gpout1) → U1.2 (74LVC1G04) → SYNC_N → U2 ×6 (SN74LVC04AD) → Sync1..6 → R52–R57 (47 Ω) → Sync1_C..6_C → J1–J6 pin 5     (TP3 taps PWM_1MHz)
 Trigger  GP11 → J10.3 → [J10 jumper] → PWM_TRIG_TAP → U5.2 → TRIG_N → U6 ×6 → Trigger1..6 → R58–R63 (47 Ω) → Trigger1_C..6_C → J1–J6 pin 4
                                         PWM_TRIG_TAP → U19.2 → External Sync Out (J12)
-Reset    GP16 → PIXRST_GATE → U3.1 and U3.2 (74LVC1G00 NAND, both inputs joined) → PIXRST_N → U4 ×6 → TDRSTN1..6 → R64–R69 (47 Ω) → TDRSTN1_C..6_C → J1–J6 pin 3
+Reset    GP16 → PIXRST_GATE → U3.1 and U3.2 (74LVC1G04 on the 74LVC1G00 pattern: pins 1 and 2 joined, pin 1 has no internal connection) → PIXRST_N → U4 ×6 → TDRSTN1..6 → R64–R69 (47 Ω) → TDRSTN1_C..6_C → J1–J6 pin 3
 Laser 1  GP13 → U7.2 → CH1_GATED → U13.2 (INA) → U13.7 (OUTA) → CH1_DRIVE_RAW → R6 68 Ω 2 W → CH1_DRIVE → output mode (J18, R25, R27) → CH1_OUT → J7.1
 Laser 2  GP12 → U8.2 → CH2_GATED → U13.4 (INB) → U13.5 (OUTB) → CH2_DRIVE_RAW → R7 68 Ω 2 W → CH2_DRIVE → output mode (J19, R26, R28) → CH2_OUT → J8.1
 Ext sync PWM_TRIG_TAP → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW → R30 68 Ω 2 W → EXT_SYNC_DRIVE → output mode (J21, R31, R32) → EXT_SYNC_OUT → J12.1
@@ -505,7 +505,7 @@ J7 Laser 1 (out), J8 Laser 2 (out), J12 External Sync Out (out, a copy of the ca
 
 ### J17: USB-C power input
 
-HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, at the bottom of the left edge below TP3, with its face flush with the board edge: VBUS, CC1/CC2 to U14, GND and shell to GND. It has no D+/D−/SBU contacts. Use a USB-PD charger that offers 15 V, in practice any PD charger rated 30 W or more. Programming and serial go through the Pico's own USB port.
+HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, on the right edge below the BNC J12, with its face flush with the board edge: VBUS, CC1/CC2 to U14, GND and shell to GND. It has no D+/D−/SBU contacts. Use a USB-PD charger that offers 15 V, in practice any PD charger rated 30 W or more. Programming and serial go through the Pico's own USB port.
 
 ### Headers
 
@@ -519,7 +519,7 @@ HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, at the bottom of the left edg
 | TP3 | 1×2 right-angle, left edge below the Pico | 1 `PWM_1MHz` · 2 GND |
 | J20 | 1×2 vertical, clock jumper, right of the Pico's GPIO end, below the J14 row (pin 1 at the bottom) | 1 `CLK_SEL_JMP` (R29 1 kΩ to GP10) · 2 GND. Shunt = 300 MHz, open = 150 MHz ([clock jumper](#clock-jumper-j20-300-mhz-overclock)) |
 | J22 | 1×2 vertical, camera I/O level, top centre (pin 1 at the top) | 1 GND · 2 through R35 (1 kΩ) to `VCAM_SEL` (U20 PR1; R34 and R70, 10 kΩ each, to +3V3). Open = 1.8 V, shunt = 3.3 V ([+VCAM](#vcam-the-camera-signal-supply)) |
-| J23 | 1×2 vertical, fan supply, bottom left, right of MH3 and left of J1 (pin 1 at the top). Silkscreen `J23  FAN 12V`, `0.2 A MAX`, `+` and `-` | 1 `+12V_FAN` (`+`) · 2 GND (`-`). For one 2-wire 12 V DC fan of 40 mm, 200 mA maximum ([Power](#power)) |
+| J23 | 1×2 vertical, fan supply, bottom right, right of J6 and left of U24 (pin 1 at the bottom). Silkscreen `J23  FAN 12V`, `0.2 A MAX`, `+` and `-` | 1 `+12V_FAN` (`+`) · 2 GND (`-`). For one 2-wire 12 V DC fan of 40 mm, 200 mA maximum ([Power](#power)) |
 | TP4–TP9 | bare test pads | +12V, +5V, +3V3, +1V8, +VCAM, GND (positions in the rail table under [Power](#power)) |
 
 The camera trigger leaves the board on J12, and J11 is the only user interlock. TP3 sits at the left edge below the Pico; its pins point at the edge and end 0.96 mm inside it.
