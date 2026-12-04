@@ -342,11 +342,11 @@ P("\nLine of the net's length with a 40 ohm, 1 ns, 3.3 V source and a 5 pF load;
   "gap impedance, against the same line without a gap:\n" % PG["run_mm"])
 P(table(["net", "crossing (plane_check.py)", "gap model", "Z0 over the gap (ohm)", "added delay at the load (ps)",
          "largest change of the load waveform (mV)"], rows))
-P("\nRe-routed board (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): every B.Cu camera "
-  "track (Sync, TDRSTN) is over the +VCAM island and every Trigger track is on F.Cu over the In1 GND plane, so no "
-  "camera line crosses a gap. `PWM_1MHz` and `PWM_TRIG_TAP` stay over the +5V island on B.Cu. `PIXRST_GATE` "
-  "crosses one gap (+5V island to the GND fill of In2). The other B.Cu tracks that change island carry static "
-  "signals (`LASER_EN_JMP`, `VCAM_SEL`, `ARMED_LED`, `CH2_SENSE`).\n")
+P("\nRe-routed board (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): In2 is GND below "
+  "every B.Cu camera track (Sync, TDRSTN), and every Trigger track is on F.Cu over the In1 GND plane, so no camera "
+  "line crosses a gap. `PWM_1MHz`, `PWM_TRIG_TAP` and `PIXRST_GATE` are over the +5V island where they are on B.Cu, "
+  "and they change layer before the island ends: no timing net crosses a gap. The B.Cu tracks that change island "
+  "carry static signals (`LASER_EN_JMP`, `VCAM_SEL`, `ARMED_LED`, `CH2_SENSE`).\n")
 pj = os.path.join(HERE, "..", "reroute", "plane.json")
 if os.path.exists(pj):
     pl = json.load(open(pj))

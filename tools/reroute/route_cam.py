@@ -10,6 +10,7 @@ from rlib import Board, Line, match, chamfer, MM
 brd = Board(sys.argv[1])
 pad = brd.pad
 JX = [143.0 + 15.0 * i for i in range(6)]           # header pin 1 column, J1..J6
+CW = 0.3                                            # camera line width (54.5 ohm above the plane)
 
 # ---- placement: sync buffer U2 above the pixel-reset buffer U4, trigger buffer U6 east of U4 ----
 brd.place('U2', 178.5, 80.6)
@@ -66,7 +67,8 @@ for n, pin in ((1, '2'), (2, '4'), (3, '6'), (4, '8'), (5, '10'), (6, '12')):
         tune = (1, (r[0], 98.3), (r[0], 109.6), (1, 0), 6.0)
     else:
         mid = [v0, (r[0], p[1]), v1]
-        tune = (1, (r[0], 96.5), (r[0], 109.6), (-1 if west else 1, 0), 6.0)
+        # TDRSTN6 bumps west: the +VCAM strip of In2 is 4 mm east of this line
+        tune = (1, (r[0], 96.5), (r[0], 109.6), (-1 if west or n == 6 else 1, 0), 6.0)
     tdr.append(Line('/TDRSTN%d' % n, [('F', [p, v0]), ('B', mid), ('F', [v1, r])], tune))
 
 # ---- Sync: U2 -> under the body -> via row -> B.Cu trunk under U4 -> south band -> via -> R ----
@@ -74,19 +76,19 @@ sync = []
 order = [3, 2, 1, 6, 5, 4]                           # west to east in the trunk
 PIN = {1: '2', 2: '4', 3: '6', 4: '8', 5: '10', 6: '12'}
 LANE = {3: 123.2, 4: 123.2, 2: 123.7, 5: 123.7, 1: 129.0, 6: 129.0}
-VROW, FAN = 86.6, 85.0
+VROW, FAN = 87.3, 85.0                              # via row: pitch 1.25 mm, so the planes stay closed between the vias
 for i, n in enumerate(order):
     p = pad('U2.' + PIN[n])
     r = pad('R%d.1' % (51 + n))
     col = 177.375 + 0.45 * i
-    vx = 176.375 + 0.85 * i
+    vx = 175.375 + 1.25 * i
     tx = 177.25 + 0.5 * i
     v0 = (vx, VROW)
     v1 = (JX[n - 1] - 2.7, 119.3)
     fy = FAN + 0.15 * min(i, 5 - i)                  # staggered starts keep the diagonals 0.2 mm apart
     top = [p, (col, p[1]), (col, fy), (vx, fy + abs(vx - col)), v0]
     ly = LANE[n]
-    mid = [v0, (vx, 87.3), (tx, 87.3 + abs(tx - vx)), (tx, ly), (v1[0], ly), v1]
+    mid = [v0, (vx, 88.0), (tx, 88.0 + abs(tx - vx)), (tx, ly), (v1[0], ly), v1]
     end = [v1, (v1[0] - (v1[1] - r[1]), r[1]), r]
     tune = None
     if n == 3:
@@ -100,23 +102,24 @@ for i, n in enumerate(order):
     if n in (1, 6):
         x = 160.0 if n == 1 else 197.0
         tune = (1, (x, ly), (x + (-6 if n == 1 else 6), ly), (0, -1), 3.0)
-    sync.append(Line('/Sync%d' % n, [('F', top), ('B', mid), ('F', end)], tune))
+    # the part under the body of U2 stays 0.2 mm: six 0.3 mm lines do not go between the pad rows
+    sync.append(Line('/Sync%d' % n, [('F', top), ('B', mid), ('F', end)], tune, {0: 0.2}))
 
 for name, grp in (('Trigger', trig), ('TDRSTN', tdr), ('Sync', sync)):
     target, lens = match(grp)
     print('%-8s %.3f mm, spread %.4f mm' % (name, target, max(lens) - min(lens)))
     for l in grp:
-        l.emit(brd)
+        l.emit(brd, CW)
 
 # ---- stubs from the series resistors to the header pins (F.Cu, same for all six headers) ------
 for n in range(1, 7):
     j = 'J%d' % n
     a, c = pad('R%d.2' % (51 + n)), pad(j + '.5')    # Sync
-    brd.track('/Sync%d_C' % n, 'F', [a, (c[0] - 0.9 - (a[1] - c[1]), a[1]), (c[0] - 0.9, c[1]), c])
+    brd.track('/Sync%d_C' % n, 'F', [a, (c[0] - 0.9 - (a[1] - c[1]), a[1]), (c[0] - 0.9, c[1]), c], CW)
     a, c = pad('R%d.2' % (63 + n)), pad(j + '.3')    # TDRSTN
-    brd.track('/TDRSTN%d_C' % n, 'F', [a, (c[0] - 0.9 - (a[1] - c[1]), a[1]), (c[0] - 0.9, c[1]), c])
+    brd.track('/TDRSTN%d_C' % n, 'F', [a, (c[0] - 0.9 - (a[1] - c[1]), a[1]), (c[0] - 0.9, c[1]), c], CW)
     a, c = pad('R%d.1' % (57 + n)), pad(j + '.4')    # Trigger
-    brd.track('/Trigger%d_C' % n, 'F', [a, (c[0], a[1] + (a[0] - c[0])), c])
+    brd.track('/Trigger%d_C' % n, 'F', [a, (c[0], a[1] + (a[0] - c[0])), c], CW)
 
 # ---- input fan-outs --------------------------------------------------------------------------
 def inside_link(u, net, xl, xr):

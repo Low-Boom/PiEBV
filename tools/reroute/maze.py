@@ -31,6 +31,7 @@ def pos(ix, iy):
 class Grid:
     def __init__(self, brd, width, via_keep=0.2):
         """width: track width to route. via_keep: extra distance from tracks to vias of other nets."""
+        self.same_keep = 1.25                      # mm, via to via of one net: the planes stay closed between them
         self.brd, self.b = brd, brd.b
         self.w = width
         self.it = CLR + width / 2 + 0.01           # inflation for tracks
@@ -151,7 +152,7 @@ class Grid:
         for l in LAYERS:   # tracks of other nets keep CLR + via_keep from a via
             self._seg(self.T[l], c, c, net, CLR + r + self.w / 2 + 0.01 + self.via_keep)
         self._seg(self.V, c, c, net, CLR + r + VIA_R + 0.01)
-        self._seg(self.V, c, c, -1, 0.75)          # no second via of the same net nearer than 0.75 mm
+        self._seg(self.V, c, c, -1, self.same_keep)   # no second via of the same net nearer than this
         if net > 0:
             for l in LAYERS:
                 self.exact[cell(c) + (l,)] = (net, c)
@@ -251,6 +252,10 @@ class Grid:
                 pts = [start_pt] + pts
             if k == len(runs) - 1 and end_pt:
                 pts = pts + [end_pt]
+            if len(pts) > 2 and math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) < 0.08:
+                del pts[1]                         # no very short piece between a pad centre and the grid
+            if len(pts) > 2 and math.hypot(pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1]) < 0.08:
+                del pts[-2]
             simp = [pts[0]]
             for i in range(1, len(pts) - 1):
                 a, q, c = simp[-1], pts[i], pts[i + 1]

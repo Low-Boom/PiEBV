@@ -12,7 +12,7 @@ brd = Board(sys.argv[1])
 pad = brd.pad
 WS = 0.3
 
-NETS = ['/_PULSE_OUT_CH1', '/_PULSE_OUT_CH2', '/LASER_EN']
+NETS = ['/_PULSE_OUT_CH1', '/_PULSE_OUT_CH2', '/LASER_EN', '/PWM_1MHz', '/PIXRST_GATE']
 for ch in ('CH1', 'CH2'):
     NETS += ['/%s_%s' % (ch, s) for s in ('GATED', 'DRIVE_RAW', 'DRIVE', 'OUT', 'TERM')]
 NETS += ['/EXT_SYNC_' + s for s in ('DRIVE_RAW', 'DRIVE', 'OUT', 'TERM')]
@@ -91,6 +91,27 @@ yr = y2 + 1.3                                                 # the row below th
 yb = yr + (STUB - 14.25) / 2                                  # depth of the U at the start of the branch
 stub = [(180.0, y2), (180.0, yb), (182.0, yb), (182.0, yr), (192.1, yr), r18]
 print('CH2 balance stub: %.2f mm' % T('/_PULSE_OUT_CH2', stub))
+
+# ---- PWM_1MHz: Pico pin (J14.20) -> U1. B.Cu below the CH2 lane, above the +5V island only; the via is
+# before the +VCAM island, so the line does not cross an island gap. The router adds the other branch.
+j, u = pad('J14.20'), pad('U1.2')
+vp = (188.85, 72.2)
+brd.track('/PWM_1MHz', 'B', [j, (j[0], 59.9), (vp[0], 59.9 + vp[0] - j[0]), vp], 0.25)
+brd.track('/PWM_1MHz', 'F', [vp, (vp[0], u[1] - 0.5), (vp[0] - 0.5, u[1]), u], 0.25)
+brd.via('/PWM_1MHz', vp)
+
+# ---- PIXRST_GATE: Pico pin (J15.20) -> R24 -> U3. F.Cu to a via in the +5V island, B.Cu above that island
+# only (below the two pulse lanes), then F.Cu across the +VCAM island to U3. No island gap is crossed.
+j, r24, u2, u1 = pad('J15.20'), pad('R24.2'), pad('U3.2'), pad('U3.1')
+va, vb = (197.5, 43.0), (191.0, 72.3)
+brd.track('/PIXRST_GATE', 'F', [j, (j[0] + 0.79, 42.4), (r24[0], 42.4)], 0.25)
+brd.track('/PIXRST_GATE', 'F', [(r24[0], 42.4), r24], 0.25)
+brd.track('/PIXRST_GATE', 'F', [(r24[0], 42.4), (va[0] - 0.6, 42.4), va], 0.25)
+brd.track('/PIXRST_GATE', 'B', [va, (va[0], vb[1] - (va[0] - vb[0])), vb], 0.25)
+brd.track('/PIXRST_GATE', 'F', [vb, (vb[0], 73.0), (189.95, 74.05), (189.95, 88.0), (188.95, 89.0), (188.95, u2[1] - 0.4),
+                                (188.55, u2[1]), u2, u1], 0.25)
+for p in (va, vb):
+    brd.via('/PIXRST_GATE', p)
 
 # ---- LASER_EN: U10 -> gates. It crosses the CH2 lane on B.Cu. ------------------------------------
 a, g7, g8 = pad('U10.4'), pad('U7.1'), pad('U8.1')

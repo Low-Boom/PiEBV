@@ -67,11 +67,11 @@ for t in b.GetTracks():                    # the +5V_PD surface track (buck outp
         o.append('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#a8590c" stroke-width="%.1f" stroke-linecap="round" '
                  'stroke-dasharray="10 6"/>' % (X(M(t.GetStart().x)), Y(M(t.GetStart().y)), X(M(t.GetEnd().x)),
                                                  Y(M(t.GetEnd().y)), M(t.GetWidth()) * K))
-LBL = {'+5V': (150, 60), '+VCAM': (160, 104), '+3V3': (190, 34), '+12V': (242.6, 64), '/VBUS_SW': (254, 102.9),
-       'GND': (268, 66)}
+LBL = {'+5V': (150, 60), '+VCAM': (197, 78.5), '+3V3': (190, 34), '+12V': (242.6, 64), '/VBUS_SW': (254, 102.9),
+       'GND': (268, 66), 'GND ': (160, 104)}
 for n, (x, y) in LBL.items():
     o.append('<text x="%s" y="%s" font-size="26" font-weight="bold" text-anchor="middle" fill="%s" stroke="white" '
-             'stroke-width="5" paint-order="stroke">%s</text>' % (X(x), Y(y), DARK[n], n.lstrip('/')))
+             'stroke-width="5" paint-order="stroke">%s</text>' % (X(x), Y(y), DARK[n.strip()], 'GND below the camera lines' if n == 'GND ' else n.lstrip('/')))
 o.append('<text x="%s" y="%s" font-size="15" text-anchor="middle" fill="#a8590c" stroke="white" stroke-width="4" '
          'paint-order="stroke">+5V_PD, 1.0 mm F.Cu track (buck to U16)</text>' % (X(246), Y(98.6)))
 x = 10

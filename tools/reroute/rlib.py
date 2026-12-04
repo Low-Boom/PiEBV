@@ -220,8 +220,9 @@ def _on(a, c, p):
 class Line:
     """One net: sections on alternating layers with a via between them, one tuning place."""
 
-    def __init__(self, net, sections, tune=None):
+    def __init__(self, net, sections, tune=None, widths=None):
         self.net = net
+        self.widths = widths or {}                               # section index -> width, if not the default
         self.sections = [(l, chamfer(p)) for l, p in sections]   # [(layer, pts)]
         self.tune = tune                                         # (section index, p0, p1, side, amax)
 
@@ -238,9 +239,9 @@ class Line:
         l, pts = self.sections[i]
         self.sections[i] = (l, insert(pts, p0, p1, serp(p0, p1, side, extra, amax)))
 
-    def emit(self, brd):
+    def emit(self, brd, width=W):
         for k, (l, pts) in enumerate(self.sections):
-            brd.track(self.net, l, pts)
+            brd.track(self.net, l, pts, self.widths.get(k, width))
             if k:
                 brd.via(self.net, pts[0])
 

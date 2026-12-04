@@ -89,41 +89,6 @@
   "note": "ESTIMATE: H. Johnson, High-Speed Digital Design (1993) sec 7.3 via L=5.08h[ln(4h/d)+1] nH, C=1.41 er T D1/(D2-D1) pF (inch units); D2 assumes 0.3 mm plane clearance"
  },
  "layers": {
-  "B.Cu_w0.200": {
-   "layer": "B.Cu",
-   "width_mm": 0.2,
-   "ref_plane": "In2.Cu +5V (AC ref)",
-   "h_mm": 0.2104,
-   "t_mm": 0.035,
-   "er": 4.5,
-   "z0_ohm": 65.68,
-   "eeff": 3.202,
-   "td_ps_per_mm": 5.969,
-   "L_nH_per_mm": 0.3921,
-   "C_pF_per_mm": 0.0909,
-   "hj_bare": {
-    "z0_ohm": 67.3,
-    "eeff": 3.05
-   },
-   "fd_bare": {
-    "z0_ohm": 66.74,
-    "eeff": 3.054
-   },
-   "fd_masked": {
-    "z0_ohm": 65.14,
-    "eeff": 3.205
-   },
-   "fd_masked_gcpw_gap0.30": {
-    "z0_ohm": 62.64,
-    "eeff": 3.074,
-    "td_ps_per_mm": 5.848
-   },
-   "ipc2141a_bare": {
-    "z0_ohm": 66.72,
-    "td_ps_per_mm": 5.607
-   },
-   "formula_check_note": "ipc2141a_bare: IPC-2141A eq. Z0=87/sqrt(er+1.41)*ln(5.98h/(0.8w+t)), Td=85*sqrt(0.475er+0.67) ps/in; no mask"
-  },
   "B.Cu_w0.250": {
    "layer": "B.Cu",
    "width_mm": 0.25,
@@ -303,7 +268,7 @@
  "nets": {
   "PWM_Trig": {
    "root": "J14.15",
-   "total_len_mm": 41.9095,
+   "total_len_mm": 41.6267,
    "via_count": 0,
    "segment_count": 9,
    "components": 1,
@@ -313,7 +278,7 @@
     {
      "a": "J14.15",
      "b": "J10.3",
-     "len_mm": 41.9095,
+     "len_mm": 41.6267,
      "layer": "F.Cu",
      "width_mm": 0.25,
      "vias": 0,
@@ -321,7 +286,7 @@
       {
        "layer": "F.Cu",
        "width_mm": 0.25,
-       "len_mm": 41.9095
+       "len_mm": 41.6267
       }
      ]
     }
@@ -337,7 +302,7 @@
      "smd": false,
      "x_mm": 205.08,
      "y_mm": 56.0,
-     "path_len_from_root_mm": 41.9095,
+     "path_len_from_root_mm": 41.6267,
      "path_vias_from_root": 0
     },
     {
@@ -357,35 +322,35 @@
    "pad_internal_copper": [
     {
      "pad": "J14.15",
-     "len_mm": 0.0461,
+     "len_mm": 0.1055,
      "layer": "F.Cu",
      "width_mm": 0.25
     },
     {
      "pad": "J10.3",
-     "len_mm": 0.02,
+     "len_mm": 0.1281,
      "layer": "F.Cu",
      "width_mm": 0.25
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
-   "pad_internal_len_mm": 0.0661,
+   "pad_internal_len_mm": 0.2336,
    "kicad_pad_count": 2,
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 41.98,
-     "frac_gap_lt_0p35mm": 0.819,
-     "frac_gap_lt_0p6mm": 0.883,
-     "frac_gap_lt_1mm": 0.973
+     "len_mm": 41.86,
+     "frac_gap_lt_0p35mm": 0.825,
+     "frac_gap_lt_0p6mm": 0.877,
+     "frac_gap_lt_1mm": 0.974
     }
    }
   },
   "PWM_TRIG_TAP": {
    "root": "J10.2",
-   "total_len_mm": 82.3034,
+   "total_len_mm": 81.6818,
    "via_count": 1,
-   "segment_count": 19,
+   "segment_count": 20,
    "components": 1,
    "independent_loops": 0,
    "unreached_pads": [],
@@ -393,7 +358,7 @@
     {
      "a": "J10.2",
      "b": "R9.1",
-     "len_mm": 7.4941,
+     "len_mm": 7.3527,
      "layer": "F.Cu",
      "width_mm": 0.25,
      "vias": 0,
@@ -401,14 +366,14 @@
       {
        "layer": "F.Cu",
        "width_mm": 0.25,
-       "len_mm": 7.4941
+       "len_mm": 7.3527
       }
      ]
     },
     {
      "a": "J10.2",
-     "b": "U5.2",
-     "len_mm": 36.0669,
+     "b": "BP0",
+     "len_mm": 35.4426,
      "layer": "B.Cu+F.Cu",
      "width_mm": 0.25,
      "vias": 1,
@@ -416,19 +381,19 @@
       {
        "layer": "B.Cu",
        "width_mm": 0.25,
-       "len_mm": 9.5385
+       "len_mm": 9.4385
       },
       {
        "layer": "F.Cu",
        "width_mm": 0.25,
-       "len_mm": 26.5284
+       "len_mm": 26.0042
       }
      ]
     },
     {
-     "a": "U5.2",
-     "b": "U19.2",
-     "len_mm": 38.7424,
+     "a": "BP0",
+     "b": "U5.2",
+     "len_mm": 0.5657,
      "layer": "F.Cu",
      "width_mm": 0.25,
      "vias": 0,
@@ -436,7 +401,22 @@
       {
        "layer": "F.Cu",
        "width_mm": 0.25,
-       "len_mm": 38.7424
+       "len_mm": 0.5657
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U19.2",
+     "len_mm": 38.3208,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 38.3208
       }
      ]
     }
@@ -465,7 +445,7 @@
      "smd": true,
      "x_mm": 209.0,
      "y_mm": 56.0,
-     "path_len_from_root_mm": 7.4941,
+     "path_len_from_root_mm": 7.3527,
      "path_vias_from_root": 0
     },
     {
@@ -478,7 +458,7 @@
      "smd": true,
      "x_mm": 240.425,
      "y_mm": 97.165,
-     "path_len_from_root_mm": 74.8093,
+     "path_len_from_root_mm": 73.7634,
      "path_vias_from_root": 1
     },
     {
@@ -491,14 +471,14 @@
      "smd": true,
      "x_mm": 204.35,
      "y_mm": 90.7,
-     "path_len_from_root_mm": 36.0669,
+     "path_len_from_root_mm": 36.0083,
      "path_vias_from_root": 1
     }
    ],
    "pad_internal_copper": [
     {
      "pad": "J10.2",
-     "len_mm": 0.04,
+     "len_mm": 0.1166,
      "layer": "F.Cu",
      "width_mm": 0.25
     },
@@ -510,41 +490,46 @@
     },
     {
      "pad": "U19.2",
-     "len_mm": 0.043,
+     "len_mm": 0.1298,
      "layer": "F.Cu",
      "width_mm": 0.25
     },
     {
      "pad": "J10.2",
-     "len_mm": 0.04,
+     "len_mm": 0.1077,
      "layer": "B.Cu",
      "width_mm": 0.25
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
-   "pad_internal_len_mm": 0.873,
+   "pad_internal_len_mm": 1.1041,
    "kicad_pad_count": 4,
-   "branch_points": {},
+   "branch_points": {
+    "BP0": [
+     205.5,
+     90.3
+    ]
+   },
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 73.6,
-     "frac_gap_lt_0p35mm": 0.863,
-     "frac_gap_lt_0p6mm": 0.913,
+     "len_mm": 73.24,
+     "frac_gap_lt_0p35mm": 0.875,
+     "frac_gap_lt_0p6mm": 0.919,
      "frac_gap_lt_1mm": 0.955
     },
     "B.Cu": {
-     "len_mm": 9.58,
-     "frac_gap_lt_0p35mm": 0.868,
-     "frac_gap_lt_0p6mm": 0.944,
-     "frac_gap_lt_1mm": 0.998
+     "len_mm": 9.55,
+     "frac_gap_lt_0p35mm": 0.888,
+     "frac_gap_lt_0p6mm": 0.937,
+     "frac_gap_lt_1mm": 1.0
     }
    }
   },
   "CH1_J10": {
    "root": "R19.2",
-   "total_len_mm": 9.6569,
+   "total_len_mm": 10.3012,
    "via_count": 1,
-   "segment_count": 3,
+   "segment_count": 4,
    "components": 1,
    "independent_loops": 0,
    "unreached_pads": [],
@@ -552,7 +537,7 @@
     {
      "a": "R19.2",
      "b": "J10.1",
-     "len_mm": 9.6569,
+     "len_mm": 10.3012,
      "layer": "B.Cu+F.Cu",
      "width_mm": 0.25,
      "vias": 1,
@@ -560,12 +545,12 @@
       {
        "layer": "F.Cu",
        "width_mm": 0.25,
-       "len_mm": 5.5556
+       "len_mm": 6.6556
       },
       {
        "layer": "B.Cu",
        "width_mm": 0.25,
-       "len_mm": 4.1012
+       "len_mm": 3.6456
       }
      ]
     }
@@ -581,7 +566,7 @@
      "smd": false,
      "x_mm": 200.0,
      "y_mm": 56.0,
-     "path_len_from_root_mm": 9.6569,
+     "path_len_from_root_mm": 10.3012,
      "path_vias_from_root": 1
     },
     {
@@ -605,16 +590,16 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 5.56,
-     "frac_gap_lt_0p35mm": 0.838,
-     "frac_gap_lt_0p6mm": 0.96,
+     "len_mm": 6.66,
+     "frac_gap_lt_0p35mm": 0.863,
+     "frac_gap_lt_0p6mm": 0.967,
      "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
-     "len_mm": 4.1,
-     "frac_gap_lt_0p35mm": 0.706,
-     "frac_gap_lt_0p6mm": 0.882,
-     "frac_gap_lt_1mm": 1.0
+     "len_mm": 3.65,
+     "frac_gap_lt_0p35mm": 0.695,
+     "frac_gap_lt_0p6mm": 0.819,
+     "frac_gap_lt_1mm": 0.94
     }
    }
   },
@@ -770,8 +755,8 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 60.32,
-     "frac_gap_lt_0p35mm": 0.842,
-     "frac_gap_lt_0p6mm": 0.894,
+     "frac_gap_lt_0p35mm": 0.822,
+     "frac_gap_lt_0p6mm": 0.878,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -2465,12 +2450,12 @@
      "b": "R58.2",
      "len_mm": 58.6163,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 58.6163
       }
      ]
@@ -2513,7 +2498,7 @@
     "F.Cu": {
      "len_mm": 58.62,
      "frac_gap_lt_0p35mm": 0.942,
-     "frac_gap_lt_0p6mm": 0.963,
+     "frac_gap_lt_0p6mm": 0.971,
      "frac_gap_lt_1mm": 0.996
     }
    }
@@ -2532,12 +2517,12 @@
      "b": "R59.2",
      "len_mm": 58.6163,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 58.6163
       }
      ]
@@ -2591,21 +2576,36 @@
    "via_count": 0,
    "segment_count": 40,
    "components": 1,
-   "independent_loops": 0,
+   "independent_loops": 1,
    "unreached_pads": [],
    "edges": [
     {
      "a": "U6.6",
      "b": "R60.2",
-     "len_mm": 58.6163,
+     "len_mm": 57.4913,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
-       "len_mm": 58.6163
+       "width_mm": 0.3,
+       "len_mm": 57.4913
+      }
+     ]
+    },
+    {
+     "a": "U6.6",
+     "b": "U6.6",
+     "len_mm": 1.125,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.125
       }
      ]
     }
@@ -2621,7 +2621,7 @@
      "smd": true,
      "x_mm": 180.27,
      "y_mm": 107.0,
-     "path_len_from_root_mm": 58.6163,
+     "path_len_from_root_mm": 57.4913,
      "path_vias_from_root": 0
     },
     {
@@ -2646,9 +2646,9 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 58.62,
-     "frac_gap_lt_0p35mm": 0.455,
-     "frac_gap_lt_0p6mm": 0.503,
-     "frac_gap_lt_1mm": 0.692
+     "frac_gap_lt_0p35mm": 0.452,
+     "frac_gap_lt_0p6mm": 0.507,
+     "frac_gap_lt_1mm": 0.696
     }
    }
   },
@@ -2658,21 +2658,36 @@
    "via_count": 0,
    "segment_count": 38,
    "components": 1,
-   "independent_loops": 0,
+   "independent_loops": 1,
    "unreached_pads": [],
    "edges": [
     {
      "a": "U6.8",
      "b": "R61.2",
-     "len_mm": 58.6163,
+     "len_mm": 57.4913,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
-       "len_mm": 58.6163
+       "width_mm": 0.3,
+       "len_mm": 57.4913
+      }
+     ]
+    },
+    {
+     "a": "U6.8",
+     "b": "U6.8",
+     "len_mm": 1.125,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.125
       }
      ]
     }
@@ -2688,7 +2703,7 @@
      "smd": true,
      "x_mm": 195.27,
      "y_mm": 107.0,
-     "path_len_from_root_mm": 58.6163,
+     "path_len_from_root_mm": 57.4913,
      "path_vias_from_root": 0
     },
     {
@@ -2713,7 +2728,7 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 58.62,
-     "frac_gap_lt_0p35mm": 0.409,
+     "frac_gap_lt_0p35mm": 0.405,
      "frac_gap_lt_0p6mm": 0.494,
      "frac_gap_lt_1mm": 0.738
     }
@@ -2733,12 +2748,12 @@
      "b": "R62.2",
      "len_mm": 58.6163,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 58.6163
       }
      ]
@@ -2780,7 +2795,7 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 58.62,
-     "frac_gap_lt_0p35mm": 0.467,
+     "frac_gap_lt_0p35mm": 0.464,
      "frac_gap_lt_0p6mm": 0.506,
      "frac_gap_lt_1mm": 0.806
     }
@@ -2800,12 +2815,12 @@
      "b": "R63.2",
      "len_mm": 58.6163,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 58.6163
       }
      ]
@@ -2847,9 +2862,9 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 58.62,
-     "frac_gap_lt_0p35mm": 0.83,
-     "frac_gap_lt_0p6mm": 0.867,
-     "frac_gap_lt_1mm": 0.996
+     "frac_gap_lt_0p35mm": 0.798,
+     "frac_gap_lt_0p6mm": 0.835,
+     "frac_gap_lt_1mm": 0.96
     }
    }
   },
@@ -3101,7 +3116,7 @@
   },
   "Sync1": {
    "root": "U2.2",
-   "total_len_mm": 102.3206,
+   "total_len_mm": 102.4863,
    "via_count": 2,
    "segment_count": 14,
    "components": 1,
@@ -3111,24 +3126,24 @@
     {
      "a": "U2.2",
      "b": "R52.1",
-     "len_mm": 102.3206,
+     "len_mm": 102.4863,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 10.5799
+       "len_mm": 11.3628
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 89.5367
+       "width_mm": 0.3,
+       "len_mm": 88.9195
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3145,7 +3160,7 @@
      "smd": true,
      "x_mm": 138.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 102.3206,
+     "path_len_from_root_mm": 102.4863,
      "path_vias_from_root": 2
     },
     {
@@ -3169,22 +3184,22 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 12.78,
-     "frac_gap_lt_0p35mm": 0.085,
-     "frac_gap_lt_0p6mm": 0.154,
-     "frac_gap_lt_1mm": 0.224
+     "len_mm": 13.57,
+     "frac_gap_lt_0p35mm": 0.08,
+     "frac_gap_lt_0p6mm": 0.129,
+     "frac_gap_lt_1mm": 0.162
     },
     "B.Cu": {
-     "len_mm": 89.54,
-     "frac_gap_lt_0p35mm": 0.581,
-     "frac_gap_lt_0p6mm": 0.59,
-     "frac_gap_lt_1mm": 0.6
+     "len_mm": 88.92,
+     "frac_gap_lt_0p35mm": 0.585,
+     "frac_gap_lt_0p6mm": 0.596,
+     "frac_gap_lt_1mm": 0.606
     }
    }
   },
   "Sync2": {
    "root": "U2.4",
-   "total_len_mm": 102.3206,
+   "total_len_mm": 102.4863,
    "via_count": 2,
    "segment_count": 47,
    "components": 1,
@@ -3194,24 +3209,24 @@
     {
      "a": "U2.4",
      "b": "R53.1",
-     "len_mm": 102.3206,
+     "len_mm": 102.4863,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 7.7556
+       "len_mm": 8.7042
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 92.361
+       "width_mm": 0.3,
+       "len_mm": 91.5782
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3228,7 +3243,7 @@
      "smd": true,
      "x_mm": 153.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 102.3206,
+     "path_len_from_root_mm": 102.4863,
      "path_vias_from_root": 2
     },
     {
@@ -3252,22 +3267,22 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 9.96,
-     "frac_gap_lt_0p35mm": 0.109,
-     "frac_gap_lt_0p6mm": 0.196,
-     "frac_gap_lt_1mm": 0.392
+     "len_mm": 10.91,
+     "frac_gap_lt_0p35mm": 0.1,
+     "frac_gap_lt_0p6mm": 0.16,
+     "frac_gap_lt_1mm": 0.401
     },
     "B.Cu": {
-     "len_mm": 92.36,
+     "len_mm": 91.58,
      "frac_gap_lt_0p35mm": 0.373,
-     "frac_gap_lt_0p6mm": 0.41,
-     "frac_gap_lt_1mm": 0.864
+     "frac_gap_lt_0p6mm": 0.415,
+     "frac_gap_lt_1mm": 0.846
     }
    }
   },
   "Sync3": {
    "root": "U2.6",
-   "total_len_mm": 101.4706,
+   "total_len_mm": 101.3363,
    "via_count": 2,
    "segment_count": 47,
    "components": 1,
@@ -3277,24 +3292,24 @@
     {
      "a": "U2.6",
      "b": "R54.1",
-     "len_mm": 101.4706,
+     "len_mm": 101.3363,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 4.0813
+       "len_mm": 4.8955
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 95.1853
+       "width_mm": 0.3,
+       "len_mm": 94.2368
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3311,7 +3326,7 @@
      "smd": true,
      "x_mm": 168.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 101.4706,
+     "path_len_from_root_mm": 101.3363,
      "path_vias_from_root": 2
     },
     {
@@ -3342,22 +3357,22 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 7.14,
-     "frac_gap_lt_0p35mm": 0.34,
-     "frac_gap_lt_0p6mm": 0.527,
-     "frac_gap_lt_1mm": 0.716
+     "len_mm": 8.25,
+     "frac_gap_lt_0p35mm": 0.436,
+     "frac_gap_lt_0p6mm": 0.591,
+     "frac_gap_lt_1mm": 0.755
     },
     "B.Cu": {
-     "len_mm": 95.19,
-     "frac_gap_lt_0p35mm": 0.54,
-     "frac_gap_lt_0p6mm": 0.595,
-     "frac_gap_lt_1mm": 0.754
+     "len_mm": 94.24,
+     "frac_gap_lt_0p35mm": 0.528,
+     "frac_gap_lt_0p6mm": 0.594,
+     "frac_gap_lt_1mm": 0.753
     }
    }
   },
   "Sync4": {
    "root": "U2.8",
-   "total_len_mm": 102.3206,
+   "total_len_mm": 102.1863,
    "via_count": 2,
    "segment_count": 95,
    "components": 1,
@@ -3382,24 +3397,24 @@
     {
      "a": "U2.8",
      "b": "R55.1",
-     "len_mm": 101.2656,
+     "len_mm": 101.1313,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 2.7264
+       "len_mm": 3.5406
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 96.3352
+       "width_mm": 0.3,
+       "len_mm": 95.3867
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3416,7 +3431,7 @@
      "smd": true,
      "x_mm": 183.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 101.2656,
+     "path_len_from_root_mm": 101.1313,
      "path_vias_from_root": 2
     },
     {
@@ -3440,22 +3455,22 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 5.99,
-     "frac_gap_lt_0p35mm": 0.406,
-     "frac_gap_lt_0p6mm": 0.769,
+     "len_mm": 7.1,
+     "frac_gap_lt_0p35mm": 0.506,
+     "frac_gap_lt_0p6mm": 0.805,
      "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
-     "len_mm": 96.34,
-     "frac_gap_lt_0p35mm": 0.393,
-     "frac_gap_lt_0p6mm": 0.417,
+     "len_mm": 95.39,
+     "frac_gap_lt_0p35mm": 0.396,
+     "frac_gap_lt_0p6mm": 0.418,
      "frac_gap_lt_1mm": 0.473
     }
    }
   },
   "Sync5": {
    "root": "U2.10",
-   "total_len_mm": 102.3206,
+   "total_len_mm": 102.4863,
    "via_count": 2,
    "segment_count": 47,
    "components": 1,
@@ -3465,24 +3480,24 @@
     {
      "a": "U2.10",
      "b": "R56.1",
-     "len_mm": 102.3206,
+     "len_mm": 102.4863,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 6.4856
+       "len_mm": 7.4342
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 93.631
+       "width_mm": 0.3,
+       "len_mm": 92.8482
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3499,7 +3514,7 @@
      "smd": true,
      "x_mm": 198.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 102.3206,
+     "path_len_from_root_mm": 102.4863,
      "path_vias_from_root": 2
     },
     {
@@ -3523,22 +3538,22 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 8.69,
-     "frac_gap_lt_0p35mm": 0.125,
-     "frac_gap_lt_0p6mm": 0.225,
-     "frac_gap_lt_1mm": 0.449
+     "len_mm": 9.64,
+     "frac_gap_lt_0p35mm": 0.113,
+     "frac_gap_lt_0p6mm": 0.181,
+     "frac_gap_lt_1mm": 0.454
     },
     "B.Cu": {
-     "len_mm": 93.63,
+     "len_mm": 92.85,
      "frac_gap_lt_0p35mm": 0.36,
-     "frac_gap_lt_0p6mm": 0.396,
-     "frac_gap_lt_1mm": 0.782
+     "frac_gap_lt_0p6mm": 0.402,
+     "frac_gap_lt_1mm": 0.769
     }
    }
   },
   "Sync6": {
    "root": "U2.12",
-   "total_len_mm": 102.3206,
+   "total_len_mm": 102.4863,
    "via_count": 2,
    "segment_count": 23,
    "components": 1,
@@ -3548,24 +3563,24 @@
     {
      "a": "U2.12",
      "b": "R57.1",
-     "len_mm": 102.3206,
+     "len_mm": 102.4863,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
        "width_mm": 0.2,
-       "len_mm": 9.3099
+       "len_mm": 10.0928
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
-       "len_mm": 90.8067
+       "width_mm": 0.3,
+       "len_mm": 90.1895
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.204
       }
      ]
@@ -3582,7 +3597,7 @@
      "smd": true,
      "x_mm": 213.27,
      "y_mm": 118.88,
-     "path_len_from_root_mm": 102.3206,
+     "path_len_from_root_mm": 102.4863,
      "path_vias_from_root": 2
     },
     {
@@ -3606,16 +3621,16 @@
    "branch_points": {},
    "gnd_pour_edge_gap": {
     "F.Cu": {
-     "len_mm": 11.51,
-     "frac_gap_lt_0p35mm": 0.094,
-     "frac_gap_lt_0p6mm": 0.171,
-     "frac_gap_lt_1mm": 0.249
+     "len_mm": 12.3,
+     "frac_gap_lt_0p35mm": 0.088,
+     "frac_gap_lt_0p6mm": 0.142,
+     "frac_gap_lt_1mm": 0.179
     },
     "B.Cu": {
-     "len_mm": 90.81,
-     "frac_gap_lt_0p35mm": 0.581,
-     "frac_gap_lt_0p6mm": 0.595,
-     "frac_gap_lt_1mm": 0.606
+     "len_mm": 90.19,
+     "frac_gap_lt_0p35mm": 0.58,
+     "frac_gap_lt_0p6mm": 0.602,
+     "frac_gap_lt_1mm": 0.612
     }
    }
   },
@@ -3633,12 +3648,12 @@
      "b": "J1.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -3677,7 +3692,7 @@
      "pad": "J1.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -3688,7 +3703,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -3707,12 +3722,12 @@
      "b": "J2.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -3751,7 +3766,7 @@
      "pad": "J2.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -3762,7 +3777,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -3781,12 +3796,12 @@
      "b": "J3.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -3825,7 +3840,7 @@
      "pad": "J3.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -3836,7 +3851,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -3855,12 +3870,12 @@
      "b": "J4.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -3899,7 +3914,7 @@
      "pad": "J4.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -3910,7 +3925,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -3929,12 +3944,12 @@
      "b": "J5.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -3973,7 +3988,7 @@
      "pad": "J5.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -3984,7 +3999,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -4003,12 +4018,12 @@
      "b": "J6.4",
      "len_mm": 6.6892,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 6.6892
       }
      ]
@@ -4047,7 +4062,7 @@
      "pad": "J6.4",
      "len_mm": 0.31,
      "layer": "F.Cu",
-     "width_mm": 0.2
+     "width_mm": 0.3
     }
    ],
    "duplicate_overlap_pieces_removed": 0,
@@ -4058,7 +4073,7 @@
     "F.Cu": {
      "len_mm": 7.0,
      "frac_gap_lt_0p35mm": 0.779,
-     "frac_gap_lt_0p6mm": 0.885,
+     "frac_gap_lt_0p6mm": 0.92,
      "frac_gap_lt_1mm": 1.0
     }
    }
@@ -4077,12 +4092,12 @@
      "b": "J1.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4092,12 +4107,12 @@
      "b": "J1.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4159,12 +4174,12 @@
      "b": "J2.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4174,12 +4189,12 @@
      "b": "J2.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4241,12 +4256,12 @@
      "b": "J3.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4256,12 +4271,12 @@
      "b": "J3.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4323,12 +4338,12 @@
      "b": "J4.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4338,12 +4353,12 @@
      "b": "J4.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4405,12 +4420,12 @@
      "b": "J5.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4420,12 +4435,12 @@
      "b": "J5.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4487,12 +4502,12 @@
      "b": "J6.5",
      "len_mm": 3.9543,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 3.9543
       }
      ]
@@ -4502,12 +4517,12 @@
      "b": "J6.5",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -4569,22 +4584,22 @@
      "b": "R64.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.725
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 56.8771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -4626,8 +4641,8 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 3.73,
-     "frac_gap_lt_0p35mm": 0.364,
-     "frac_gap_lt_0p6mm": 0.682,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
      "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
@@ -4652,22 +4667,22 @@
      "b": "R65.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.725
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 56.8771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -4709,8 +4724,8 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 3.73,
-     "frac_gap_lt_0p35mm": 0.364,
-     "frac_gap_lt_0p6mm": 0.682,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
      "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
@@ -4735,22 +4750,22 @@
      "b": "R66.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.725
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 56.8771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -4792,8 +4807,8 @@
    "gnd_pour_edge_gap": {
     "F.Cu": {
      "len_mm": 3.73,
-     "frac_gap_lt_0p35mm": 0.364,
-     "frac_gap_lt_0p6mm": 0.682,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
      "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
@@ -4818,22 +4833,22 @@
      "b": "R67.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.525
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 57.0771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -4881,7 +4896,7 @@
     },
     "B.Cu": {
      "len_mm": 57.08,
-     "frac_gap_lt_0p35mm": 0.408,
+     "frac_gap_lt_0p35mm": 0.405,
      "frac_gap_lt_0p6mm": 0.451,
      "frac_gap_lt_1mm": 0.655
     }
@@ -4901,22 +4916,22 @@
      "b": "R68.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.525
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 57.0771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -4960,7 +4975,7 @@
      "len_mm": 3.53,
      "frac_gap_lt_0p35mm": 0.315,
      "frac_gap_lt_0p6mm": 0.689,
-     "frac_gap_lt_1mm": 0.938
+     "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
      "len_mm": 57.08,
@@ -4984,22 +4999,22 @@
      "b": "R69.1",
      "len_mm": 60.6021,
      "layer": "B.Cu+F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 2,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 1.525
       },
       {
        "layer": "B.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 57.0771
       },
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 2.0
       }
      ]
@@ -5043,7 +5058,7 @@
      "len_mm": 3.53,
      "frac_gap_lt_0p35mm": 0.315,
      "frac_gap_lt_0p6mm": 0.689,
-     "frac_gap_lt_1mm": 0.938
+     "frac_gap_lt_1mm": 1.0
     },
     "B.Cu": {
      "len_mm": 57.08,
@@ -5067,12 +5082,12 @@
      "b": "J1.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5082,12 +5097,12 @@
      "b": "J1.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -5149,12 +5164,12 @@
      "b": "J2.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5164,12 +5179,12 @@
      "b": "J2.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -5231,12 +5246,12 @@
      "b": "J3.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5246,12 +5261,12 @@
      "b": "J3.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -5313,12 +5328,12 @@
      "b": "J4.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5328,12 +5343,12 @@
      "b": "J4.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -5395,12 +5410,12 @@
      "b": "J5.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5410,12 +5425,12 @@
      "b": "J5.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]
@@ -5477,12 +5492,12 @@
      "b": "J6.3",
      "len_mm": 4.1862,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 4.1862
       }
      ]
@@ -5492,12 +5507,12 @@
      "b": "J6.3",
      "len_mm": 0.9,
      "layer": "F.Cu",
-     "width_mm": 0.2,
+     "width_mm": 0.3,
      "vias": 0,
      "runs": [
       {
        "layer": "F.Cu",
-       "width_mm": 0.2,
+       "width_mm": 0.3,
        "len_mm": 0.9
       }
      ]

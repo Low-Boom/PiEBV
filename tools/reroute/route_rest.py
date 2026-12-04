@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Step 5: all nets that are still open. Short nets first; 0.25 mm tracks, 0.2 mm where 0.25 mm does not fit.
+"""Step 5: GND vias at the camera vias, then all nets that are still open. Short nets first; 0.25 mm tracks, 0.2 mm where 0.25 mm does not fit.
 
     python3 route_rest.py PCB [--fill]
 """
+import math
+import re
 import sys
 import pcbnew
-from rlib import Board
-from maze import Grid, connect, components
+from rlib import Board, TOMM
+from maze import Grid, connect, components, cell, pos
 
 PLANE = ['GND', '+3V3', '+5V', '+VCAM', '+12V', '/VBUS_SW']
 brd = Board(sys.argv[1])
@@ -28,6 +30,54 @@ def open_nets(grid):
     return [n for _, n in sorted(out)]
 
 
+def stitch():
+    """A GND via near each via of a camera line: the return current changes plane there (In1 to In2)."""
+    g = Grid(brd, 0.25)
+    gnd = brd.net('GND').GetNetCode()
+    cam = re.compile(r'/(Sync|TDRSTN|Trigger)\d')
+    segs = [((TOMM(t.GetStart().x), TOMM(t.GetStart().y)), (TOMM(t.GetEnd().x), TOMM(t.GetEnd().y)))
+            for t in b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T and cam.match(t.GetNetname())]
+    pads = [p.GetBoundingBox() for f in b.GetFootprints() for p in f.Pads()]
+    vias = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    gv = [(TOMM(v.GetPosition().x), TOMM(v.GetPosition().y)) for v in vias if v.GetNetCode() == gnd]
+    gv += [(TOMM(p.GetPosition().x), TOMM(p.GetPosition().y)) for f in b.GetFootprints() for p in f.Pads()
+           if p.HasHole() and p.GetNetCode() == gnd]
+
+    def dseg(p, a, c):
+        dx, dy = c[0] - a[0], c[1] - a[1]
+        ll = dx * dx + dy * dy
+        u = 0 if ll == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ll))
+        return math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy)
+
+    dist = []
+    for v in sorted((v for v in vias if cam.match(v.GetNetname())), key=lambda v: (v.GetPosition().y, v.GetPosition().x)):
+        c = (TOMM(v.GetPosition().x), TOMM(v.GetPosition().y))
+        found = None
+        for k in range(10, 41):                      # rings from 1.0 mm to 4.0 mm
+            r = k / 10.0
+            if any(math.hypot(q[0] - c[0], q[1] - c[1]) <= r for q in gv):
+                break                                # a GND via or GND pin is already this near
+            for a in range(0, 360, 15):
+                q = pos(*cell((c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))))
+                ix, iy = cell(q)
+                if not g.via_ok(ix, iy, gnd) or min(dseg(q, s, e) for s, e in segs) < 1.0:
+                    continue                         # never nearer than 1.0 mm to a camera track
+                w = pcbnew.VECTOR2I(pcbnew.FromMM(q[0]), pcbnew.FromMM(q[1]))
+                if any(bb.Contains(w) for bb in pads):
+                    continue
+                found = q
+                break
+            if found:
+                brd.via('GND', found)
+                g.add_via(gnd, found)
+                gv.append(found)
+                break
+        dist.append(min(math.hypot(q[0] - c[0], q[1] - c[1]) for q in gv))
+    print('GND via or pin nearest to each camera via: max %.1f mm, more than 2 mm: %d of %d'
+          % (max(dist), sum(d > 2.0 for d in dist), len(dist)))
+
+
+stitch()
 for spec in ('U17.8', 'U17.10'):        # 0.65 mm pitch: straight out between the two plane vias
     v = brd.pad(spec)
     brd.track(brd.padnet(spec), 'F', [v, (v[0], 74.9)], 0.2)

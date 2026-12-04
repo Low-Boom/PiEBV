@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the PCB agree with the schematic netlist: add the VBUS gate parts, set all pad nets.
+"""Make the PCB agree with the schematic netlist: add the new parts, set all pad nets and values.
 
     kicad-cli sch export netlist --format kicadsexpr -o X.net PiEBV_Pico.kicad_sch
     python3 sync_pcb.py PiEBV_Pico.kicad_pcb X.net
@@ -12,7 +12,7 @@ PCB, NET = sys.argv[1:3]
 FPLIB = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
 
-# new parts: ref -> (x, y, rotation); one row between R32 and the buck input capacitor C12
+# new parts; the VBUS gate is one row between R32 and the buck input capacitor C12
 # ref -> (x, y, rotation, reference text y)
 NEW = {
     'Q3': (266.5, 105.2, 180, 102.5),
@@ -22,6 +22,10 @@ NEW = {
     'U25': (255.4, 105.2, 0, 102.5),
     'R71': (252.1, 105.2, 90, 101.4),
     'R72': (250.0, 105.2, 90, 102.5),
+    'R75': (247.9, 105.2, 90, 101.4),        # hysteresis: pad 1 (REF) is beside R72 pad 1
+    'C40': (228.0, 95.0875, 270, 97.5),      # U16 input: pad 1 is 2.7 mm from U16 pin 1
+    'C41': (221.6, 92.6125, 90, 90.3),       # U16 output: pad 1 is on the line of U16 pin 6
+    'C42': (211.6, 66.9375, 270, 69.9),      # U10 supply: beside pin 5, above the LASER_EN track
 }
 # reference texts of older parts that must leave the row: ref -> (x, y)
 REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4)}

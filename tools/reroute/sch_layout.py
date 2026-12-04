@@ -4,7 +4,7 @@
   python3 sch_layout.py IN.kicad_sch BASE.net OUT.kicad_sch
 
 BASE.net is the netlist of IN.kicad_sch (kicad-cli sch export netlist --format kicadsexpr).
-The result has the same connections as BASE.net, plus the VBUS gate (Q3, U25, R71-R74, C39):
+The result has the same connections as BASE.net, plus the VBUS gate (Q3, U25, R71-R75, C39) and the capacitors C40-C42:
 U17 and U24 move from VBUS_PD to the switched net VBUS_SW.
 """
 import re
@@ -48,13 +48,17 @@ GATE, REF, KA = 'Net-(Q3-G)', 'Net-(U25-REF)', 'Net-(U25-K)'
 s.new_part('Q3', 'Q1', fet, 'AO3401A', 'Package_TO_SOT_SMD:SOT-23',
            'VBUS gate: P-MOSFET switch, on while VBUS_PD is above about 13 V',
            {'1': GATE, '2': 'VBUS_PD', '3': 'VBUS_SW'})
-s.new_part('U25', 'Q1', ref, 'TL431', 'Package_TO_SOT_SMD:SOT-23',
-           'VBUS gate threshold: conducts while its REF pin is above 2.495 V',
+s.new_part('U25', 'Q1', ref, 'TL431B', 'Package_TO_SOT_SMD:SOT-23',
+           'VBUS gate threshold (0.5 % grade): conducts while its REF pin is above 2.495 V',
            {'1': KA, '2': REF, '3': 'GND'})
-s.new_part('R71', 'R10', 'Device:R_Small', '100k', R08, 'VBUS gate threshold divider, top', {'1': 'VBUS_PD', '2': REF})
-s.new_part('R72', 'R10', 'Device:R_Small', '24k', R08, 'VBUS gate threshold divider, bottom', {'1': REF, '2': 'GND'})
+s.new_part('R71', 'R10', 'Device:R_Small', '10k', R08, 'VBUS gate threshold divider, top (1 %)', {'1': 'VBUS_PD', '2': REF})
+s.new_part('R72', 'R10', 'Device:R_Small', '2.32k', R08, 'VBUS gate threshold divider, bottom (1 %)', {'1': REF, '2': 'GND'})
 s.new_part('R73', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate to source: holds Q3 off', {'1': 'VBUS_PD', '2': GATE})
 s.new_part('R74', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate drive: limits Vgs to half of VBUS', {'1': GATE, '2': KA})
+s.new_part('R75', 'R10', 'Device:R_Small', '330k', R08, 'VBUS gate hysteresis (about 0.4 V)', {'1': REF, '2': 'VBUS_SW'})
+s.new_part('C40', 'C11', 'Device:C', '1uF', C08, 'U16 input capacitor, at the pin', {'1': '+5V_PD', '2': 'GND'})
+s.new_part('C41', 'C11', 'Device:C', '1uF', C08, 'U16 output capacitor, at the pin', {'1': '+5V', '2': 'GND'})
+s.new_part('C42', 'C4', 'Device:C', '0.1uF', C08, 'U10 supply capacitor', {'1': '+5V', '2': 'GND'})
 s.new_part('C39', 'C11', 'Device:C', '1uF', C08, 'Q3 gate to source: slow turn-on (about 3.4 ms)', {'1': 'VBUS_PD', '2': GATE})
 
 U = 2.54
@@ -220,6 +224,8 @@ for g, r in (('U7', 'R17'), ('U8', 'R18')):
     s.label((p[0] - 4 * U, p[1]), s.nets[(g, '2')], 'l')
 s.place('C4', ax + 11 * U, uy - 9 * U)
 s.place('C5', ax + 11 * U, uy + 9 * U)
+s.place('C42', ux - 4 * U, uy + 11 * U)
+s.text(ux - 2 * U, uy + 13 * U, 'C42 is at U10.', 1.0)
 tx, ty = P(142, 213)
 s.place('J10', tx, ty)
 s.place('R19', tx + 9 * U, ty - U, 270)
@@ -306,6 +312,8 @@ s.place('R71', qx - 10 * U, ry + 7 * U)
 s.place('R72', qx - 10 * U, ry + 11 * U)
 s.wire('R71.1', (None, ry))
 s.wire('R71.2', 'R72.1')
+s.place('R75', qx - 13 * U, ry + 7 * U, 180)
+s.wire('R75.1', (None, ry + 9 * U), (qx - 10 * U, ry + 9 * U))
 s.place('C39', qx - 8 * U, ry + 2.5 * U)
 s.wire('C39.1', (None, ry))
 s.place('R73', qx - 4 * U, ry + 3 * U)
@@ -324,7 +332,7 @@ s.flag((qx + 4 * U, ry))
 s.txt('Q3', (-3.5, -5.2), ('L', 0, -5.2))
 s.txt('J17', ('L', -10.2, -14.5), ('L', -10.2, 22.5))
 s.txt('U25', (5, -1.1), (5.5, 1.1))
-s.text(qx + 3 * U, ry + 5 * U, 'Q3 is on while\nVBUS_PD > 13.1 V\n(2.495 V x (1 + R71/R72)).\nVBUS_SW feeds U17 (+12V)\nand U24 (fan).', 1.0)
+s.text(qx + 3 * U, ry + 5 * U, 'Q3 goes on at VBUS_PD = 13.3 V\nand off at 12.9 V (R75 gives\nthe hysteresis). VBUS_SW feeds\nU17 (+12V) and U24 (fan).', 1.0)
 
 # =================================================================================================
 # Row D: +5 V
@@ -352,6 +360,9 @@ s.label((x + 23 * U, y - 3 * U), '+5V_PD', 'u')
 s.wire('U16.6', (ox + 6 * U, None))
 s.wire('U16.3', (ox - 4 * U, None), (None, y + 5 * U), (ox + 4 * U, None), (None, y - U))
 s.pwr((ox + 6 * U, y - U), '+5V')
+s.place('C40', x + 15 * U, y + 9 * U)
+s.place('C41', x + 19 * U, y + 9 * U)
+s.text(x + 22 * U, y + 9 * U, 'C40 and C41 are at the pins of U16.', 1.0)
 s.flag((x + 21 * U, y - U))
 s.txt('C13', (-2, 3.6), (3.2, 3.6))
 s.txt('L1', (-2.5, -2.6), (3, -2.6))

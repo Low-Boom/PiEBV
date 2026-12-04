@@ -15,9 +15,10 @@ pad = brd.pad
 # In2 islands: net -> rectangles (x1, y1, x2, y2). +5V has priority 1, the others 2 (they cut +5V).
 ISLANDS = {      # rectangles: where a plane via of the net can go
     '+3V3': [(139.5, 30.5, 265.0, 37.8), (139.5, 37.6, 146.0, 44.5), (236.8, 37.6, 265.0, 46.5)],
-    '+5V': [(130.5, 46.9, 227.8, 100.2), (130.5, 30.5, 139.0, 47.1), (196.0, 38.3, 217.0, 47.1)],
-    '+VCAM': [(172.0, 74.5, 207.5, 97.0), (135.5, 85.5, 218.5, 129.5), (218.3, 100.7, 232.4, 104.7),
-              (228.4, 47.0, 232.4, 104.7), (228.4, 39.5, 234.2, 51.5)],
+    '+5V': [(130.5, 46.9, 227.8, 85.0), (218.8, 84.8, 227.8, 100.2), (130.5, 30.5, 139.0, 47.1),
+            (196.0, 38.3, 217.0, 47.1)],
+    '+VCAM': [(172.0, 74.5, 207.5, 85.5), (183.6, 85.3, 218.5, 89.9), (217.0, 89.7, 218.5, 104.7),
+              (217.0, 100.7, 232.4, 104.7), (228.4, 47.0, 232.4, 104.7), (228.4, 39.5, 234.2, 51.5)],
     '+12V': [(234.8, 48.5, 250.5, 79.7), (243.5, 79.5, 250.5, 100.5)],
     '/VBUS_SW': [(235.5, 80.3, 242.9, 104.5), (235.5, 101.2, 269.5, 104.5), (266.2, 101.2, 274.0, 128.5)],
 }
@@ -25,24 +26,27 @@ OUTLINE = {      # the same areas as one outline for each zone
     '+3V3': [(139.5, 30.5), (265, 30.5), (265, 46.5), (236.8, 46.5), (236.8, 37.8), (146, 37.8), (146, 44.5),
              (139.5, 44.5)],
     '+5V': [(130.5, 30.5), (139, 30.5), (139, 46.9), (196, 46.9), (196, 38.3), (217, 38.3), (217, 46.9),
-            (227.8, 46.9), (227.8, 100.2), (218.2, 100.2), (218.2, 129.5), (130.5, 129.5)],
-    # +VCAM: one island, from the mux U20 down a strip, then below the camera buffers and all B.Cu camera lines.
+            (227.8, 46.9), (227.8, 100.2), (218.8, 100.2), (218.8, 85.0), (130.5, 85.0)],
+    # The area below all B.Cu camera lines (y > 85 to 90) has no island: In2 is GND there, so that these lines
+    # have a GND reference on the two layers. +VCAM is one island: from the mux U20 down a strip, west below
+    # U16, north in a 1.5 mm strip, then west to the camera buffers above the B.Cu camera lines.
     # U16 is on the +5V side of the strip, so that no island needs a link on another layer.
     '+VCAM': [(172, 74.5), (207.5, 74.5), (207.5, 85.5), (218.5, 85.5), (218.5, 100.7), (228.4, 100.7), (228.4, 39.5),
-              (234.2, 39.5), (234.2, 51.5), (232.4, 51.5), (232.4, 104.7), (218.5, 104.7), (218.5, 129.5),
-              (135.5, 129.5), (135.5, 85.5), (172, 85.5)],
+              (234.2, 39.5), (234.2, 51.5), (232.4, 51.5), (232.4, 104.7), (217.0, 104.7), (217.0, 89.9),
+              (183.6, 89.9), (183.6, 85.5), (172, 85.5)],
     '+12V': [(234.8, 48.5), (250.5, 48.5), (250.5, 100.5), (243.5, 100.5), (243.5, 79.7), (234.8, 79.7)],
     '/VBUS_SW': [(235.5, 80.3), (242.9, 80.3), (242.9, 101.2), (274, 101.2), (274, 128.5), (266.2, 128.5),
                  (266.2, 104.5), (235.5, 104.5)],
 }
 PRIO = {'+5V': 1}
-WIDE = ['/VBUS_PD', 'Net-(U15-SW)', '/+12V_FAN']                     # 0.5 mm tracks, no island
+WIDE = ['Net-(U15-SW)', '/+12V_FAN']                                 # 0.5 mm tracks, no island
+VBUS = '/VBUS_PD'                                                    # 1.0 mm where it fits, 0.5 mm at small pads
 WIDE10 = ['/+5V_PD']                                                 # 1.0 mm: the buck output to U16
 NARROW = ['Net-(U15-BST)', '+1V8']
 PLANE = ['GND'] + list(ISLANDS)
 
 brd.place('U16', 224.5, 93.0)             # on the +5V side of the +VCAM strip
-brd.clear(PLANE + WIDE + WIDE10 + NARROW)
+brd.clear(PLANE + WIDE + WIDE10 + NARROW + [VBUS])
 for z in list(b.Zones()):
     if not z.GetIsRuleArea() or z.GetZoneName().startswith('no pour:'):
         b.RemoveNative(z)
@@ -119,12 +123,22 @@ ESCAPE[('U20', '6')] = ESCAPE[('U20', '5')]
 g = pad('U16.2')                                         # U16 GND: the middle pin, straight out to a via
 brd.track('GND', 'F', [g, (g[0] + 1.31, g[1])], 0.2)
 brd.via('GND', (g[0] + 1.31, g[1]))
-a = pad('U16.1')                                         # +5V_PD: out of the pin, below that via, in 3 widths
-brd.track('/+5V_PD', 'F', [a, (a[0] + 0.7, a[1]), (a[0] + 0.9, a[1] + 0.2)], 0.4)
-brd.track('/+5V_PD', 'F', [(a[0] + 0.9, a[1] + 0.2), (a[0] + 1.1, a[1] + 0.4), (a[0] + 1.7, a[1] + 0.4)], 0.7)
+a, c40 = pad('U16.1'), pad('C40.1')                      # +5V_PD: out of the pin, below that via, in 3 widths,
+brd.track('/+5V_PD', 'F', [a, (a[0] + 0.7, a[1]), (a[0] + 0.9, a[1] + 0.2)], 0.4)          # through the pad of C40
+brd.track('/+5V_PD', 'F', [(a[0] + 0.9, a[1] + 0.2), (a[0] + 1.1, a[1] + 0.4), c40], 0.7)
+e = (c40[0] + 1.2, c40[1])
+brd.track('/+5V_PD', 'F', [c40, e], 1.0)
+brd.track('+5V', 'F', [pad('U16.6'), pad('C41.1')], 0.3)                # the output capacitor of U16
+u, c = pad('U10.5'), pad('C42.1')                        # the supply capacitor of U10
+brd.track('+5V', 'F', [u, (c[0] - (u[1] - c[1]), u[1]), c], 0.3)
+brd.track(VBUS, 'F', [pad('U15.3'), pad('U15.2')], 0.4)  # IN and EN of the buck: a narrow link beside the FB pin
+q = pad('Q3.3')                                          # Q3 drain: 0.6 mm track and two vias into the VBUS_SW island
+brd.track('/VBUS_SW', 'F', [q, (q[0], 103.9), (q[0] - 1.1, 103.9)], 0.6)
+brd.via('/VBUS_SW', (q[0], 103.9))
+brd.via('/VBUS_SW', (q[0] - 1.1, 103.9))
 c15, c14, l1 = pad('C15.1'), pad('C14.1'), pad('L1.2')   # buck output: L1 - C14 - C15 at 1.0 mm
 brd.track('/+5V_PD', 'F', [c15, c14, (l1[0] - 1.15, c14[1]), (l1[0] - 0.55, c14[1] + 0.6)], 1.0)
-DONE = {('U16', '2'), ('U20', '6')}
+DONE = {('U16', '2'), ('U20', '6'), ('Q3', '3')}
 
 # J17: the two VBUS pads join on B.Cu, so that the CC pads between them can go out on F.Cu
 for name in ('A9', 'B9'):
@@ -143,9 +157,10 @@ g5 = Grid(brd, 0.5)
 fails = 0
 for n in WIDE:
     fails += connect(g5, n, 0.5, layers=('F',))
+connect(Grid(brd, 1.0), VBUS, 1.0, layers=('F',), verbose=False)     # the supply input: 1.0 mm between the large pads
+fails += connect(Grid(brd, 0.5), VBUS, 0.5, layers=('F',))
 g10 = Grid(brd, 1.0)                                     # +5V_PD: 1.0 mm from the U16 escape to C15,
 code = brd.net('/+5V_PD').GetNetCode()                   # then 0.5 mm for the other pads (U15.1 is a sense pin)
-e = (a[0] + 1.7, a[1] + 0.4)
 path = g10.search(code, [cell(e) + ('F',)],
                   lambda i, j, l: abs(pos(i, j)[0] - c15[0]) <= 0.4 and abs(pos(i, j)[1] - c15[1]) <= 0.3,
                   hpt=cell(c15), layers=('F',), limit=4000000)
@@ -161,6 +176,7 @@ g3 = Grid(brd, 0.3)
 count = {}
 for net in PLANE:
     code = brd.net(net).GetNetCode()
+    g3.same_keep = 0.75 if net == '/VBUS_SW' else 1.25    # U17 has three VBUS_SW pins at 0.65 mm pitch
     pads = []
     for f in b.GetFootprints():
         for p in f.Pads():
@@ -199,7 +215,7 @@ for net in PLANE:
 g3 = Grid(brd, 0.3)
 for n in NARROW:
     fails += connect(g3, n, 0.3)
-print('plane vias:', count, ' failures:', fails, ' pruned:', brd.prune(set(PLANE + WIDE + WIDE10 + NARROW)))
+print('plane vias:', count, ' failures:', fails, ' pruned:', brd.prune(set(PLANE + WIDE + WIDE10 + NARROW + [VBUS])))
 
 if '--fill' in sys.argv:
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
