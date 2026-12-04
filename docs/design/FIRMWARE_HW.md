@@ -1,26 +1,34 @@
 # PiEBV design: firmware and hardware
 
 This page gives the firmware behaviour that the hardware depends on: the pin choice, the
-derivation of the timing limits, combined mode, the pixel-reset gate, boot and arming, and the
-clock jumper (300 MHz overclock).
+derivation of the timing limits, combined mode, the camera trigger source and External Sync Out,
+the pixel-reset gate, boot and arming, and the clock jumper (300 MHz overclock).
+
+**This firmware is for board Rev 3.** Rev 3 has no trigger jumper (J10 and R19 are removed), and
+J12 is driven from GP9. On a Rev 2 board GP9 is not connected: J12 there is a hardware copy of the
+camera trigger line, the offset setting has no effect, and J10 must be on 2-3 for GP11 to reach
+the cameras.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
 ---
 
 ## Firmware pin map
 
-The firmware (`src/`) drives CH1, CH2, MARKER and PIXGATE from PIO state machines (pio0: SM0 CH1,
-SM1 CH2, SM2 MARKER, SM3 PIXGATE), so any GPIO can be used for them; they are started on the same
-clock cycle, so they stay exactly in step. SYNC comes from the RP2350 clock generator (clk_gpout1),
+The firmware (`src/`) drives CH1, CH2, TRIGGER, PIXGATE and EXTSYNC from PIO state machines (pio0:
+SM0 CH1, SM1 CH2, SM2 TRIGGER, SM3 PIXGATE; pio1: SM0 EXTSYNC, because pio0 has only four state
+machines), so any GPIO can be used for them. They are started with one write to pio0's CTRL
+register, which also reaches pio1 (`pio_enable_sm_multi_mask_in_sync()`), so they stay exactly in
+step. pio2 is left to the radio driver of the Pico 2 W. SYNC comes from the RP2350 clock generator (clk_gpout1),
 which reaches only GP13, GP15 and GP21 on the Pico header (GP23–25 are used inside the Pico 2 W);
 GP13 is CH1, so SYNC is on GP15. CH1/CH2 reach their pins only while
 ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 
 | Constant | GPIO | Board net | Drives |
 |---|---|---|---|
-| `kPinMarker` | 11 | `PWM_Trig` | J10.3 → (jumper) → U5 → U6 → Trigger1–6, and U19 → J12 (External Sync Out) |
+| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 10 k to GND. Not connected on a Rev 2 board. |
+| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 10 k to GND |
 | `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 10 k to GND |
-| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 10 k to GND; R19 100 Ω → J10.1 |
+| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 10 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
@@ -40,19 +48,30 @@ every command, using the **realized** values (after rounding to whole PIO cycles
 **no laser-driver ratings**: pulse width, duty and spacing depend on the attached driver (the
 PicoLas LDP-V datasheets were used only for the electrical interface), so set values within your
 driver's ratings. FREQ, WIDTH, DELAY, MARKERWIDTH, PIXLEAD and PIXLAG are the short names of the
-settings, as in the error texts; the commands are in the
-[command reference](../COMMANDS.md#timing). The checks only keep the waveform correct:
+settings, as in the error texts (also TRIGSOURCE and EXTSYNCOFFSET, see
+[Camera trigger source and External Sync Out](#camera-trigger-source-and-external-sync-out-j12));
+the commands are in the [command reference](../COMMANDS.md#timing). The checks only keep the
+waveform correct:
 
+- **Common lead of 8 cycles.** A state machine cannot start its pulse before its own start, and
+  External Sync Out must be able to rise before the camera trigger. So every channel's delay word
+  carries the same lead of K = 8 cycles (`kExtSyncLeadCycles`), and the External Sync Out channel
+  carries K + offset. The lead is the same for CH1, CH2, the trigger and the pixel gate, so their
+  relative timing does not change. It takes 8 cycles of the period: each limit below that was
+  "5 cycles" (the fixed low time of the pulse program) is now 13 cycles (86.667 ns; 43.333 ns at
+  300 MHz). The first pulses after a start come 8 cycles later.
 - **Pulse pairs stay separate:** `DELAY ≤ 1/FREQ − 2 × WIDTH`, so CH2 ends at least one WIDTH
   before the next pair's CH1 starts. That also limits WIDTH to half the period.
 - **Shortest pulse:** WIDTH and MARKERWIDTH must realize to ≥ 3 cycles (20.000 ns; 10.000 ns at
-  300 MHz); 16 ns or less (at 150 MHz) is **rejected**, not rounded up. The PIO program itself needs `DELAY ≤ 1/FREQ − WIDTH − 5 cycles`,
-  which only matters at 3–4-cycle widths.
+  300 MHz); 16 ns or less (at 150 MHz) is **rejected**, not rounded up. The PIO program itself needs `DELAY ≤ 1/FREQ − WIDTH − 13 cycles`,
+  which only matters for widths under 13 cycles.
 - **The marker is at most 50 % duty:** `2 × MARKERWIDTH ≤ 1/FREQ`. This is the one limit set for the
-  hardware, not the waveform: the marker also drives J12, and the limit keeps R30's average power
+  hardware, not the waveform: J12 carries the same pulse, and the limit keeps R30's average power
   inside its rating with J12 shorted (see [Board output rating](POWER.md#board-output-rating)). The PIO
-  program also needs MARKERWIDTH ≤ 1/FREQ − 5 cycles, which is the tighter limit only for periods
-  under 10 cycles.
+  program also needs MARKERWIDTH ≤ 1/FREQ − 13 cycles − a positive EXTSYNCOFFSET, which is the
+  tighter limit only for periods under about 26 cycles. With the CH1 copy as the trigger source,
+  J12 carries WIDTH: the pulse-pair rule keeps it at or under 50 % duty, MARKERWIDTH is not
+  checked, and WIDTH ≤ 1/FREQ − 13 cycles − a positive EXTSYNCOFFSET.
 
 ## Combined mode (`:OUTPut:COMBine ON`)
 
@@ -68,8 +87,62 @@ cycle` (6.667 ns). At `DELAY = WIDTH`, CH2 rises on the cycle CH1 falls, the hig
 machine wins the latch, and the two pulses merge into one of 2 × WIDTH. `:OUTP:COMB` can only be
 changed while DISARMED.
 
+With `:OUTP:TRIG:SOUR CH1` the camera trigger and J12 carry one pulse per pair in combined mode
+too: the CH1 pulse. (On Rev 2, J10 on 1-2 gave the cameras both pulses.)
+
 **Don't use a BNC tee instead.** Joining J7 and J8, or splitting one output to two drivers, gives
 3–3.4 V pulses in 50 Ω mode, or 6.9 V where the pulses overlap (see [Laser outputs](SIGNALS.md#laser-outputs)).
+
+## Camera trigger source and External Sync Out (J12)
+
+Rev 3 has no trigger jumper. GP11 drives the camera trigger buffers (U5 → U6), GP9 drives the J12
+driver (U19), and two settings do what J10 did on Rev 2.
+
+**`:OUTP:TRIG:SOUR MARKer | CH1`** (TRIGSOURCE; default `MARK`; `*RST` sets `MARK`; not stored in
+flash) sets what the camera trigger carries:
+
+| Source | Pulse on GP11 | While DISARMED | Rev 2 equivalent |
+|---|---|---|---|
+| `MARK` | MARKERWIDTH wide, with every pulse pair, rising with CH1 | Runs | J10 on 2-3 |
+| `CH1` | A copy of the CH1 pulse: same rise, WIDTH wide, one per pulse pair | LOW | J10 on 1-2 |
+
+- As the CH1 copy the trigger state machine is loaded with CH1's own numbers, so it rises on the
+  same clock cycle as CH1 at the Pico pins. It runs only while the laser pins carry pulses (ARMED,
+  after the restart hold-off). `DISARM` closes the laser gate first and then stops the trigger; a
+  trigger pulse in progress ends at most a few cycles late.
+- Prophesee cameras need a trigger of 500 ns or more. With `CH1` that is WIDTH ≥ 500 ns; the
+  firmware does not check it.
+- A change of the source restarts the pulse train (while ARMED: through the restart hold-off).
+
+**J12 always follows the camera trigger:** same source, same width, same gating. pio1 SM0 runs the
+pulse program on GP9 with the trigger's numbers and a delay word of 8 cycles + offset.
+
+**`:OUTP:EXTS:OFFS <time>`** (EXTSYNCOFFSET; default 0) is the time of the GP9 edge after (+) or
+before (−) the GP11 edge.
+
+- It is converted once to whole clock cycles, to the nearest cycle (6.667 ns; 3.333 ns at 300 MHz).
+  The query returns the realized value, with its sign.
+- Range: ±8 cycles (±53.333 ns; ±26.667 ns at 300 MHz). A value outside it is rejected with
+  `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)`.
+- It is a calibration of the board (the J12 driver and the camera buffers have different delays),
+  so it is stored in flash and `*RST` keeps it. It is stored as sent, in ns, in a 16-byte record
+  with its own CRC at byte 128 of the EEPROM sector (`src/cal_store.h`); the Wi-Fi record at
+  byte 0 is not changed. A board that has only the Wi-Fi record, or erased flash, reads as offset 0.
+- The setting is refused while ARMED or while a laser start is pending (the flash write stops the
+  command loop for a moment). Flash is written only at 150 MHz: at 300 MHz the offset is in use
+  until power-off and the command gives error 101 (`Set-up not stored`).
+- A stored offset that is outside ±8 cycles at the present clock (stored at 150 MHz, read at
+  300 MHz) is not used: the offset is 0, and the error queue of the USB link and `:DIAG:HARD?`
+  say so.
+- If pio1 SM0 cannot be claimed at boot, J12 stays LOW and everything else works.
+  `:DIAG:HARD?` then gives `J12 (External Sync Out) off: pio1 unavailable …`.
+
+Both blocks are started and stopped by one write to pio0's CTRL register (RP2350 datasheet, PIO
+CTRL: `NEXT_PIO_MASK`, `NEXTPREV_SM_ENABLE`, `NEXTPREV_SM_DISABLE`, `NEXTPREV_CLKDIV_RESTART`).
+The cycle model in `tools/timing_check/check_extsync.py` takes the start of both blocks as the
+same clock cycle. That is not measured on a board. A fixed difference between pio0 and pio1 would
+be a whole number of cycles and would be part of the measured J12 offset
+([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)).
 
 ## Pixel-reset gate (`:PIX:GATE`)
 
@@ -82,7 +155,8 @@ pulses, `:PIX:GATE ALWays` always. This gate is the only source of the camera pi
 has no pixel-reset input, so with `:PIX:GATE OFF` the pixels are never held in reset.
 
 A stopped gate leaves its output latch LOW, which (inverted) leaves the pin HIGH, so DISARM, a
-restart hold-off and a reset all leave the pixels free. Rules: PIXLEAD ≥ 5 cycles, and
+restart hold-off and a reset all leave the pixels free. Rules: PIXLEAD ≥ 13 cycles (86.667 ns; the
+5 fixed low cycles of the program and the common lead of 8), and
 PIXLEAD + DELAY + WIDTH + PIXLAG ≤ 1/FREQ − 3 cycles. The first pair after a start has no reset
 before it. SYNC uses no state machine (it is the clock generator), and it is independent of the
 laser timing.
@@ -95,7 +169,8 @@ laser timing.
   setting for rounding or for fixed instruction overheads.
 - **CH2 rises exactly DELAY after CH1,** to the nearest 6.667 ns cycle. This is exact in a
   cycle-accurate model of the PIO; see `tools/timing_check/`.
-- **MARKER fires with every pulse pair** and is locked to CH1: it runs the same program at exactly
+- **The camera trigger fires with every pulse pair** and is locked to CH1, as the marker and as
+  the CH1 copy: it runs the same program at exactly
   the laser period in cycles, started on the same cycle, so it rises with every CH1 pulse and can't
   drift. Each camera timestamps the marker into its event stream, which gives every PIV pair its own
   reference time.
@@ -109,15 +184,15 @@ laser timing.
 - **The firmware starts DISARMED.** An early start-up hook (`src/laser_gate.cpp`, `.preinit_array`
   priority 00110) drives GP12/GP13 LOW right after the chip's peripheral reset, before clock setup,
   USB, the Pico 2 W's radio-chip initialisation and `setup()`. They stay LOW until the host sends
-  `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and MARKER start as soon as `setup()` applies the defaults, and keep running
+  `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and the marker (camera trigger and J12) start as soon as `setup()` applies the defaults, and keep running
   while DISARMED. A second hook (`src/clock_mode.cpp`, priority 00700, after the clock setup) reads
   the [clock jumper](#clock-jumper-j20-300-mhz-overclock); the laser pins are already LOW then.
-- **`:OUTP ON`** (arming) restarts CH1, CH2 and MARKER together, so the first
+- **`:OUTP ON`** (arming) restarts CH1, CH2, the camera trigger and J12 together, so the first
   laser pulse is full width and in step. The command ends at once; the pulses begin after a **restart
   hold-off** of one pulse period (the longer of the old and new periods, ≤ 1 s), counted from when
   the laser pins last carried pulses. Changing pulse settings while armed goes through the same
   restart. The hold-off keeps the laser pulse spacing ≥ the set period under any sequence of
-  commands, so a host looping `:OUTP ON` / `DISARM` can't fire faster than FREQ. MARKER pauses
+  commands, so a host looping `:OUTP ON` / `DISARM` can't fire faster than FREQ. The camera trigger and J12 pause
   during it. `:OUTP:PEND?` gives the time left.
 - **`DISARM` can never be refused and acts at once.** The six characters `DISARM` (any case)
   anywhere in the input disarm immediately (mid-line, inside an over-long line, after backspace

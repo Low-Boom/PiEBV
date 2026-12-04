@@ -44,21 +44,40 @@ Ordered by what would bite hardest.
    but publishes no VIH/VIL, input pull or absolute maximum. With one camera, measure TDRSTN,
    Trigger and Sync at the camera end of the harness, and confirm pin 5 is not being driven by the
    camera (i.e. that it is configured as a sync slave).
-4. **External Sync Out (J12).** With J17 on the charger, J10 on 2-3 and J21 on 1-2, scope J12
+4. **External Sync Out (J12), board Rev 3.** With J17 on the charger, J21 on 1-2 and
+   `:OUTP:TRIG:SOUR MARK` (the default), scope J12
    through a **50 Ω-terminated** input: 0 V to 4.53–5.14 V, one pulse of MARKERWIDTH with every CH1
-   period, also while DISARMED, and rising with the camera trigger lines. **Measure the J12-to-camera
-   offset** and write it in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen in the left area,
-   below TP3 (RISE, FALL, and the J10/J21 setting it applies to): J12 through the 50 Ω-terminated input, Trigger1 at J1 pin 4
-   with a 10× probe and a short ground spring, both edges, at the 50 % points (J12 ~2.4 V, Trigger1
-   0.9 V). Deskew the two scope channels first, and subtract the delay of J12's cable (RG-58
-   ~5.05 ns/m). Repeat for each J10/J21 setting you use. Expect −9 to +26 ns, typically about
-   +10 ns (J12 later); see [External Sync Out](design/SIGNALS.md#external-sync-out-j12). These values are for
-   `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster and the camera edge is
-   about 2.5 ns earlier (typical; `rev2_sim.py`, case 1), so expect about +13 ns. Measure the
-   offset again after a change of J22. With J21 on 2-3 and the
-   scope at 1 MΩ: 4.55–5.08 V, peak at most ~5.3 V at the end of a 2 m cable. With the Pico's USB
-   alone (J17 unplugged), J12 must stay at 0 V. With
-   `:PIX:GATE OFF`, TDRSTN at every camera port must stay high (no other source of pixel reset).
+   period, also while DISARMED, and rising with the camera trigger lines.
+   - **Measure the J12-to-camera offset** with `:OUTP:EXTS:OFFS 0`: J12 through the 50 Ω-terminated
+     input, Trigger1 at J1 pin 4 with a 10× probe and a short ground spring, at the 50 % points of
+     the rising edges (J12 ~2.4 V, Trigger1 0.9 V). Deskew the two scope channels first, and
+     subtract the delay of J12's cable (RG-58 ~5.05 ns/m). Positive = J12 later.
+   - The expected values of [External Sync Out](design/SIGNALS.md#external-sync-out-j12) are for the
+     driver and buffer paths. This measurement also contains any fixed difference between the two
+     PIO blocks (GP11 is on pio0, GP9 on pio1), which was not measured before: first confirm that
+     the offset is the same after ten `:OUTP ON` / `DISARM` cycles and after a power cycle.
+   - **Set the correction:** send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the measured value
+     and the opposite sign, while DISARMED and at 150 MHz (clock jumper open). Example: J12
+     measured 10 ns late → `:OUTP:EXTS:OFFS -10 NS` → `OK :OUTP:EXTS:OFFS -1.333333333E-08
+     (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns (3.333 ns at 300 MHz) and the range is
+     ±8 cycles. Measure again: the rest must be within half a step. Write the set value and the
+     rest in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen (RISE, FALL, and the J21
+     setting it applies to).
+   - Power-cycle and check that `:OUTP:EXTS:OFFS?` gives the set value, and that `*RST` does not
+     change it.
+   - These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
+     and the camera edge is about 2.5 ns earlier (typical; `rev2_sim.py`, case 1). Measure the
+     offset again after a change of J22 or J21.
+   - **CH1 copy.** Send `:OUTP:TRIG:SOUR CH1`: Trigger1 and J12 must be at 0 V while DISARMED.
+     With J11 open, send `:OUTP ON`: both must carry one pulse of WIDTH with every period, with
+     the same offset as before, and return to 0 V after `DISARM`. Send `:OUTP:TRIG:SOUR MARK`.
+   - With J21 on 2-3 and the scope at 1 MΩ: 4.55–5.08 V, peak at most ~5.3 V at the end of a 2 m
+     cable. With the Pico's USB alone (J17 unplugged), J12 must stay at 0 V. `:DIAG:HARD?` must
+     give `"OK"`.
+   - With `:PIX:GATE OFF`, TDRSTN at every camera port must stay high (no other source of pixel
+     reset).
+   - On a Rev 2 board GP9 is not connected: J12 is a hardware copy of the camera trigger line,
+     `:OUTP:EXTS:OFFS` has no effect, and the measured offset is only written on the silkscreen.
 5. **Before the first USB-C PD power-up, check the fine-pitch parts for solder bridges.** J17's pads are
    as little as 0.27 mm apart, U20's leads have 0.5 mm pitch (SOT-583) and U16's and U17's leads 0.65 mm pitch, on lead-free HASL. Look at U20 for bridges between adjacent pins (check 7 measures its function). With no power applied, check
    that VBUS_PD is not shorted to GND, CC1 or CC2 (at J17 and U14 pins), and that +5V_PD and +5V are
@@ -132,7 +151,7 @@ these checks with J11 open (no laser output), at 150 MHz first.
    second connection: connect a second host (it gets `ERR busy`), close both, then send
    `:SYST:COMM:WLAN OFF` and `:SYST:COMM:WLAN ON` over USB within a minute. The board must join
    and take a connection again.
-5. **`DISARM` latency.** With a scope on J10 pin 1, send `DISARM` over the network and over USB
+5. **`DISARM` latency.** With a scope on Pico pin 17 (GP13, CH1; Rev 2: J10 pin 1), send `DISARM` over the network and over USB
    while the other link sends queries continuously (for example
    `:FREQ?;:PULS:WIDT?;DOUB:DEL?;:OUTP?;:DIAG:HARD?`). Measure the time from the command to the
    end of the pulses on each link. Then, while ARMED, send `DISARM` and close the connection

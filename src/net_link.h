@@ -35,7 +35,8 @@
 // generator. The radio's driver takes one PIO state machine (outside pio0, which
 // main.cpp claims first) and two DMA channels.
 //
-// Flash. The set-up is one record (wifi_config.h) in the core's EEPROM sector. It is
+// Flash. The set-up is one record (wifi_config.h) in the core's EEPROM sector, which
+// also holds the calibration record (cal_store.h); each write keeps the other record. It is
 // written only at the 150 MHz clock: after a flash write the SDK restores the flash
 // interface timing of its start-up, which is too fast at 300 MHz (clock_mode.cpp sets
 // its own timing there). With the clock jumper fitted, a new set-up holds until

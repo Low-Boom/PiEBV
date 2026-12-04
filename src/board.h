@@ -5,10 +5,12 @@
 //
 //   constant     GPIO   Pico pin   J14 pad   board net         drives
 //   ----------   ----   --------   -------   ---------------   ---------------------------------
-//   kPinMarker   GP11      15         15     PWM_Trig          J10.3 -> U5 -> U6 -> Trigger1..6, and
-//                                                                U19 -> J12 (External Sync Out)
+//   kPinExtSync  GP9       12         12     EXT_SYNC_GPIO     U19 -> J12 (External Sync Out); R77 10k to GND.
+//                                                                pio1 SM0. Rev 3 board; not connected on Rev 2.
+//   kPinTrigger  GP11      15         15     PWM_Trig          U5 -> U6 -> Trigger1..6; R9 10k to GND. The marker,
+//                                                                or a copy of the CH1 pulse (OUTPut:TRIGger:SOURce).
 //   kPinCh2      GP12      16         16     _PULSE_OUT_CH2    U8 -> U13 -> J8 (Laser 2); R18 10k to GND
-//   kPinCh1      GP13      17         17     _PULSE_OUT_CH1    U7 -> U13 -> J7 (Laser 1); R17 10k to GND
+//   kPinCh1      GP13      17         17     _PULSE_OUT_CH1    U7 -> U13 -> J7 (Laser 1); R17 10k to GND. No other load.
 //   kPinSync     GP15      20         20     PWM_1MHz          U1 -> U2 -> Sync1..6, TP3. clk_gpout1, not PIO:
 //                                                                only GP13/15/21 (23-25 internal) have a clock
 //                                                                output, and GP13 is CH1 (sync_clock.h).
@@ -23,12 +25,18 @@
 //                                                                ARMED. D3 lights only if J11 is closed and +12 V is good as
 //                                                                well (LASER_EN -> D3 -> Q2 -> Q1). Status only: it gates nothing.
 //
+// This table is the Rev 3 board. Rev 3 has no trigger jumper (J10 and R19 of Rev 2 are
+// removed): the firmware chooses what GP11 and GP9 carry. On a Rev 2 board GP9 is not
+// connected, J12 is a hardware copy of the camera trigger line, and J10 must be on 2-3
+// for GP11 to reach the cameras.
+//
 // CH1 is the HIGHER GPIO and CH2 the lower. The order is deliberate, so do not
 // "tidy" these into ascending order.
 // GP2-GP5 are not connected on this board. GP17 is not connected on the Rev 1 board (driving it there is harmless). GP10 (SYNC before it moved to the clock generator)
 // is now the clock jumper input.
 
-constexpr unsigned kPinMarker = 11;
+constexpr unsigned kPinExtSync = 9;
+constexpr unsigned kPinTrigger = 11;
 constexpr unsigned kPinCh2 = 12;
 constexpr unsigned kPinCh1 = 13;
 constexpr unsigned kPinSync = 15;

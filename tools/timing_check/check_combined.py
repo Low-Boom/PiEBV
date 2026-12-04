@@ -2,7 +2,8 @@
 
 1. Every accept/reject decision of the real src/pulse_timing.h (through the harness)
    matches an exact-rational model of the COMBINE rules: DELAY >= WIDTH + 1 cycle
-   (the pulses must not touch) and DELAY + WIDTH fits in the period. No driver limits.
+   (the pulses must not touch) and DELAY + WIDTH fits in the period (less the 5 fixed low
+   cycles and the common lead). No driver limits.
 2. For every accepted set, CH1 and CH2 run the dual-pin program (SET PINS,3) in the
    PIO model on the shared latch of the two laser pins, and BOTH pins show, every
    period: a pulse of WIDTH at CH1's rise, a pulse of WIDTH exactly DELAY later, and
@@ -14,7 +15,7 @@ import subprocess
 from fractions import Fraction as F
 from math import floor
 
-from pio_model import PROG_DUAL, block_pins, falls, rises, run_writes
+from pio_model import FIRST_RISE, LEAD, PROG_DUAL, block_pins, falls, rises, run_writes
 
 HARNESS = os.environ.get("PIDG_HARNESS") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "harness.exe" if os.name == "nt" else "harness")
@@ -36,7 +37,7 @@ for clk in clks:
         per_ns = int(P * F(10**9, clk))
         wn = int(rnd(F(w * clk, 10**9)) * F(10**9, clk))  # realized width in ns (approx.)
         d = random.choice([0, 100, w, w + 1, w + 3, w + 7, w + 10, wn + random.randint(-8, 12), 10000, per_ns // 2,
-                           per_ns - w - 40 + random.randint(-15, 15), random.randint(0, max(1, per_ns))])
+                           per_ns - w - 90 + random.randint(-15, 15), per_ns - 2 * w + random.randint(-15, 15), random.randint(0, max(1, per_ns))])
         cases.append((clk, f, w, max(0, d), 2000))
 inp = "".join("%d %d %d %d %d 1\n" % c for c in cases)
 out = subprocess.run([HARNESS], input=inp, capture_output=True, text=True).stdout.splitlines()
@@ -50,7 +51,7 @@ for c, line in zip(cases, out):
     W = rnd(F(w * clk, 10**9)); D = rnd(F(d * clk, 10**9)); MW = rnd(F(mw * clk, 10**9))
     ok = (1 <= P <= 0xFFFFFFFF and W >= 3 and MW >= 3 and
           D >= W + 1 and
-          D + W + 5 <= P and D + 2 * W <= P and MW + 5 <= P and 2 * MW <= P)
+          D + W + 5 + LEAD <= P and D + 2 * W <= P and MW + 5 + LEAD <= P and 2 * MW <= P)
     if line.startswith("ERR"):
         nrej += 1
         if ok:
@@ -66,12 +67,12 @@ for c, line in zip(cases, out):
         continue
     w1 = tuple(map(int, t[10:13])); w2 = tuple(map(int, t[13:16]))
     K = 3
-    until = K * P + D + 20
+    until = K * P + D + 20 + LEAD
     pins = block_pins([run_writes(w1, until, PROG_DUAL), run_writes(w2, until, PROG_DUAL)], 2)
     good = pins[0] == pins[1]  # both laser outputs identical
     r = [x for x in rises(pins[0]) if x < until]  # same window as the expectation below
     fl = falls(pins[0])
-    expect_r = sorted([8 + k * P for k in range(K + 2)] + [8 + k * P + D for k in range(K + 2)])
+    expect_r = sorted([FIRST_RISE + k * P for k in range(K + 2)] + [FIRST_RISE + k * P + D for k in range(K + 2)])
     expect_r = [x for x in expect_r if x < until]
     good = good and r == expect_r and len(r) >= 2 * K
     good = good and all(b - a == W for a, b in zip(r, fl))

@@ -100,6 +100,11 @@ def block_pins(sm_writes, npins):
         i = j
     return edges
 
+# Common lead of every delay word (kExtSyncLeadCycles in src/pulse_timing.h), and the cycle
+# on which CH1's first rise is visible: SET on cycle 7 + delay word, visible one later.
+LEAD = 8
+FIRST_RISE = 8 + LEAD
+
 def rises(edges): return [c for c, v in edges if v == 1]
 def falls(edges): return [c for c, v in edges if v == 0]
 

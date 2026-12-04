@@ -9,6 +9,12 @@ and also over Wi-Fi after the network link is set up.
 > The network (Wi-Fi) link has not run on a board either: do the
 > [network checks](docs/FIRST_BOARD_CHECKS.md#network-checks) before you rely on it.
 
+> **Board revision:** This firmware is for board **Rev 3**. Rev 3 has no trigger jumper (J10):
+> the commands `:OUTP:TRIG:SOUR` and `:OUTP:EXTS:OFFS` set what the camera trigger and
+> External Sync Out (J12) carry. The firmware drives J12 from GP9. On a Rev 2 board GP9 is not
+> connected: J12 there is a hardware copy of the camera trigger line, `:OUTP:EXTS:OFFS` has no
+> effect, and J10 must be on 2-3.
+
 ## Quick start
 
 With the assembled board, a Pico 2 W, a USB-C PD charger that supplies 15 V, and a micro-USB data
@@ -24,7 +30,7 @@ pio run
 2. Flash `.pio/build/pico2w/firmware.uf2`: hold **BOOTSEL** while connecting the Pico's micro-USB
    cable, then copy the UF2 to the `RP2350` drive. Flash with the Pico out of the board or J17
    unplugged.
-3. Seat the Pico components-up, USB toward the board's left edge. Set J10 to **2-3** and J18, J19
+3. Seat the Pico components-up, USB toward the board's left edge. Set J18, J19
    and J21 to **1-2** for the 50 Ω scope checks; leave J11 empty until instructed to check the outputs.
 4. Connect the 15 V charger to J17 and the Pico's micro-USB to the computer. Open the Pico's serial
    port, enable local echo, and send `*IDN?`. The reply starts with `PiEBV,`.
@@ -69,9 +75,9 @@ The README gives the overview. The pages below give the detail.
 | **Laser 1** (CH1) | BNC J7 | Trigger for the first laser driver: a 5 V pulse (with J18 set to match the input), of the set pulse width (`:PULS:WIDT`), at the set frequency (`:FREQ`) |
 | **Laser 2** (CH2) | BNC J8 | Trigger for the second laser driver: the same pulse, starting exactly the set delay (`:PULS:DOUB:DEL`) after Laser 1 |
 | **Sync** | Camera ports J1–J6 | A steady 1 MHz clock that all six cameras keep time by |
-| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse. Each camera records it as a timestamp in its data. (Jumper J10 can switch the cameras to the Laser 1 pulse itself instead.) |
+| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
 | **Pixel reset** | Camera ports J1–J6 | Holds the camera sensors blank between flash pairs. Controlled only by PiEBV (`:PIX:GATE`) |
-| **External Sync Out** | BNC J12 | A copy of the camera trigger (the marker, or Laser 1 with J10 on 1-2) for other equipment: a 5 V pulse, with J21 set to match the input |
+| **External Sync Out** | BNC J12 | The same pulse as the camera trigger (the marker, or the Laser 1 copy) for other equipment, earlier or later by the calibrated offset (`:OUTP:EXTS:OFFS`): a 5 V pulse, with J21 set to match the input |
 
 - Every signal to the cameras is **1.8 V** (IDS cameras, J22 open) or **3.3 V** (Prophesee EVK4
   cameras, J22 fitted). The laser outputs and External Sync Out are **5 V**.
@@ -135,7 +141,7 @@ board fits EuroCard card guides and slotted enclosures.
 ```
              +------------------------------------------------------------+
  Pico USB    |= Pico 2 W, in J15 (top row)                        J18 J7 =|  Laser 1 (BNC)
- = CONTROL   |  and J14 (bottom row)        J10 (trigger select)          |
+ = CONTROL   |  and J14 (bottom row)                                      |
              |= TP3 (1 MHz scope)  J20 (clock)                    J19 J8 =|  Laser 2 (BNC)
              |  J12 offset field            J11 (laser enable)            |
              |                                                   J21 J12 =|  External Sync Out (BNC)
@@ -158,7 +164,6 @@ The status LEDs are near the top edge. Images of the board are in
 | **J8** | BNC, Laser 2 (CH2) | Second laser driver's trigger input | Mode set by J19 |
 | **J12** | BNC, External Sync Out | Equipment that must follow the camera trigger (50 Ω or Hi-Z input) | Mode set by J21. See [J12](docs/SETUP.md#j12--external-sync-out) |
 | **J17** | USB-C, **power only** | A USB-C PD charger that offers 15 V | No data. Commands and firmware go through the Pico's own micro-USB. |
-| **J10** | Camera trigger source (jumper) | A shunt | See [Jumpers](#jumpers) |
 | **J11** | Laser enable (jumper) | A shunt, or a normally-closed E-stop switch | See [Jumpers](#jumpers) |
 | **J18**, **J19**, **J21** | Output mode (jumpers; J18 = Laser 1, J19 = Laser 2, J21 = External Sync Out) | A shunt | See [Jumpers](#jumpers) |
 | **J20** | Clock jumper, 2-pin header right of the Pico, below the J14 row | Nothing (150 MHz), or a shunt (300 MHz overclock) | See [Jumpers](#jumpers). Leave it open unless that Pico passed the soak test. |
@@ -173,13 +178,15 @@ Pin 1 always has the square pad. Change J22 with the power off.
 
 | Jumper | Function | Positions | Default |
 |---|---|---|---|
-| **J10** | Camera trigger source | 1-2: every Laser 1 pulse (only while ARMED) · 2-3: the marker · none: no camera triggers | **2-3** |
 | **J11** | Laser enable | 1-2: lasers enabled (the firmware must also be ARMED) · 2-3 or none: lasers off | **1-2** to run. Leave it empty until you check the outputs. |
 | **J18** | Laser 1 output mode | 1-2: 50 Ω mode · 2-3: Hi-Z mode · none: wrong, always fit a shunt | **1-2** (for the LDP-V) |
 | **J19** | Laser 2 output mode | as J18 | as J18 |
 | **J21** | External Sync Out mode | 1-2: 50 Ω mode · 2-3: Hi-Z mode · none: wrong, always fit a shunt | **1-2** |
 | **J20** | Clock jumper (2 pins) | open: 150 MHz, the rated clock · shunt: 300 MHz overclock | **open** |
 | **J22** | Camera signal level (2 pins) | open: 1.8 V (IDS cameras) · shunt: 3.3 V (Prophesee EVK4) | **open** |
+
+The camera trigger source has no jumper on Rev 3: it is the setting `:OUTP:TRIG:SOUR`
+([Most-used commands](#most-used-commands)).
 
 The board labels, the E-stop wiring and the full description of each jumper are in
 [docs/SETUP.md](docs/SETUP.md#jumpers).
@@ -257,10 +264,12 @@ The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#networ
 | `:OUTP ON` | – | disarmed | Allow the laser pulses (arm) |
 | `DISARM` | – | – | Stop the laser pulses at once; recognised anywhere in what you type. `:OUTP OFF` also disarms. |
 | `:OUTP?` | – | – | The arm state: `0` or `1` |
+| `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry. `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair, also while disarmed. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair), only while armed. |
+| `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in flash, and `*RST` keeps it. Set it while disarmed. |
 | `:SYST:ERR?` | – | – | The next entry of the error queue, or `0,"No error"` |
 | `:SYST:ECHO ON` | – | off | A reply to each setting and error, for a terminal |
 | `*IDN?` | – | – | Board and firmware version (the git commit it was built from) |
-| `*RST` | – | – | Disarm and set the default settings |
+| `*RST` | – | – | Disarm and set the default settings. The Wi-Fi set-up and the J12 offset stay. |
 | `:SYST:COMM:WLAN …` | – | off | The Wi-Fi state and set-up ([details](docs/COMMANDS.md#wi-fi-set-up)) |
 | `:SYST:HELP:HEAD?` | – | – | The list of all commands |
 
@@ -280,7 +289,7 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in flash), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
 | `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser |

@@ -226,6 +226,12 @@ struct ProtocolHooks {
     // before). On success *notSaved is nullptr, or why cfg holds for this power cycle only.
     const char *(*wifiSet)(const WifiConfig &cfg, const char **notSaved);
     void (*netInfo)(NetInfo *out);
+    // --- External Sync Out offset (a board calibration, kept in flash) ---
+    // As apply(), for a candidate that differs in extSyncOffsetNs only, and then stores
+    // the offset in flash. Returns nullptr, or why it was refused (then everything is
+    // as before). On success *notSaved is nullptr, or why the offset holds for this
+    // power cycle only. nullptr hook: apply() is used and nothing is stored.
+    const char *(*setExtSyncOffset)(const PulseParams &params, RealizedTiming *realized, const char **notSaved);
 };
 
 
@@ -254,6 +260,7 @@ public:
     void cmdAbort(ScpiCtx &c);
     void cmdPending(ScpiCtx &c);
     void cmdPixWindow(ScpiCtx &c);
+    void cmdExtSyncOffset(ScpiCtx &c);
     void cmdIdn(ScpiCtx &c);
     void cmdRst(ScpiCtx &c);
     void cmdCls(ScpiCtx &c);
