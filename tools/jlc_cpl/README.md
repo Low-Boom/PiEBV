@@ -19,9 +19,12 @@ node jlc_rot.js
 
 1. `kpads.py` (KiCad's Python) exports each footprint's position, rotation and pads to `kpads.json`.
 2. `jlc_rot.js` (Node 18+, curl on the path) writes `cpl_new.csv` and `rot_report.txt`.
-3. Read `rot_report.txt`. Each line gives the correction, the new rotation, the centroid shift and the
-   pad fit (worst pad-centre error). `<< CHECK` means a fit above 0.2 mm; on the `_HandSolder`
-   footprints that is expected, because their pads are longer than JLC's.
+3. Read `rot_report.txt`. Each line gives the correction, the new rotation, the centroid shift, the
+   pad fit (worst pad-centre error) and the pad overlap. The overlap is the area that a KiCad pad and
+   its JLC pad share, divided by the area of the smaller pad; the line gives the smallest value of the
+   part. `<< CHECK` means a fit above 0.2 mm together with an overlap below 75 %. A fit above 0.2 mm
+   with a large overlap is a land-pattern difference only (pads of another length on the same lead
+   position), not a placement error.
 4. Copy `cpl_new.csv` over `../../fab/jlc/PiEBV_Pico_JLC_CPL.csv`.
 5. Still look at JLC's placement preview before you approve the order.
 

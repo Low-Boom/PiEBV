@@ -62,6 +62,10 @@ after a change to the solver code; a full solve takes about 8 min. The script pr
 vias, loops, pads that it cannot reach, and track that lies fully inside a pad. A good net has
 `comps 1 loops 0 unreached []`. To add a net, add it to `NETS` and its source pad to `ROOT`.
 
+**Re-routed board (branch `pcb-reroute`).** The net names of that board start with `/`; the
+script removes it. `PIEBV_BOARD` and `PIEBV_GEOMETRY` set a different board file and output file.
+Case 5 of `rev2_sim.py` reads `../reroute/plane.json`, which `../reroute/plane_check.py` makes.
+
 ## Model
 
 **Stages.** The circuit is divided at each gate input. A gate input loads its net only through

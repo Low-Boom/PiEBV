@@ -282,7 +282,7 @@ import extract_geometry as EG                                         # field so
 st = S.GEOM["stackup"]
 gapz = {}
 h_far = 0.2104 + 0.0152 + 1.065                                      # B.Cu to In1 (GND) when In2 is missing
-for w in (0.3, 0.5):
+for w in (0.25, 0.3):
     z_cp, e_cp = EG.fd_line(w, h_far, 0.035, 4.5, mask_t=0.010, mask_er=EG.MASK_ER, gap=0.3, ncell_h=42, air=5.0, half=6.0)
     z_ms, e_ms = EG.fd_line(w, h_far, 0.035, 4.5, mask_t=0.010, mask_er=EG.MASK_ER, gap=None, ncell_h=42, air=5.0, half=6.0)
     gapz[w] = dict(z_cpw=z_cp, e_cpw=e_cp, z_ms=z_ms, e_ms=e_ms)
@@ -302,7 +302,7 @@ P("Over the 0.5 mm gap between two islands the track has no plane 0.21 mm below 
   "B.Cu GND pour beside the track (0.3 mm away on both sides, continuous across the gap) and the In1 GND plane "
   "(1.29 mm away). Field solver (`extract_geometry.fd_line`), track with pour and far plane / with the far plane only:\n")
 P(table(["track width", "Z0 over an island (ohm)", "Z0 over the gap, with the B.Cu pour (ohm)", "Z0 over the gap, no pour (ohm)"],
-        [["%.1f mm" % w, f(lay_of(w)["z0_ohm"], 1), f(gapz[w]["z_cpw"], 1), f(gapz[w]["z_ms"], 1)] for w in (0.3, 0.5)]))
+        [["%.2f mm" % w, f(lay_of(w)["z0_ohm"], 1), f(gapz[w]["z_cpw"], 1), f(gapz[w]["z_ms"], 1)] for w in (0.25, 0.3)]))
 
 
 def gap_case(w, zgap, egap, l1, l2, vdrv, rdrv, ramp):
@@ -333,7 +333,7 @@ def gap_case(w, zgap, egap, l1, l2, vdrv, rdrv, ramp):
 
 
 rows = []
-for net, w, l1, l2 in (("PWM_1MHz", 0.5, 79.0, 5.0), ("PWM_TRIG_TAP", 0.3, 33.0, 40.0)):
+for net, w, l1, l2 in (("PIXRST_GATE", 0.25, 15.0, 50.0),):      # lengths before / after the crossing: estimates
     for label, zk, ek in (("with pour", "z_cpw", "e_cpw"), ("no pour (bound)", "z_ms", "e_ms")):
         r = gap_case(w, gapz[w][zk], gapz[w][ek], l1, l2, 3.3, 40.0, 1.0)
         RES["case5"]["runs"]["%s_%s" % (net, zk)] = r
@@ -342,17 +342,21 @@ P("\nLine of the net's length with a 40 ohm, 1 ns, 3.3 V source and a 5 pF load;
   "gap impedance, against the same line without a gap:\n" % PG["run_mm"])
 P(table(["net", "crossing (plane_check.py)", "gap model", "Z0 over the gap (ohm)", "added delay at the load (ps)",
          "largest change of the load waveform (mV)"], rows))
-P("\nEvery B.Cu camera track (Sync, Trigger, TDRSTN) stays over the +VCAM island (`plane_check.py`), so no camera "
-  "line crosses a gap. `PWM_1MHz` and `PWM_TRIG_TAP` each cross one gap (+5V to +VCAM). "
-  "The other B.Cu tracks that change island carry DC or indicator signals (`LASER_PWR_OK`, `CH2_SENSE`, "
-  "`SYNC_SENSE`, the D2 cathode link, `+12V`).\n")
-pj = os.path.join(HERE, "..", "rev2", "work", "final", "plane.json")
+P("\nRe-routed board (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): In2 is GND below "
+  "every B.Cu camera track (Sync, TDRSTN), and every Trigger track is on F.Cu over the In1 GND plane, so no camera "
+  "line crosses a gap. `PWM_1MHz`, `PWM_TRIG_TAP` and `PIXRST_GATE` are over the +5V island where they are on B.Cu, "
+  "and they change layer before the island ends: no timing net crosses a gap. The B.Cu tracks that change island "
+  "carry static signals (`LASER_EN_JMP`, `VCAM_SEL`, `ARMED_LED`, `CH2_SENSE`).\n")
+pj = os.path.join(HERE, "..", "reroute", "plane.json")
 if os.path.exists(pj):
-    pl = json.load(open(pj))["routes"]
-    P(table(["net", "B.Cu length (mm)", "over", "island changes"],
-            [[n, f(pl[n]["length"], 1), ", ".join("%s %.1f" % kv for kv in sorted(pl[n]["over"].items(), key=lambda q: -q[1])),
-              len(pl[n]["crossings"])] for n in sorted(pl) if n.startswith(("PWM_", "Sync", "TDRSTN", "Trigger", "PIXRST"))]))
-    P("")
+    pl = json.load(open(pj))
+    P(table(["net", "F.Cu length (mm)", "B.Cu length (mm)", "over (mm)"],
+            [[n.lstrip("/"), f(pl[n]["F.Cu"], 1), f(pl[n]["B.Cu"], 1),
+              ", ".join("%s %.1f" % kv for kv in sorted(pl[n]["over"].items(), key=lambda q: -q[1]))]
+             for n in sorted(pl) if n.lstrip("/").startswith(("PWM_", "Sync", "TDRSTN", "Trigger", "PIXRST", "_PULSE"))
+             and not n.endswith("_C")]))
+    P("\n`own hole` is track nearer than 1.0 mm to a via or pin of the same net; `open` is track with no plane "
+      "copper below it (the clearance ring of the net's own through-hole pin).\n")
 P("Generated with %d ngspice runs.\n" % sp.runs)
 open(os.path.join(HERE, "results_rev2.md"), "w", encoding="utf-8").write("\n".join(md))
 json.dump(RES, open(os.path.join(HERE, "results_rev2.json"), "w"), indent=1, default=float)

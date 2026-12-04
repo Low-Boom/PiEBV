@@ -2,6 +2,10 @@
 
 This page is the bench reference for the PiEBV board: the parts, the pins, the limits, the jumpers and the LEDs. The board has a socketed Raspberry Pi Pico 2 W on 4 copper layers. To *use* the board, see the [README](README.md). The reasons, the analysis and the history are in the [design notes](docs/DESIGN_NOTES.md).
 
+> **Branch `pcb-reroute`:** the board was routed again and a VBUS gate was added. The board views,
+> the positions and the power description on this page are those of the board before the re-route.
+> The facts of the new board are in [docs/design/REROUTE.md](docs/design/REROUTE.md).
+
 **Board revision 2** (2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. DRC gives one accepted warning on the U14 footprint (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)). Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
 
 ## Contents
@@ -293,14 +297,14 @@ TP4–TP9 are bare 1.5 mm copper pads on the top side (no part). Each is marked 
 
 ### +VCAM (the camera signal supply)
 
-| J22 | +VCAM | Cameras | D1 (blue, `3V3`) |
+| J22 | +VCAM | Cameras | D1 (white, `3V3`) |
 |---|---|---|---|
 | **open (default)** | 1.8 V, from U9 | IDS uEye EVS (1.8 V sensor pins) | dark |
 | shunt fitted | 3.3 V, from the Pico's 3V3_OUT | Prophesee EVK4, with the harness of [docs/EVK4_HARNESS.md](docs/EVK4_HARNESS.md) | lit |
 
 > **3.3 V destroys the 1.8 V pins of an IDS camera.** J22 sets the level of all six camera ports together. **Do not fit J22 with an IDS camera connected.** A wrong J22 setting gives 3.20–3.40 V steady and 4.43 V peak at the 1.8 V pin (simulation).
 
-- Look at D1 before you connect a camera: D1 lit = 3.3 V. D1 is a blue LED on +VCAM through R33 (100 Ω). It is dark at 1.8 V.
+- Look at D1 before you connect a camera: D1 lit = 3.3 V. D1 is a white LED on +VCAM through R33 (100 Ω). It is dark at 1.8 V.
 - Do not replace D1 with a red, yellow or yellow-green LED (those light at 1.8 V).
 - Change J22 with the power off. The mux switches break-before-make, but the cameras see the level change.
 - Before you connect an IDS camera, measure +VCAM at TP8 with a meter. It must be 1.8 V with J22 open ([first-board check 7](docs/FIRST_BOARD_CHECKS.md#first-board-checks)).
@@ -329,7 +333,7 @@ Each camera signal passes through two inversions, so it arrives the right way up
 Sync     GP15 (clk_gpout1) → U1.2 (74LVC1G04) → SYNC_N → U2 ×6 (SN74LVC04AD) → Sync1..6 → R52–R57 (47 Ω) → Sync1_C..6_C → J1–J6 pin 5     (TP3 taps PWM_1MHz)
 Trigger  GP11 → J10.3 → [J10 jumper] → PWM_TRIG_TAP → U5.2 → TRIG_N → U6 ×6 → Trigger1..6 → R58–R63 (47 Ω) → Trigger1_C..6_C → J1–J6 pin 4
                                         PWM_TRIG_TAP → U19.2 → External Sync Out (J12)
-Reset    GP16 → PIXRST_GATE → U3.1 and U3.2 (74LVC1G00 NAND, both inputs joined) → PIXRST_N → U4 ×6 → TDRSTN1..6 → R64–R69 (47 Ω) → TDRSTN1_C..6_C → J1–J6 pin 3
+Reset    GP16 → PIXRST_GATE → U3.1 and U3.2 (74LVC1G04 on the 74LVC1G00 pattern: pins 1 and 2 joined, pin 1 has no internal connection) → PIXRST_N → U4 ×6 → TDRSTN1..6 → R64–R69 (47 Ω) → TDRSTN1_C..6_C → J1–J6 pin 3
 Laser 1  GP13 → U7.2 → CH1_GATED → U13.2 (INA) → U13.7 (OUTA) → CH1_DRIVE_RAW → R6 68 Ω 2 W → CH1_DRIVE → output mode (J18, R25, R27) → CH1_OUT → J7.1
 Laser 2  GP12 → U8.2 → CH2_GATED → U13.4 (INB) → U13.5 (OUTB) → CH2_DRIVE_RAW → R7 68 Ω 2 W → CH2_DRIVE → output mode (J19, R26, R28) → CH2_OUT → J8.1
 Ext sync PWM_TRIG_TAP → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW → R30 68 Ω 2 W → EXT_SYNC_DRIVE → output mode (J21, R31, R32) → EXT_SYNC_OUT → J12.1
@@ -444,7 +448,7 @@ Six LEDs on the top side, each with its name on the silkscreen. D2–D6 are in a
 |---|---|---|---|---|
 | D2 | `12V OK` | green | the +12V rail is in its window (10.6–13.3 V): the USB-C charger gave 15 V and U17 regulates | +5V → R36 (1 kΩ) → D2 → Q1. Q1 (2N7002) conducts while `LASER_PWR_OK` is high. |
 | D3 | `ARMED` | red | the firmware is ARMED **and** J11 is closed **and** the +12V rail is good | `LASER_EN` → R37 (1 kΩ) → D3 → Q2 → Q1. Q2 conducts while GP17 (`ARMED_LED`) is high; R38 (100 kΩ) holds its gate low during a reset and with no Pico fitted. |
-| D1 | `3V3` | blue | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](#vcam-the-camera-signal-supply). |
+| D1 | `3V3` | white | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](#vcam-the-camera-signal-supply). |
 | D4 | `L1` | red | a pulse leaves the Laser 1 driver (U13, to J7) | U21 (pulse stretcher) on `CH1_DRIVE_RAW` |
 | D5 | `L2` | red | a pulse leaves the Laser 2 driver (U13, to J8) | U22 on `CH2_DRIVE_RAW` |
 | D6 | `SYNC` | yellow | a pulse leaves the External Sync Out driver (U19, to J12) | U23 on `EXT_SYNC_DRIVE_RAW` |
@@ -501,7 +505,7 @@ J7 Laser 1 (out), J8 Laser 2 (out), J12 External Sync Out (out, a copy of the ca
 
 ### J17: USB-C power input
 
-HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, at the bottom of the left edge below TP3, with its face flush with the board edge: VBUS, CC1/CC2 to U14, GND and shell to GND. It has no D+/D−/SBU contacts. Use a USB-PD charger that offers 15 V, in practice any PD charger rated 30 W or more. Programming and serial go through the Pico's own USB port.
+HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, on the right edge below the BNC J12, with its face flush with the board edge: VBUS, CC1/CC2 to U14, GND and shell to GND. It has no D+/D−/SBU contacts. Use a USB-PD charger that offers 15 V, in practice any PD charger rated 30 W or more. Programming and serial go through the Pico's own USB port.
 
 ### Headers
 
@@ -515,7 +519,7 @@ HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, at the bottom of the left edg
 | TP3 | 1×2 right-angle, left edge below the Pico | 1 `PWM_1MHz` · 2 GND |
 | J20 | 1×2 vertical, clock jumper, right of the Pico's GPIO end, below the J14 row (pin 1 at the bottom) | 1 `CLK_SEL_JMP` (R29 1 kΩ to GP10) · 2 GND. Shunt = 300 MHz, open = 150 MHz ([clock jumper](#clock-jumper-j20-300-mhz-overclock)) |
 | J22 | 1×2 vertical, camera I/O level, top centre (pin 1 at the top) | 1 GND · 2 through R35 (1 kΩ) to `VCAM_SEL` (U20 PR1; R34 and R70, 10 kΩ each, to +3V3). Open = 1.8 V, shunt = 3.3 V ([+VCAM](#vcam-the-camera-signal-supply)) |
-| J23 | 1×2 vertical, fan supply, bottom left, right of MH3 and left of J1 (pin 1 at the top). Silkscreen `J23  FAN 12V`, `0.2 A MAX`, `+` and `-` | 1 `+12V_FAN` (`+`) · 2 GND (`-`). For one 2-wire 12 V DC fan of 40 mm, 200 mA maximum ([Power](#power)) |
+| J23 | 1×2 vertical, fan supply, bottom right, right of J6 and left of U24 (pin 1 at the bottom). Silkscreen `J23  FAN 12V`, `0.2 A MAX`, `+` and `-` | 1 `+12V_FAN` (`+`) · 2 GND (`-`). For one 2-wire 12 V DC fan of 40 mm, 200 mA maximum ([Power](#power)) |
 | TP4–TP9 | bare test pads | +12V, +5V, +3V3, +1V8, +VCAM, GND (positions in the rail table under [Power](#power)) |
 
 The camera trigger leaves the board on J12, and J11 is the only user interlock. TP3 sits at the left edge below the Pico; its pins point at the edge and end 0.96 mm inside it.
