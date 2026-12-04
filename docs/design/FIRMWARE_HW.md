@@ -25,10 +25,10 @@ ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 
 | Constant | GPIO | Board net | Drives |
 |---|---|---|---|
-| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 10 k to GND. Not connected on a Rev 2 board. |
-| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 10 k to GND |
-| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 10 k to GND |
-| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 10 k to GND |
+| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 4.7 k to GND. Not connected on a Rev 2 board. |
+| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 4.7 k to GND |
+| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 4.7 k to GND |
+| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 4.7 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
@@ -120,22 +120,29 @@ pulse program on GP9 with the trigger's numbers and a delay word of 8 cycles + o
 **`:OUTP:EXTS:OFFS <time>`** (EXTSYNCOFFSET; default 0) is the time of the GP9 edge after (+) or
 before (−) the GP11 edge.
 
-- It is converted once to whole clock cycles, to the nearest cycle (6.667 ns; 3.333 ns at 300 MHz).
+- The firmware keeps the value as sent, in femtoseconds (`extSyncOffsetFs`). It does not round it
+  to whole ns. `extSyncOffsetCycles()` in `src/pulse_timing.h` rounds it one time, to the nearest
+  clock cycle (6.667 ns; 3.333 ns at 300 MHz). A tie (exactly half a cycle) rounds away from 0;
+  the other fields round a tie up, which is the same for a positive value. So each value below
+  8.5 cycles realizes: `-56.6 NS` at 150 MHz is 8.49 cycles and gives −8 cycles, and `1.6 NS` at
+  300 MHz is 0.48 cycle and gives 0. A value with decimals below 1 fs goes to the nearest fs first.
   The query returns the realized value, with its sign.
 - Range: ±8 cycles (±53.333 ns; ±26.667 ns at 300 MHz). A value outside it is rejected with
   `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)`.
 - It is a calibration of the board (the J12 driver and the camera buffers have different delays),
-  so it is stored in flash and `*RST` keeps it. It is stored as sent, in ns, in a 16-byte record
-  with its own CRC at byte 128 of the EEPROM sector (`src/cal_store.h`); the Wi-Fi record at
-  byte 0 is not changed. A board that has only the Wi-Fi record, or erased flash, reads as offset 0.
+  so it is stored in flash and `*RST` keeps it. The flash holds the value as sent, in fs, so the
+  value has the same meaning at both clocks. See [Calibration sector](#calibration-sector).
 - The setting is refused while ARMED or while a laser start is pending (the flash write stops the
   command loop for a moment). Flash is written only at 150 MHz: at 300 MHz the offset is in use
   until power-off and the command gives error 101 (`Set-up not stored`).
 - A stored offset that is outside ±8 cycles at the present clock (stored at 150 MHz, read at
-  300 MHz) is not used: the offset is 0, and the error queue of the USB link and `:DIAG:HARD?`
-  say so.
+  300 MHz) is not used: the offset is 0, and the error queue of the USB link (error -222) and
+  `:DIAG:HARD?` say so.
 - If pio1 SM0 cannot be claimed at boot, J12 stays LOW and everything else works.
   `:DIAG:HARD?` then gives `J12 (External Sync Out) off: pio1 unavailable …`.
+- `:DIAG:HARD?` gives the J12 problem and the stored-offset problem together, with `; ` between
+  them, if the board has both. Neither of the two stops the pulse outputs. They follow an
+  `outputs not started: …` or `outputs stopped: …` text in the same way.
 
 Both blocks are started and stopped by one write to pio0's CTRL register (RP2350 datasheet, PIO
 CTRL: `NEXT_PIO_MASK`, `NEXTPREV_SM_ENABLE`, `NEXTPREV_SM_DISABLE`, `NEXTPREV_CLKDIV_RESTART`).
@@ -143,6 +150,71 @@ The cycle model in `tools/timing_check/check_extsync.py` takes the start of both
 same clock cycle. That is not measured on a board. A fixed difference between pio0 and pio1 would
 be a whole number of cycles and would be part of the measured J12 offset
 ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+
+### Calibration sector
+
+The offset has a flash sector of its own (`src/cal_store.h`, `src/cal_store.cpp`). The Wi-Fi
+set-up is in a different sector. The flash erases only whole sectors of 4096 bytes, so a write of
+one set-up cannot erase the other one, also if the power fails during the write.
+
+| Flash address (4 MB flash) | Contents |
+|---|---|
+| `0x10000000`–`0x103FDFFF` | The firmware image. The linker's `FLASH` region ends at `0x103FE000`. |
+| `0x103FE000`–`0x103FEFFF` | The calibration sector |
+| `0x103FF000`–`0x103FFFFF` | The core's EEPROM sector: the Wi-Fi set-up |
+
+- `platformio.ini` reserves the sector with `board_build.filesystem_size = 4096`. The build then
+  gives the core's filesystem region (`_FS_start` to `_FS_end`) this one sector and makes the
+  linker's `FLASH` region 4096 bytes shorter (4186112 bytes). An image that is too large does not
+  link. The firmware does not use a filesystem, so no other code writes the region.
+- The firmware checks the layout at each start (`cal::layoutProblem()`): `_FS_start` is
+  `0x103FE000`, `_FS_end` and `_EEPROM_start` are `0x103FF000`, and `__flash_binary_end` is not
+  above `0x103FE000`. If one is wrong, the firmware does not read or write the sector, uses the
+  offset 0, and `:DIAG:HARD?` gives `EXTSYNCOFFSET cannot be stored: …` (error -314 at start).
+  `static_assert`s in `cal_store.h` and `cal_store.cpp` check the flash size and the two sector
+  offsets.
+- Bluetooth is off, so the core's Bluetooth key store (two sectors inside the image) is not in the
+  image. If it is linked in, it is below `__flash_binary_end` and the same check applies.
+- The core's update stub (`ota.o`, at the start of each image) mounts LittleFS read-only on the
+  filesystem region at each start and looks for an update command file. The calibration records
+  are not a LittleFS: `lfs_mount()` from the core's LittleFS source gives `LFS_ERR_CORRUPT` for an
+  erased sector and for sectors of records (a host test, not a board test).
+- Do not use `pio run -t uploadfs`: it writes a filesystem image over the sector. A firmware
+  upload (UF2 or picotool) writes only the image.
+
+The sector is a log of 256 slots of 16 bytes:
+
+| Bytes | Contents |
+|---|---|
+| 0–3 | Magic `PCL2` |
+| 4–11 | The offset in fs, signed 64-bit, little-endian (at most ±1 µs) |
+| 12–15 | CRC-32 of bytes 0–11 |
+
+- A new value goes into the first slot after the last slot that is not erased. The last valid
+  record is the value. An erased sector is offset 0.
+- A write programs 16 bytes and erases nothing. The record before it stays valid until the new
+  record is complete: if the power fails during the write, the board has the old value at the
+  next start.
+- If a slot after the last valid record is not erased and is not a record (a write that did not
+  finish, or damage), the firmware uses the last valid record and reports error -314 at start
+  (`the stored EXTSYNCOFFSET: the last write is damaged or did not finish, the value before it is
+  used; send :OUTP:EXTS:OFFS again`). The next `:OUTP:EXTS:OFFS` writes a new record after that slot.
+- If the sector has data but no valid record, the offset is 0 and error -314 says
+  `the stored EXTSYNCOFFSET cannot be read: 0 is used; send :OUTP:EXTS:OFFS again`.
+- The firmware erases the sector only when all 256 slots are used, and then writes slot 0. This is
+  the one write in 256 where a power failure (between the erase and the write) leaves no record:
+  the next start then has offset 0 and no error. One sector does not permit a safer sequence.
+- The firmware writes nothing if the flash already holds the value, or if the value is 0 and the
+  sector is erased. After each write it reads the sector again and compares; a difference gives
+  error 101 (`the flash write failed`).
+- The write uses the measures of the core's `EEPROM.commit()`: interrupts off and the second core
+  idle (this firmware does not start it) while `flash_range_erase()` and `flash_range_program()`
+  run from RAM. The radio driver waits for that time, as it does for a write of the Wi-Fi set-up.
+  A record write is one page program, which is much shorter than a sector erase. The two times
+  were not measured on a board.
+- The earlier record (`PCL1`, 16 bytes at byte 128 of the EEPROM sector, offset in whole ns) is not
+  read. No board was built with it.
+- `tools/cal_check` checks the record, the scan and the write sequence on a computer.
 
 ## Pixel-reset gate (`:PIX:GATE`)
 
@@ -242,7 +314,7 @@ the chance per reset is at most the duty.
 
 - *A reset mid-pulse* (watchdog, or the 1200-baud restart that `pio run -t upload` uses) releases
   the pin instead of driving it LOW. R17/R18 and the pin's own pull-down then discharge it in an
-  estimated 70–150 ns, so that one pulse can end up to that much later than WIDTH. Measure it (scope
+  estimated 35–80 ns (scaled from 70–150 ns for the earlier 10 kΩ pull-downs), so that one pulse can end up to that much later than WIDTH. Measure it (scope
   GP13 while forcing a watchdog reset). If it matters, fit R17/R18 = 2.2 k (τ ≈ 30 ns; 1.5 mA while
   high, well within the GPIO's drive).
 - *A debugger warm reset (SYSRESETREQ)* leaves the PIO running while the boot ROM latches the pins,

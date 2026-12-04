@@ -180,9 +180,18 @@ class Handler(BaseHTTPRequestHandler):
             dev = STATE.device()
             if url.path == "/api/apply":
                 raw = body.get("settings")
+                # Whole numbers. EXTSYNCOFFSET (signed ns) can also have decimals: a number,
+                # or a decimal text such as "-56.6" (the digits then go to the board as typed).
+                def good(k, v):
+                    if isinstance(v, bool):
+                        return False
+                    if str(k).upper() == "EXTSYNCOFFSET":
+                        return piebv_device.signed_ns_text(v) is not None
+                    return isinstance(v, int)
                 if (not isinstance(raw, dict) or not all(re.fullmatch(r"[A-Za-z]+", str(k)) for k in raw)
-                        or not all(isinstance(v, int) and not isinstance(v, bool) for v in raw.values())):
-                    return self._json({"error": "settings must be an object of setting names and whole numbers"}, 400)
+                        or not all(good(k, v) for k, v in raw.items())):
+                    return self._json({"error": "settings must be an object of setting names and whole numbers "
+                                                "(EXTSYNCOFFSET: a number in ns, decimals permitted)"}, 400)
                 settings = {str(k).upper(): v for k, v in raw.items()}
                 results = dev.apply(settings)
                 return self._json({"results": [{"name": n, "ok": ok, "reply": r} for n, ok, r in results],

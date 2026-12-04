@@ -104,6 +104,57 @@ check("offset: +-8 cycles", run("OUTP:EXTS:OFFS 53 NS;OFFS?", "OUTP:EXTS:OFFS -5
 check("offset: +-8 cycles at 300 MHz", run("OUTP:EXTS:OFFS 27 NS;OFFS?", "*CLS", "OUTP:EXTS:OFFS 29 NS", "SYST:ERR?",
                                             args=("--overclock",)),
       ["2.666666667E-08", '-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-26.667 ns)"'])
+# The value as sent is rounded once, to the nearest cycle (a tie away from 0). It is not
+# rounded to whole ns first: -56.6 ns is 8.49 cycles at 150 MHz -> -8 (-57 ns would be
+# refused), and 1.6 ns is 0.48 cycle at 300 MHz -> 0 (2 ns would be 1 cycle).
+C150 = ["0.000000000E+00", "6.666666667E-09", "1.333333333E-08", "2.000000000E-08", "2.666666667E-08",
+        "3.333333333E-08", "4.000000000E-08", "4.666666667E-08", "5.333333333E-08"]  # 0..8 cycles at 150 MHz
+C300 = ["0.000000000E+00", "3.333333333E-09", "6.666666667E-09", "1.000000000E-08", "1.333333333E-08",
+        "1.666666667E-08", "2.000000000E-08", "2.333333333E-08", "2.666666667E-08"]  # 0..8 cycles at 300 MHz
+RANGE150 = '-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)"'
+RANGE300 = '-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-26.667 ns)"'
+
+
+def offsets(name, pairs, args=()):
+    """pairs: (value as typed, the realized reply, or the error for a refused value)."""
+    lines, want = ["OUTP:EXTS:OFFS 0"], []
+    for typed, reply in pairs:
+        if reply.startswith("-221"):  # refused: the error, and the offset stays 0
+            lines += ["OUTP:EXTS:OFFS " + typed, "SYST:ERR?;:OUTP:EXTS:OFFS?"]
+            want += [reply + ";0.000000000E+00"]
+        else:  # taken: the realized value, then back to 0; no error but the simulator's 101
+            lines += ["OUTP:EXTS:OFFS %s;OFFS?" % typed, "OUTP:EXTS:OFFS 0", "*CLS"]
+            want += [reply]
+    check(name, run(*lines, args=args), want)
+
+
+def neg(text):
+    return text if text == C150[0] else "-" + text
+
+
+offsets("offset: -56.6 ns is -8 cycles at 150 MHz", [("-56.6NS", neg(C150[8])), ("56.6 NS", C150[8]), ("-5.66E-8", neg(C150[8])),
+                                                      ("-56600 PS", neg(C150[8]))])
+offsets("offset: 1.6 ns is 0 cycles at 300 MHz", [("1.6NS", C300[0]), ("-1.6NS", C300[0]), ("1.7NS", C300[1]),
+                                                   ("-1.7NS", neg(C300[1]))], args=("--overclock",))
+offsets("offset: ties round away from 0 at 150 MHz (10, 30, 50 ns = 1.5, 4.5, 7.5 cycles)",
+        [("10NS", C150[2]), ("-10NS", neg(C150[2])), ("9.999999NS", C150[1]), ("-9.999999NS", neg(C150[1])),
+         ("10.000001NS", C150[2]), ("30NS", C150[5]), ("-30NS", neg(C150[5])), ("29.999999NS", C150[4]),
+         ("50NS", C150[8]), ("-50NS", neg(C150[8])), ("49.999999NS", C150[7]), ("3.333333NS", C150[0]),
+         ("3.333334NS", C150[1]), ("-3.333333NS", C150[0]), ("-3.333334NS", neg(C150[1]))])
+offsets("offset: ties round away from 0 at 300 MHz (5, 15, 25 ns = 1.5, 4.5, 7.5 cycles)",
+        [("5NS", C300[2]), ("-5NS", neg(C300[2])), ("4.999999NS", C300[1]), ("-4.999999NS", neg(C300[1])),
+         ("15NS", C300[5]), ("-15NS", neg(C300[5])), ("25NS", C300[8]), ("-25NS", neg(C300[8])),
+         ("24.999999NS", C300[7]), ("1.666666NS", C300[0]), ("1.666667NS", C300[1]), ("-1.666666NS", C300[0]),
+         ("-1.666667NS", neg(C300[1]))], args=("--overclock",))
+offsets("offset: the +-8.5 cycle edges at 150 MHz (56.666667 ns)",
+        [("56.666666NS", C150[8]), ("-56.666666NS", neg(C150[8])), ("56.666667NS", RANGE150), ("-56.666667NS", RANGE150),
+         ("5.6666666E-8", C150[8]), ("-56666.666PS", neg(C150[8])), ("56666.667 PS", RANGE150), ("56NS", C150[8]),
+         ("57NS", RANGE150), ("-57NS", RANGE150)])
+offsets("offset: the +-8.5 cycle edges at 300 MHz (28.333333 ns)",
+        [("28.333333NS", C300[8]), ("-28.333333NS", neg(C300[8])), ("28.333334NS", RANGE300), ("-28.333334NS", RANGE300),
+         ("28NS", C300[8]), ("-28.4NS", RANGE300), ("29NS", RANGE300)], args=("--overclock",))
+check("offset: the echo names the realized value of a decimal value",
+      run("SYST:ECHO ON", "OUTP:EXTS:OFFS -56.6NS")[1], "OK :OUTP:EXTS:OFFS -5.333333333E-08 (-53.333 ns, -8 cyc, not stored)")
 check("*RST keeps the offset", run("OUTP:EXTS:OFFS 20 NS", "*RST", "OUTP:EXTS:OFFS?"), ["2.000000000E-08"])
 check("offset: DEFault", run("OUTP:EXTS:OFFS 20 NS", "OUTP:EXTS:OFFS DEF;OFFS?"), ["0.000000000E+00"])
 check("offset: refused while armed", run("OUTP ON", "OUTP:EXTS:OFFS 20 NS", "SYST:ERR?", "OUTP:EXTS:OFFS?;:OUTP?"),

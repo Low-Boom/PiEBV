@@ -214,7 +214,7 @@ bool g_configured = false;  // g_rt is loaded and running; false again after a f
 bool g_armed = false;  // always false after any reset
 char g_hwWhy[112] = "";  // boot-time hardware problem ("" = none); stays for the session
 const char *g_extWhy = nullptr;  // why External Sync Out does not run (the rest does); stays for the session
-const char *g_calWhy = nullptr;  // why the stored External Sync Out offset is not in use; until an offset is set
+const char *g_calWhy = nullptr;  // a problem of the stored External Sync Out offset (the outputs run); until an offset is set
 int g_calWhyCode = 0;            // its SCPI error number
 const char *g_loadFailWhy = nullptr;  // why the last pulse load failed; nullptr after a clean load
 
@@ -487,8 +487,9 @@ const char *applyPulseParams(const PulseParams &p, RealizedTiming *realized) {
 }
 
 // Protocol hook: sets the External Sync Out offset and stores it in flash. The flash
-// write (one sector erase) stops the command loop, so it is refused while ARMED or while
-// a laser start is pending: nothing may delay a DISARM then.
+// write (16 bytes programmed; a sector erase before it in one write of 256) stops the
+// command loop, so it is refused while ARMED or while a laser start is pending: nothing
+// may delay a DISARM then.
 const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, const char **notSaved) {
     *notSaved = nullptr;
     if (g_armed || g_startPending) {
@@ -497,8 +498,8 @@ const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, con
     if (const char *why = applyPulseParams(p, realized)) {
         return why;
     }
-    g_calWhy = nullptr;  // the offset in use is now the one that was sent
-    *notSaved = cal::store(p.extSyncOffsetNs);
+    g_calWhy = cal::layoutProblem();  // else nullptr: the offset in use is now the one that was sent
+    *notSaved = cal::store(p.extSyncOffsetFs);
     return nullptr;
 }
 
@@ -508,12 +509,16 @@ void systemInfo(SystemInfo *s) {
         snprintf(s->hw, sizeof(s->hw), "%s", g_hwWhy);
     } else if (g_loadFailWhy) {
         snprintf(s->hw, sizeof(s->hw), "outputs stopped: %s", g_loadFailWhy);
-    } else if (g_extWhy) {
-        snprintf(s->hw, sizeof(s->hw), "%s", g_extWhy);
-    } else if (g_calWhy) {
-        snprintf(s->hw, sizeof(s->hw), "%s", g_calWhy);
     } else {
         s->hw[0] = '\0';
+    }
+    // The J12 problem and the stored-offset problem are added, each if present: neither
+    // hides the other, and neither means that the pulse outputs do not run.
+    for (const char *why : {g_extWhy, g_calWhy}) {
+        if (why) {
+            const size_t n = strlen(s->hw);
+            snprintf(s->hw + n, sizeof(s->hw) - n, "%s%s", n ? "; " : "", why);
+        }
     }
     s->startPendingUs = startPendingUs();
     s->clkHz = clkHz();
@@ -622,15 +627,22 @@ void setup() {
         }
     }
 
-    // The stored External Sync Out offset (a flash read). One that does not fit the
-    // range at this clock (stored at 150 MHz, read at 300 MHz) is not used: the
-    // defaults must load.
-    {
-        int32_t ns = 0;
-        const cal::Stored stored = cal::load(&ns);
-        if (stored == cal::Stored::Valid) {
-            if (extSyncOffsetCycles(ns, clkHz(), nullptr)) {
-                g_params.extSyncOffsetNs = ns;
+    // The stored External Sync Out offset (a flash read of the calibration sector). One
+    // that does not fit the range at this clock (stored at 150 MHz, read at 300 MHz) is
+    // not used: the defaults must load.
+    if ((g_calWhy = cal::layoutProblem()) != nullptr) {
+        g_calWhyCode = -314;  // a build without the sector: offset 0, and nothing is stored
+    } else {
+        int64_t fs = 0;
+        const cal::Stored stored = cal::load(&fs);
+        if (stored == cal::Stored::Valid || stored == cal::Stored::Stale) {
+            if (extSyncOffsetCycles(fs, clkHz(), nullptr)) {
+                g_params.extSyncOffsetFs = fs;
+                if (stored == cal::Stored::Stale) {
+                    g_calWhy = "the stored EXTSYNCOFFSET: the last write is damaged or did not finish, the value before it is "
+                               "used; send :OUTP:EXTS:OFFS again";
+                    g_calWhyCode = -314;
+                }
             } else {
                 g_calWhy = "the stored EXTSYNCOFFSET is outside +-8 cycles at this clock: 0 is used";
                 g_calWhyCode = -222;

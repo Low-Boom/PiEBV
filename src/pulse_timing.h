@@ -92,9 +92,10 @@ struct PulseParams {
     uint32_t pixLagNs = 100000;     // pixels reset again this long after the last laser pulse falls
     uint32_t trigSource = 0;        // camera trigger (GP11) and J12 carry: 0 the marker, 1 a copy of the CH1 pulse
     // External Sync Out (GP9 -> J12) edge minus the camera trigger edge (GP11) at the Pico
-    // pins, signed: > 0 = J12 later. A per-board calibration: *RST keeps it, and it is
-    // stored in flash (cal_store.h).
-    int32_t extSyncOffsetNs = 0;
+    // pins, signed: > 0 = J12 later. In femtoseconds: the value as sent, so that it is
+    // rounded only once, to whole cycles (extSyncOffsetCycles()). A per-board calibration:
+    // *RST keeps it, and it is stored in flash (cal_store.h).
+    int64_t extSyncOffsetFs = 0;
 };
 
 // What the hardware actually produces for a PulseParams, in PIO clock cycles.
@@ -191,19 +192,26 @@ inline int64_t pulseMaxDelayCycles(uint32_t period, uint32_t width) {
     return (int64_t)period - (int64_t)(width - kPulseMinWidthCycles) - (int64_t)kPulseFixedOverheadCycles;
 }
 
-// Signed ns -> nearest whole cycle (a tie rounds away from 0).
-inline int64_t pulseSignedNsToCycles(int64_t ns, uint32_t clk_hz) {
-    return ns < 0 ? -(int64_t)pulseNsToCycles((uint64_t)(-ns), clk_hz) : (int64_t)pulseNsToCycles((uint64_t)ns, clk_hz);
-}
-
-// The External Sync Out offset in whole cycles. False if it realizes outside
-// +-kExtSyncLeadCycles; *cycles (may be nullptr) is then left as it was.
-inline bool extSyncOffsetCycles(int32_t offsetNs, uint32_t clk_hz, int32_t *cycles) {
-    const int64_t c = pulseSignedNsToCycles(offsetNs, clk_hz);
-    if (c < -(int64_t)kExtSyncLeadCycles || c > (int64_t)kExtSyncLeadCycles) {
+// The External Sync Out offset (femtoseconds, signed) in whole cycles: the nearest cycle,
+// and a tie (exactly half a cycle) rounds away from 0, as the other fields round a tie up.
+// This is the only rounding of the offset. False if it realizes outside
+// +-kExtSyncLeadCycles; *cycles (may be nullptr) is then left as it was. Exact for any
+// 64-bit value and clk_hz (no overflow).
+inline bool extSyncOffsetCycles(int64_t offsetFs, uint32_t clk_hz, int32_t *cycles) {
+    const bool neg = offsetFs < 0;
+    const uint64_t a = neg ? 0 - (uint64_t)offsetFs : (uint64_t)offsetFs;  // |offset|, also for INT64_MIN
+    // a * clk / 1e15 cycles, with a = q * 1e9 + r: q * clk is in units of 1e-6 cycle.
+    const uint64_t q = a / 1000000000ULL, r = a % 1000000000ULL;
+    const uint64_t micro = q * clk_hz;  // < 2^64: q < 2^34 and clk_hz < 2^32
+    if (micro >= (uint64_t)(kExtSyncLeadCycles + 1) * 1000000ULL) {
+        return false;  // more than K + 1 cycles
+    }
+    // < 9e15 + 4.3e18 + 5e14: fits in 64 bits.
+    const uint64_t c = (micro * 1000000000ULL + r * clk_hz + 500000000000000ULL) / 1000000000000000ULL;
+    if (c > kExtSyncLeadCycles) {
         return false;
     }
-    if (cycles) *cycles = (int32_t)c;
+    if (cycles) *cycles = neg ? -(int32_t)c : (int32_t)c;
     return true;
 }
 
@@ -296,7 +304,7 @@ inline const char *realizeTiming(const PulseParams &p, uint32_t clk, RealizedTim
     const uint32_t delay = (uint32_t)pulseNsToCycles(p.delayNs, clk);
     const uint32_t markerWidth = (uint32_t)pulseNsToCycles(p.markerWidthNs, clk);
     int32_t extOffset = 0;
-    if (!extSyncOffsetCycles(p.extSyncOffsetNs, clk, &extOffset)) {
+    if (!extSyncOffsetCycles(p.extSyncOffsetFs, clk, &extOffset)) {
         pulseFormatNs(kExtSyncLeadCycles, clk, a, sizeof(a));
         snprintf(why, sizeof(why), "EXTSYNCOFFSET must be within +-%lu cycles (+-%s ns)",
                  (unsigned long)kExtSyncLeadCycles, a);

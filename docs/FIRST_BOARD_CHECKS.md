@@ -57,14 +57,24 @@ Ordered by what would bite hardest.
      PIO blocks (GP11 is on pio0, GP9 on pio1), which was not measured before: first confirm that
      the offset is the same after ten `:OUTP ON` / `DISARM` cycles and after a power cycle.
    - **Set the correction:** send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the measured value
-     and the opposite sign, while DISARMED and at 150 MHz (clock jumper open). Example: J12
-     measured 10 ns late → `:OUTP:EXTS:OFFS -10 NS` → `OK :OUTP:EXTS:OFFS -1.333333333E-08
-     (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns (3.333 ns at 300 MHz) and the range is
-     ±8 cycles. Measure again: the rest must be within half a step. Record the set value, the
+     and the opposite sign, while DISARMED and at 150 MHz (clock jumper open). Send the value as
+     you measured it, with its decimals: the firmware rounds it one time, to the nearest step.
+     Example: J12 measured 11.4 ns late → `:OUTP:EXTS:OFFS -11.4 NS` (1.71 steps) →
+     `OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns
+     (3.333 ns at 300 MHz) and the range is ±8 cycles. Measure again: the rest must be within
+     half a step (here 11.4 − 13.333 = −1.9 ns: J12 is now 1.9 ns early). Record the set value, the
      rest (rising and falling edge) and the J21 setting in your notes for this board: the
      silkscreen has no field for them.
    - Power-cycle and check that `:OUTP:EXTS:OFFS?` gives the set value, and that `*RST` does not
-     change it.
+     change it. `:DIAG:HARD?` must give `"OK"` and `:SYST:ERR?` must give `0,"No error"`.
+   - **Flash sector of the offset (first board, Pico 2 W).** The offset and the Wi-Fi set-up are in
+     different flash sectors. Store a Wi-Fi set-up (`:SYST:COMM:WLAN ON`), then set three
+     different offsets, then power-cycle: the last offset and the Wi-Fi set-up must both be
+     there (`:OUTP:EXTS:OFFS?`, `:SYST:COMM:WLAN:SSID?`, `:SYST:COMM:WLAN:SAV?` gives `1`). Store
+     the Wi-Fi set-up again with another name and power-cycle: the offset must be the same.
+     Then set an offset with the radio joined, and check that the link comes back
+     (`:SYST:COMM:WLAN:LINK?`). These flash writes were checked only on a computer
+     (`tools/cal_check`), not on a board.
    - These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
      and the camera edge is about 2.6 ns earlier (typical; `tools/signal_sim/rev3_sim.py`). Measure the
      offset again after a change of J22 or J21.

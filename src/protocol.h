@@ -171,7 +171,10 @@ private:
 
 // Read-outs for the SYSTem and DIAGnostic queries.
 struct SystemInfo {
-    char hw[112];              // "" = in order, else why the pulse outputs do not run
+    // "" = in order. Else the problems, "; " between them: why the pulse outputs do not
+    // run ("outputs not started: ...", "outputs stopped: ..."), and the problems that
+    // leave them running (J12 off; the stored External Sync Out offset).
+    char hw[240];
     uint32_t startPendingUs;   // until a pending laser start (restart hold-off), 0 = none
     uint32_t clkHz;
     char clkMode[96];          // STANDARD | OVERCLOCK (jumper fitted) | STANDARD (jumper fitted, overclock off: ...)
@@ -227,7 +230,7 @@ struct ProtocolHooks {
     const char *(*wifiSet)(const WifiConfig &cfg, const char **notSaved);
     void (*netInfo)(NetInfo *out);
     // --- External Sync Out offset (a board calibration, kept in flash) ---
-    // As apply(), for a candidate that differs in extSyncOffsetNs only, and then stores
+    // As apply(), for a candidate that differs in extSyncOffsetFs only, and then stores
     // the offset in flash. Returns nullptr, or why it was refused (then everything is
     // as before). On success *notSaved is nullptr, or why the offset holds for this
     // power cycle only. nullptr hook: apply() is used and nothing is stored.

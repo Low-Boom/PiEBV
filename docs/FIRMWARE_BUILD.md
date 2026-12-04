@@ -1,7 +1,7 @@
 # Building from source
 
 This page tells you how to build the firmware and how to run the timing checks, the protocol
-check, the network check and the signal simulation. This page is part of the PiEBV documentation. The overview and the list of all pages are
+check, the calibration store check, the network check and the signal simulation. This page is part of the PiEBV documentation. The overview and the list of all pages are
 in the [README](../README.md).
 
 The firmware is Arduino C++ on the [arduino-pico](https://github.com/earlephilhower/arduino-pico)
@@ -18,6 +18,15 @@ fixed in `platformio.ini`.
 Output files land in `.pio/build/<env>/`, including `firmware.uf2` for drag-and-drop loading. Load
 the image that matches the fitted module. The first build takes longer because PlatformIO downloads
 the platform and compiler.
+
+**Flash layout.** `board_build.filesystem_size = 4096` in `platformio.ini` reserves one flash
+sector at `0x103FE000` for the External Sync Out offset (`src/cal_store.h`). The sector is
+between the image and the core's EEPROM sector at `0x103FF000`, which holds the Wi-Fi set-up. The
+build log shows it: `Maximium Sketch size: 4186112 EEPROM start: 0x103ff000 Filesystem start:
+0x103fe000 Filesystem end: 0x103ff000`. Do not change the value: the firmware checks the layout
+at each start and does not store the offset if it is different. Do not use `pio run -t uploadfs`:
+it writes over the sector. See
+[Calibration sector](design/FIRMWARE_HW.md#calibration-sector).
 
 **Pin map** (`src/board.h`): GP13 = CH1 → J7, GP12 = CH2 → J8, GP11 = camera trigger (the marker,
 or a copy of the CH1 pulse) → cameras, GP9 = External Sync Out → J12 (board Rev 3),
@@ -61,6 +70,25 @@ python scpi_check.py
 
 It prints `scpi_check: all checks passed`. A failed check prints its name, the reply and the
 expected reply, and the exit code is 1. See [its README](../tools/piebv_sim/README.md).
+
+## Calibration store check
+
+`tools/cal_check/` checks the flash record of the External Sync Out offset (`src/cal_store.h`) on
+a computer, with a model of a flash sector (an erase sets all bits, a write can only clear
+bits). It checks the record encode and decode, an erased sector, one record, many records, a
+full sector (one erase for each 256 writes), a write that the power cut at each byte, single-bit
+errors in each position of the sector, and the page image of a write. Run it after changing
+`src/cal_store.h` or the write sequence in `src/cal_store.cpp`:
+
+```
+cd tools/cal_check
+g++ -std=c++17 -O2 -Wall -Wextra -o cal_check cal_check.cpp      # cal_check.exe on Windows
+./cal_check
+```
+
+It prints `cal_check: all checks passed`. A failed check prints its line, and the exit code is 1.
+The check does not cover `src/cal_store.cpp` (the flash calls and the layout check at start): see
+check 4 of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 
 ## Network check
 

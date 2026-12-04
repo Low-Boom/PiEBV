@@ -81,7 +81,8 @@ The second and later commands of a line can use the current path, as SCPI specif
 - `MINimum` and `MAXimum` are not supported. They give error -224.
 - A frequency is rounded to a whole number of hertz, and a time to a whole number of
   nanoseconds. Then the firmware rounds the value to whole steps of the clock (see
-  [Timing](#timing)).
+  [Timing](#timing)). The External Sync Out offset (`:OUTP:EXTS:OFFS`) is not rounded to whole
+  nanoseconds: the firmware rounds it one time, to whole steps.
 - A time or frequency can be from 0 to 4294967295 ns (4.29 s) or Hz. Only the External Sync Out
   offset (`:OUTP:EXTS:OFFS`) can be negative.
 - Boolean values: `ON`, `OFF`, `1` or `0`. A number is rounded, and any value that is not 0 is
@@ -139,7 +140,7 @@ The limits of these values are in [Timing](#timing).
 | Command | Unit | Default | What it sets or returns |
 |---|---|---|---|
 | `:OUTPut:TRIGger:SOURce MARKer`, `CH1`, `?` | – | `MARK` | What the camera trigger lines and External Sync Out (J12) carry: `MARKer` the marker, `CH1` a copy of the Laser 1 pulse (only while armed). The query returns `MARK` or `CH1`. Not stored: each start and `*RST` set `MARK`. |
-| `:OUTPut:EXTSync:OFFSet <t>`, `...?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Range ±8 steps (±53.333 ns). Change it only while disarmed. Stored in flash: a restart and `*RST` do not change it. |
+| `:OUTPut:EXTSync:OFFSet <t>`, `...?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Rounded one time, to the nearest step; decimals are permitted (`-11.4 NS`). Range ±8 steps (±53.333 ns). Change it only while disarmed. Stored in flash, in a sector of its own: a restart and `*RST` do not change it. |
 
 See [Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out). These two
 commands replace the jumper J10 of the Rev 2 board.
@@ -189,7 +190,7 @@ All are queries only.
 
 | Command | Returns |
 |---|---|
-| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it); `"J12 (External Sync Out) off: pio1 unavailable …"` if only the J12 output did not start; or `"the stored EXTSYNCOFFSET …"` if the stored offset is not in use (see [Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out)) |
+| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it); `"J12 (External Sync Out) off: pio1 unavailable …"` if only the J12 output did not start; `"the stored EXTSYNCOFFSET …"` or `"EXTSYNCOFFSET cannot be stored: …"` for a problem of the stored offset (see [External Sync Out offset](#external-sync-out-offset)). The last two kinds do not stop the pulse outputs. If the board has more than one problem, the reply gives each text, with `; ` between them |
 | `:DIAGnostic:CLOCk[:FREQuency]?` | The processor clock in Hz: `150000000`, or `300000000` with the clock jumper |
 | `:DIAGnostic:CLOCk:MODE?` | `"STANDARD"` (150 MHz); `"OVERCLOCK (jumper fitted)"`; or `"STANDARD (jumper fitted, overclock off: …)"` with the reason, for example a watchdog restart since power-up |
 | `:DIAGnostic:VREG?` | The core voltage setting in volts: `1.100000000E+00` at 150 MHz, `1.300000000E+00` at 300 MHz |
@@ -490,16 +491,28 @@ of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 - **The value has a sign.** A positive value makes the J12 pulse later than the camera trigger
   pulse, and a negative value makes it earlier. The value is the time between the two edges at
   the Pico pins (GP9 minus GP11).
-- The firmware rounds the value to the nearest step (6.667 ns; 3.333 ns at 300 MHz). The query
-  returns the realized value with its sign. `-10 NS` becomes −13.333 ns (−2 steps).
-- **Range:** ±8 steps (±53.333 ns; ±26.667 ns at 300 MHz). A value outside the range gives error
-  -221.
+- The firmware rounds the value one time, to the nearest step (6.667 ns; 3.333 ns at 300 MHz).
+  It does not round the value to whole nanoseconds first, so you can send decimals:
+  `-11.4 NS` is 1.71 steps and becomes −13.333 ns (−2 steps). A value that is exactly between
+  two steps goes to the step that is farther from 0: `-10 NS` is 1.5 steps and also becomes
+  −2 steps. The query returns the realized value with its sign.
+- The firmware keeps the value that you sent with a resolution of 1 fs (0.000001 ns).
+- **Range:** ±8 steps (±53.333 ns; ±26.667 ns at 300 MHz). The firmware accepts each value that
+  rounds to 8 steps or less, that is each value below 8.5 steps (56.667 ns; 28.333 ns at
+  300 MHz): `-56.6 NS` gives −8 steps. A value outside the range gives error -221.
 - A number without a suffix is in seconds, as for all times: write `-10 NS` or `-1E-8`. A value
   of more than 2.147 s (for example `-10`) gives error -222
   (`the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS`).
 - **The value is stored in flash.** It is a calibration of the board, not a setting of the
   measurement. A restart and `*RST` do not change it. A board that never got a value has the
   offset 0. `:OUTP:EXTS:OFFS DEF` sets 0.
+- The flash holds the value that you sent, not the steps. After a change of the clock jumper the
+  firmware rounds the same value to the steps of the new clock.
+- The value has a flash sector of its own. A write of the offset cannot erase the Wi-Fi set-up,
+  and a write of the Wi-Fi set-up cannot erase the offset, also if the power fails during the
+  write. If the power fails during a write of the offset, the board keeps the value that it had
+  before. (Exception: one write in 256 erases the sector first. A power failure in that write
+  can leave the offset 0.)
 - **Change it only while disarmed.** While armed, or while a laser start is pending, the setting
   gives error -221 with
   `DISARM first: the flash write stops the command loop for a moment`.
@@ -511,9 +524,16 @@ of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
   150 MHz, then a start at 300 MHz). The firmware then uses the offset 0. The error queue of
   the USB link gets error -222 (`the stored EXTSYNCOFFSET is outside +-8 cycles at this clock:
   0 is used`), and `:DIAG:HARD?` gives the same text until you set a value.
-- If the stored record is damaged, the firmware uses the offset 0. The error queue of the USB
-  link gets error -314 (`the stored EXTSYNCOFFSET cannot be read: 0 is used; send
-  :OUTP:EXTS:OFFS again`), and `:DIAG:HARD?` gives the same text until you set a value.
+- If the flash holds no record that the firmware can read, the firmware uses the offset 0. The
+  error queue of the USB link gets error -314 (`the stored EXTSYNCOFFSET cannot be read: 0 is
+  used; send :OUTP:EXTS:OFFS again`), and `:DIAG:HARD?` gives the same text until you set a value.
+- If the last write did not finish (a power failure) or is damaged, the firmware uses the value
+  before it. The error queue of the USB link gets error -314 (`the stored EXTSYNCOFFSET: the last
+  write is damaged or did not finish, the value before it is used; send :OUTP:EXTS:OFFS again`),
+  and `:DIAG:HARD?` gives the same text until you set a value.
+- A firmware that was built without the flash sector for the offset gives
+  `EXTSYNCOFFSET cannot be stored: …` in the same two places. The offset is then 0 at each
+  start, and a new offset gives error 101.
 - A positive offset takes its steps from the longest trigger pulse that fits in the period:
   MARKERWIDTH ≤ 1/FREQ − 13 steps − offset (with `:OUTP:TRIG:SOUR CH1`: WIDTH). This limit
   applies only to very short periods (see [Timing](#timing)).
@@ -606,7 +626,9 @@ The error texts and the other pages of this documentation use short names for th
 
 - **Rounding:** the firmware rounds a time to whole nanoseconds, then to the nearest step. It
   rounds a frequency to whole hertz, then to the nearest whole number of steps per period. All
-  limits are checked on the rounded values, and the queries return them.
+  limits are checked on the rounded values, and the queries return them. The External Sync Out
+  offset is the exception: it is rounded one time, to the nearest step
+  ([External Sync Out offset](#external-sync-out-offset)).
 - **The Laser 2 pulse starts exactly DELAY after Laser 1,** to the step.
 - **The marker** starts at the same time as every Laser 1 pulse and repeats at exactly the same
   rate, so it can never drift away from the pulse that it marks. Each camera records it as a
@@ -734,7 +756,7 @@ FOO
 | -224 | `Illegal parameter value` | `MIN` or `MAX`; a boolean that is not `ON`, `OFF` or a number; a pixel gate that is not `OFF`, `ARMed` or `ALWays`; a trigger source that is not `MARKer` or `CH1` |
 | -240 | `Hardware error` | `:OUTP ON` refused because the pulse hardware did not start or did not load a setting; a problem of the pulse hardware or of the J12 output at start (USB link) |
 | -241 | `Hardware missing` | A Wi-Fi setting in the `pico2` image (no radio) |
-| -314 | `Save/recall memory lost` | At start (USB link): the stored External Sync Out offset cannot be read. The offset 0 is used. |
+| -314 | `Save/recall memory lost` | At start (USB link): the stored External Sync Out offset cannot be read (the offset 0 is used); or its last write did not finish or is damaged (the value before it is used); or the firmware build has no flash sector for it. |
 | -350 | `Queue overflow` | The error queue was full |
 | -363 | `Input buffer overrun` | A line longer than 255 characters. The whole line is discarded. |
 | 101 | `Set-up not stored` | Not an error: the new Wi-Fi set-up or the new External Sync Out offset is in use, but it is not in flash. The detail gives the reason. |
@@ -757,7 +779,7 @@ gives a `MARKERWIDTH` reason for the `:FREQ` setting.
 | `MARKERWIDTH must be <= half the period (2 x MARKERWIDTH <= 1/FREQ); max MARKERWIDTH … ns` | MARKERWIDTH longer than half the period, for example after a higher frequency. The 50 % limit protects J12 against a shorted cable. |
 | `MARKERWIDTH must fit in the period (MARKERWIDTH <= 1/FREQ - 13 cycles); max MARKERWIDTH … ns` | The same, for periods under 26 steps, where the limit of the pulse program is the tighter one. With a positive External Sync Out offset the number is 13 + the offset in steps, and the text has `cycles with this EXTSYNCOFFSET`. |
 | `WIDTH must fit in the period with this EXTSYNCOFFSET (WIDTH <= 1/FREQ - … cycles); max WIDTH … ns` | With `:OUTP:TRIG:SOUR CH1` and a positive External Sync Out offset, the J12 pulse does not fit in the period. The number is 13 + the offset in steps. |
-| `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)` | `:OUTP:EXTS:OFFS` outside ±8 steps (at 300 MHz the text has `+-26.667 ns`) |
+| `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)` | `:OUTP:EXTS:OFFS` rounds to more than 8 steps: the value is 8.5 steps or more (at 300 MHz the text has `+-26.667 ns`) |
 | `DISARM first: the flash write stops the command loop for a moment` | `:OUTP:EXTS:OFFS` sent while armed or while a laser start is pending |
 | `PIXLEAD realizes below the 13-cycle minimum (86.667 ns)` | With the pixel-reset gate on, PIXLEAD too short |
 | `PIXLEAD + DELAY + WIDTH + PIXLAG must leave >= 3 cycles of pixel reset in 1/FREQ; max PIXLAG … ns` | With the pixel-reset gate on, the window does not fit in the period |

@@ -23,6 +23,7 @@ Protocol rules the client relies on (src/protocol.h; tools/piebv_example.py has 
   * DISARM acts as soon as its six letters arrive, anywhere in the input, and gives no
     reply (echo off). disarm() writes it at once, without waiting for a command in flight.
 """
+import decimal
 import os
 import re
 import subprocess
@@ -284,7 +285,8 @@ def wifi_check(ssid, passphrase):
 # ---------------------------------------------------------------- settings of the page
 # name -> (SCPI header, kind). kind: "s" = time (the page sends whole ns), "hz" =
 # frequency (whole Hz), "bool" = 0/1, "gate" = 0/1/2 for OFF/ARM/ALW, "trig" = 0/1 for
-# MARK/CH1, "ss" = signed time (whole ns, can be negative).
+# MARK/CH1, "ss" = signed time in ns (can be negative; it is not rounded to whole ns: a
+# number or a decimal text such as "-56.6", sent with up to 6 decimals).
 SETTINGS = {
     "FREQ": (":FREQ", "hz"),
     "WIDTH": (":PULS:WIDT", "s"),
@@ -298,6 +300,28 @@ SETTINGS = {
     "PIXLAG": (":PIX:LAG", "s"),
 }
 GATE_NAMES = ["OFF", "ARM", "ALW"]
+
+
+def signed_ns_text(value):
+    """A signed time in ns (an int, a float, or a decimal text such as "-56.6") as plain
+    decimal text with up to 6 decimals, e.g. "-56.6". None if it is not a number of at
+    most 9 digits before the point. A float goes through its shortest text, so 56.6
+    gives "56.6"."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    text = value.strip() if isinstance(value, str) else repr(value)
+    if isinstance(value, str) and not re.fullmatch(r"[-+]?(\d+(\.\d*)?|\.\d+)", text):
+        return None  # no exponent, no words
+    try:
+        d = decimal.Decimal(text)
+        if not d.is_finite() or abs(d) >= 10**9:
+            return None
+        d = d.quantize(decimal.Decimal("0.000001"), rounding=decimal.ROUND_HALF_UP)
+    except decimal.InvalidOperation:
+        return None
+    out = format(d, "f")
+    out = out.rstrip("0").rstrip(".") if "." in out else out
+    return "0" if out in ("-0", "0", "") else out
 TRIG_NAMES = ["MARK", "CH1"]
 _TRIG_TEXT = ["camera trigger and J12: the marker, also while disarmed",
               "camera trigger and J12: a copy of the CH1 pulse, only while armed"]
@@ -599,20 +623,27 @@ class PiEBV:
         if name not in SETTINGS:
             return False, 'the page has no setting %s' % name
         header, kind = SETTINGS[name]
-        value = int(value)
-        if kind == "s":
-            arg = "%dNS" % value
-        elif kind == "ss":
-            arg = "%dNS" % value  # with its sign
+        if kind == "ss":
+            # The value as given, in ns with its sign, down to 1e-6 ns (the board's unit
+            # for this value). It is not rounded to whole ns here: the board rounds it
+            # once, to whole clock cycles.
+            arg = signed_ns_text(value)
+            if arg is None:
+                return False, "give the offset in ns, e.g. -10 or 13.3"
+            arg += "NS"
+        elif kind == "s":
+            arg = "%dNS" % int(value)
         elif kind == "trig":
+            value = int(value)
             if not 0 <= value <= 1:
                 return False, "use 0 (the marker) or 1 (a copy of the CH1 pulse)"
             arg = TRIG_NAMES[value]
         elif kind == "hz":
-            arg = "%dHZ" % value
+            arg = "%dHZ" % int(value)
         elif kind == "bool":
-            arg = "1" if value else "0"
+            arg = "1" if int(value) else "0"
         else:
+            value = int(value)
             if not 0 <= value <= 2:
                 return False, "use 0 (off), 1 (while armed) or 2 (always)"
             arg = GATE_NAMES[value]

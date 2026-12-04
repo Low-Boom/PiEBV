@@ -55,7 +55,7 @@ The README gives the overview. The pages below give the detail.
 | [docs/CONNECTING.md](docs/CONNECTING.md) | USB serial, web GUI, Python scripting, network (Wi-Fi) | Operators and script writers |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Command reference (SCPI): rules, commands, timing, status registers, errors, Wi-Fi set-up | Operators and script writers |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptoms, likely causes and fixes | Anyone with a problem |
-| [docs/FIRMWARE_BUILD.md](docs/FIRMWARE_BUILD.md) | Building from source, timing checks, protocol check, network check, signal simulation | Firmware developers |
+| [docs/FIRMWARE_BUILD.md](docs/FIRMWARE_BUILD.md) | Building from source, timing checks, protocol check, calibration store check, network check, signal simulation | Firmware developers |
 | [Hardware.md](Hardware.md) | Hardware reference: pins, power, signal chains, connectors | Hardware developers |
 | [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md) | Design notes: index of the design pages in `docs/design/` (layout, power, signals, firmware, network link), Rev 2 changes | Hardware and firmware developers |
 | [docs/design/NETWORK.md](docs/design/NETWORK.md) | Design of the network link: decisions, rules for `DISARM`, radio fault handling, verification | Firmware developers |
@@ -265,7 +265,7 @@ The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#networ
 | `DISARM` | – | – | Stop the laser pulses at once; recognised anywhere in what you type. `:OUTP OFF` also disarms. |
 | `:OUTP?` | – | – | The arm state: `0` or `1` |
 | `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry. `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair, also while disarmed. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair), only while armed. |
-| `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in flash, and `*RST` keeps it. Set it while disarmed. |
+| `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. The firmware rounds the value one time, to the nearest clock cycle (decimals are permitted: `-11.4 NS`). Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in a flash sector of its own, and `*RST` keeps it. Set it while disarmed. |
 | `:SYST:ERR?` | – | – | The next entry of the error queue, or `0,"No error"` |
 | `:SYST:ECHO ON` | – | off | A reply to each setting and error, for a terminal |
 | `*IDN?` | – | – | Board and firmware version (the git commit it was built from) |
@@ -289,12 +289,13 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in flash), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
 | `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser |
 | `tools/piebv_sim/` | Simulator: the firmware's command code built for a computer, for trying the GUI and scripts without a board, and `scpi_check.py`, which checks the SCPI replies |
 | `tools/timing_check/` | Timing checks run on a computer |
+| `tools/cal_check/` | Check of the flash record of the J12 offset (`src/cal_store.h`), run on a computer |
 | `tools/net_check/` | Checks of the network link's connection handling, run on a computer: against a model of lwIP, and against lwIP's own sources |
 | `tools/signal_sim/` | Transmission-line simulation of the timing nets (KiCad's ngspice) |
 | `PiEBV_Pico.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | **Current hardware:** KiCad project of the 4-layer board |

@@ -38,10 +38,16 @@ function parseWithUnits(text, kind) {
     if (!/^\d+$/.test(s)) throw new Error("whole number");
     return parseInt(s, 10);
   }
-  if (kind === "sns") {  // a signed time of a few clock cycles, in ns
-    const sm = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))(?:ns)?$/i.exec(s);
-    if (!sm) throw new Error("e.g. -10, 13.3 ns");
-    return Math.round(parseFloat(sm[1]));
+  if (kind === "sns") {
+    // A signed time of a few clock cycles, in ns. The page does not round it: the digits
+    // go to the board as typed (as text, so that no digit changes), and the board rounds
+    // the value once, to whole clock cycles.
+    const sm = /^([-+]?)(\d{0,9})(?:\.(\d{0,9}))?(?:ns)?$/i.exec(s);
+    if (!sm || !(sm[2] || sm[3])) throw new Error("e.g. -10, 13.3 ns");
+    const whole = sm[2].replace(/^0+(?=\d)/, "") || "0";
+    const frac = (sm[3] || "").replace(/0+$/, "");
+    const zero = /^0*$/.test(whole + frac);
+    return (sm[1] === "-" && !zero ? "-" : "") + whole + (frac ? "." + frac : "");
   }
   const m = /^(\d+(?:\.\d*)?|\.\d+)([a-zA-Zµ]*)$/.exec(s);
   if (!m) throw new Error(kind === "ns" ? "e.g. 10000, 10us, 2.5 ms" : "e.g. 1000, 20k, 1 MHz");

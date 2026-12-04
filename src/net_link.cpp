@@ -6,7 +6,6 @@
 #include <SimpleMDNS.h>
 #include <lwIP_CYW43.h>
 #include <pico/cyw43_arch.h>
-#include "cal_store.h"
 #include "clock_mode.h"
 #include "tcp_link.h"
 #include "hardware/clocks.h"
@@ -27,9 +26,9 @@ constexpr int kProbeFailLimit = 2;
 // until the chip has answered a test command.
 constexpr uint64_t kSlowFrameUs = 300000;
 constexpr uint32_t kIoctlGetRssi = 0xFE;    // CYW43_IOCTL_GET_RSSI, as in the core's CYW43lwIP::RSSI()
-// The EEPROM sector is shared with the calibration record (cal_store.h): both open it
-// with this size, and this file changes only the first kWifiRecordSize bytes.
-constexpr size_t kEepromSize = kFlashStoreSize;
+// The core's EEPROM sector holds only the Wi-Fi record. (The calibration has a sector
+// of its own, cal_store.h, so a write here cannot erase it.)
+constexpr size_t kEepromSize = 256;  // EEPROM.begin() size: a multiple of the 256-byte flash page
 // cyw43_wifi_pm() value the core uses for "no power saving" (WiFiClass::noLowPowerMode):
 // the radio stays awake, so a command does not wait for the next beacon.
 constexpr uint32_t kNoPowerSave = 0xA11140;

@@ -56,6 +56,9 @@ messages to a new simulator for each check and compares the replies with the exp
 - the camera trigger source (`:OUTP:TRIG:SOUR`) and the External Sync Out offset
   (`:OUTP:EXTS:OFFS`): the values, the ±8 step range at 150 MHz and 300 MHz, `*RST`, and the
   refusal while armed;
+- the one rounding of the offset to the nearest step: values with decimals (`-56.6 NS` gives
+  −8 steps at 150 MHz, `1.6 NS` gives 0 at 300 MHz), the ties (a tie goes away from 0) and the
+  ±8.5 step limits at both clocks;
 - the 13-step limits of the pulse program for DELAY, WIDTH, MARKERWIDTH and PIXLEAD;
 - the error queue: the order, the overflow, each error number, and which errors end the rest of a
   line;
@@ -81,7 +84,7 @@ expected reply, and the exit code is 1. Run it after any change to `src/protocol
 | Arming, with the real start hold-off: `:OUTP:PEND?` counts it down, and the echo of `:OUTP ON` gives it | The J11 interlock, the 12 V laser-rail gate and the hardware check; `:DIAG:HARD?` always gives `"OK"` |
 | The realized cycles and values from `pulse_timing.h` | The reset reason and the watchdog registers (`:DIAG:RES:CAUS?` always gives `POWER_ON`), which are placeholders |
 | The Wi-Fi settings (`:SYST:COMM:WLAN`) as on the USB port of the board, with their checks and errors | The radio, the network link and the flash: `:SYST:COMM:WLAN ON` shows a joined network with a made-up address at once, and nothing is stored (error 101 and `:SYST:COMM:WLAN:SAV?` = 0 after a change) |
-| The camera trigger source (`:OUTP:TRIG:SOUR`) and the External Sync Out offset (`:OUTP:EXTS:OFFS`), with their limits and the refusal while armed | The flash record of the offset: the offset is 0 at each start, and a new offset is in use but not stored (error 101) |
+| The camera trigger source (`:OUTP:TRIG:SOUR`) and the External Sync Out offset (`:OUTP:EXTS:OFFS`), with their limits and the refusal while armed | The flash sector of the offset (`src/cal_store.*`; its record logic has the host check [`tools/cal_check`](../cal_check)). In the simulator the offset is 0 at each start, and **each** accepted `:OUTP:EXTS:OFFS` is in use but not stored: it always leaves the warning `101,"Set-up not stored;simulator: nothing is stored"` in the error queue. On a board, an offset that is stored leaves no entry. |
 | One link: stdin and stdout are the USB link | The network link (see [`tools/net_check`](../net_check)) |
 
 `piebv_sim.cpp` emulates the hooks that `src/main.cpp` installs, with the hardware calls removed:

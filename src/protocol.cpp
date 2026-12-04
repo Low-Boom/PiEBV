@@ -914,14 +914,18 @@ void Protocol::cmdExtSyncOffset(ScpiCtx &c) {
         if (!wantParams(c, 0)) return;
         beginResponse(c);
         if (realized_.clkHz) printSignedSci(*g_out, realized_.extSyncOffsetCycles, realized_.clkHz);
-        else printSignedSci(*g_out, params_->extSyncOffsetNs, 1000000000u);
+        else {  // nothing is realized (the pulse hardware did not start): the value in the parameter set
+            const int64_t fs = params_->extSyncOffsetFs;
+            if (fs < 0) g_out->print('-');
+            printSci(*g_out, fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000000000000ULL);
+        }
         return;
     }
     if (!wantParams(c, 1)) return;
     const ScpiParam &p = c.params[0];
-    int32_t ns = 0;
+    int64_t fs = 0;
     if (paramIs(p, "DEF", "DEFAULT")) {
-        ns = PulseParams{}.extSyncOffsetNs;
+        fs = PulseParams{}.extSyncOffsetFs;
     } else if (paramIs(p, "MIN", "MINIMUM") || paramIs(p, "MAX", "MAXIMUM")) {
         error(c, -224, "MINimum and MAXimum are not supported: give a value");
         return;
@@ -931,15 +935,17 @@ void Protocol::cmdExtSyncOffset(ScpiCtx &c) {
     } else {
         double v;
         if (!parseNumber(c, p, Unit::Second, &v)) return;
-        const double scaled = v * 1e9;  // ns
-        if (scaled <= -2147483647.5 || scaled >= 2147483647.5) {
+        if (!(v > -2.1474836475 && v < 2.1474836475)) {  // also refuses a NaN
             error(c, -222, "the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS");
             return;
         }
-        ns = (int32_t)llround(scaled);
+        // The value as sent, in fs (1e-6 ns). It is not rounded to ns: realizeTiming()
+        // rounds it once, to whole cycles. A value with decimals below 1 fs goes to the
+        // nearest fs here.
+        fs = llround(v * 1e15);
     }
     PulseParams candidate = *params_;
-    candidate.extSyncOffsetNs = ns;
+    candidate.extSyncOffsetFs = fs;
     RealizedTiming realized;
     const bool flash = hooks_.setExtSyncOffset != nullptr;  // false: nothing is stored (the simulator)
     const char *notSaved = nullptr;
@@ -987,7 +993,7 @@ void Protocol::cmdRst(ScpiCtx &c) {
     if (!wantParams(c, 0)) return;
     hooks_.setArmed(false);
     PulseParams defaults;
-    defaults.extSyncOffsetNs = params_->extSyncOffsetNs;
+    defaults.extSyncOffsetFs = params_->extSyncOffsetFs;
     RealizedTiming realized;
     if (const char *why = hooks_.apply(defaults, &realized)) {
         error(c, -200, why);

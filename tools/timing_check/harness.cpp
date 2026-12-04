@@ -1,6 +1,6 @@
 // Host harness for the REAL firmware timing header (src/pulse_timing.h).
 // Reads "clk freq width delay mwidth [combine [pixgate pixlead pixlag [trigsource extoffset]]]"
-// lines (extoffset: signed ns) and prints the realized cycles, formatted values and FIFO
+// lines (extoffset: signed fs, 1e-6 ns, the unit of PulseParams) and prints the realized cycles, formatted values and FIFO
 // words in the format the check_*.py scripts expect. The words are those of
 // pulseOutputCycles(), i.e. what main.cpp loads, the common lead included. Fields of an
 // OK line (0 = "OK"):
@@ -22,8 +22,8 @@ int main() {
     char line[256];
     while (fgets(line, sizeof line, stdin)) {
         unsigned long clk, f, w, d, mw, cb = 0, pg = 0, pl = 10000, pa = 100000, ts = 0;
-        long eo = 0;
-        int n = sscanf(line, "%lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %ld", &clk, &f, &w, &d, &mw, &cb, &pg, &pl, &pa,
+        long long eo = 0;
+        int n = sscanf(line, "%lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lld", &clk, &f, &w, &d, &mw, &cb, &pg, &pl, &pa,
                        &ts, &eo);
         if (n < 5) continue;
         PulseParams p;
@@ -31,7 +31,7 @@ int main() {
         p.markerWidthNs = (uint32_t)mw;
         p.combine = (uint32_t)cb;
         p.pixGate = (uint32_t)pg; p.pixLeadNs = (uint32_t)pl; p.pixLagNs = (uint32_t)pa;
-        p.trigSource = (uint32_t)ts; p.extSyncOffsetNs = (int32_t)eo;
+        p.trigSource = (uint32_t)ts; p.extSyncOffsetFs = (int64_t)eo;
         RealizedTiming rt;
         const char *why = realizeTiming(p, (uint32_t)clk, &rt);
         if (why) { printf("ERR %s\n", why); continue; }
