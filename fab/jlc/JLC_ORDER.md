@@ -78,7 +78,7 @@ pad overlap is 88 %: the pads are on the same lead positions. Check U17 in the p
 **Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
 
 - Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. Pad fit 0.28 mm, pad overlap
-  95 %: JLC's footprint for this part has shorter pads on the same lead positions. The rotation is the same as for Q1, Q2 and U25.
+  95 %: JLC's footprint for this part has shorter pads on the same lead positions. The board pads also contain the lead foot range of the AOS package drawing PO-00001 (lead span 2.60 mm to 3.00 mm). The rotation is the same as for Q1, Q2 and U25.
 - U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
 - D7: the cathode mark now points **down**, toward the bottom board edge (the earlier text below
   says "up"). The cathode is on `VBUS_SW`, the input of U24.

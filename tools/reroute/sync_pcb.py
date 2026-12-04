@@ -17,21 +17,26 @@ MM = pcbnew.FromMM
 # new parts; the VBUS gate is one row between R32 and the buck input capacitor C12
 # ref -> (x, y, rotation, reference text y)
 NEW = {
-    'Q3': (266.5, 105.2, 180, 102.5),
-    'R73': (262.9, 105.2, 90, 101.4),
-    'C39': (260.8, 105.2, 90, 102.5),
-    'R74': (258.7, 105.2, 90, 101.4),
-    'U25': (255.4, 105.2, 0, 102.5),
-    'R71': (252.1, 105.2, 90, 101.4),
-    'R72': (250.0, 105.2, 90, 102.5),
-    'R75': (247.9, 105.2, 90, 101.4),        # hysteresis: pad 1 (REF) is beside R72 pad 1
-    'R76': (245.8, 105.2, 270, 102.5),       # VBUS_SW to GND: pad 1 (VBUS_SW) is beside R75 pad 2
+    'Q3': (266.5, 105.2, 180, 102.75),
+    'R73': (262.9, 105.2, 90, 101.5),
+    'C39': (260.8, 105.2, 90, 102.75),
+    'R74': (258.7, 105.2, 90, 101.5),
+    'U25': (255.4, 105.2, 0, 102.75),
+    'R71': (252.1, 105.2, 90, 101.5),
+    'R72': (250.0, 105.2, 90, 102.75),
+    'R75': (247.9, 105.2, 90, 101.5),        # hysteresis: pad 1 (REF) is beside R72 pad 1
+    'R76': (245.8, 105.2, 270, 102.75),       # VBUS_SW to GND: pad 1 (VBUS_SW) is beside R75 pad 2
     'C40': (228.0, 95.0875, 270, 97.5),      # U16 input: pad 1 is 2.7 mm from U16 pin 1
     'C41': (221.6, 92.6125, 90, 90.3),       # U16 output: pad 1 is on the line of U16 pin 6
     'C42': (211.6, 66.9375, 270, 69.9),      # U10 supply: beside pin 5, above the LASER_EN track
 }
 # reference texts of older parts that must leave the row: ref -> (x, y)
-REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4)}
+REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4),
+           'C21': (248.6, 100.2),          # clear of the R75 text
+           'C41': (220.9, 90.3)}           # clear of the U16 text
+# older parts with a reference text of 0.8 mm: they get the size of the new parts
+REFSIZE = ('C6', 'C7', 'U9', 'U24')
+REF_H, REF_W = 1.0, 0.15                   # reference text height and line width, mm
 
 # older parts that move: ref -> (dx, dy). U24: the ST land pattern is 0.45 mm longer at the leads; clear of D7
 SHIFT = {'U24': (-0.5, 0.0)}
@@ -65,14 +70,17 @@ for ref, (x, y, rot, ty) in NEW.items():
         b.Add(f)
     f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
     f.SetOrientationDegrees(rot)
-    t = f.Reference()                      # small horizontal reference above the part
+    t = f.Reference()                      # horizontal reference above the part
     t.SetTextAngleDegrees(0)
-    t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
-    t.SetTextThickness(MM(0.15))
+    t.SetTextSize(pcbnew.VECTOR2I(MM(REF_H), MM(REF_H)))
+    t.SetTextThickness(MM(REF_W))
     t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(ty)))
     fps[ref] = f
 for ref, (dx, dy) in SHIFT.items():       # the footprint and its reference text move together
     fps[ref].Move(pcbnew.VECTOR2I(MM(dx), MM(dy)))
+for ref in REFSIZE:
+    fps[ref].Reference().SetTextSize(pcbnew.VECTOR2I(MM(REF_H), MM(REF_H)))
+    fps[ref].Reference().SetTextThickness(MM(REF_W))
 for ref, (x, y) in REFMOVE.items():
     fps[ref].Reference().SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
 

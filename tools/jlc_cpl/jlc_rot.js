@@ -62,9 +62,11 @@ function edaPads(j) {
     const s = l[10] || [], num = v => typeof v === 'number';
     let w = num(s[1]) ? s[1] * 0.0254 : 0, h = num(s[2]) ? s[2] * 0.0254 : (num(s[1]) ? s[1] * 0.0254 : 0);
     if (Math.round(l[8] || 0) % 180 === 90) [w, h] = [h, w];
-    return { n: String(l[5]), x: l[6] * 0.0254, y: -l[7] * 0.0254, w, h };
+    return { n: String(l[5]), x: l[6] * 0.0254, y: -l[7] * 0.0254, w, h, skew: Math.abs((l[8] || 0) % 90) > 1e-6 };
   });
-  const name = (L.find(l => l[0] === 'ATTR' && l[7] === 'Footprint') || [])[8] || '?';
+  // footprint name: the 'Footprint' attribute, else the 'Name' attribute, else the title of the record
+  const attr = k => (L.find(l => l[0] === 'ATTR' && l[7] === k) || [])[8];
+  const name = attr('Footprint') || attr('Name') || j.fp.display_title || j.fp.title || '?';
   // body centre from the component-shape (48) and pin (51) layers
   const pts = [];
   for (const l of L) if (l[0] === 'POLY' && [48, 51].includes(l[4])) pathPts(l[6], pts);
@@ -94,7 +96,10 @@ const rot = (p, deg) => { // counter-clockwise on screen, y-down frame
 
 // Smallest pad overlap: for each numbered KiCad pad, the area it shares with its JLC pad (same number, else the
 // nearest), divided by the area of the smaller of the two. 1 = one pad is fully on the other.
+// The calculation is for rectangles with sides parallel to the axes. If a pad is not at a multiple of 90 degrees
+// in its footprint, the result is null and the report shows "overlap n/a".
 function overlap(kpads, epads, r) {
+  if (kpads.some(p => p.skew) || epads.some(p => p.skew)) return null;
   const e = epads.map(p => { const q = rot(p, r.R); return { ...q, x: q.x + r.tx, y: q.y + r.ty }; });
   let worst = 1;
   for (const k of kpads) {
@@ -176,8 +181,8 @@ for (const [ref, mx, my, layer, r0] of rows) {
   const off = rot({ x: best.tx, y: best.ty }, k.rot);
   const X = k.x + off.x, Y = k.y + off.y, ROT = (k.rot + best.R) % 360;
   lines.push(`"${ref}","${X.toFixed(4)}","${(-Y).toFixed(4)}","${layer}","${+ROT.toFixed(2)}"`);
-  rep.push(`${ref.padEnd(4)} ${code.padEnd(10)} ${k.fp.slice(0, 36).padEnd(36)} JLC "${e.title.slice(0, 34)}" | corr ${String(best.R).padStart(3)} | rot ${r0} -> ${+ROT.toFixed(2)} | shift ${Math.hypot(off.x, off.y).toFixed(3)} mm | fit ${best.worst.toFixed(3)} mm | overlap ${(ov * 100).toFixed(0)} %` +
-    (alt.length ? ` | symmetric, also fits ${alt.join('/')}` : '') + (best.geometric ? ' | matched by geometry (pad numbers differ)' : '') + (best.worst > 0.2 && ov < 0.75 ? '  << CHECK' : '') + bodyNote);
+  rep.push(`${ref.padEnd(4)} ${code.padEnd(10)} ${k.fp.slice(0, 36).padEnd(36)} JLC "${e.title.slice(0, 34)}" | corr ${String(best.R).padStart(3)} | rot ${r0} -> ${+ROT.toFixed(2)} | shift ${Math.hypot(off.x, off.y).toFixed(3)} mm | fit ${best.worst.toFixed(3)} mm | overlap ${ov === null ? 'n/a' : (ov * 100).toFixed(0) + ' %'}` +
+    (alt.length ? ` | symmetric, also fits ${alt.join('/')}` : '') + (best.geometric ? ' | matched by geometry (pad numbers differ)' : '') + (best.worst > 0.2 && (ov === null || ov < 0.75) ? '  << CHECK' : '') + bodyNote);
 }
 fs.writeFileSync(path.join(S, 'cpl_new.csv'), lines.join('\r\n') + '\r\n');
 fs.writeFileSync(path.join(S, 'rot_report.txt'), rep.join('\n') + '\n');

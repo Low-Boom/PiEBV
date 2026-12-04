@@ -270,10 +270,16 @@ overlap is below 75 %. The smallest overlap on the board is 82 % (U14).
 U24: the remaining pad fit of 0.3 mm is at the tab. The ST pattern has 6.65 mm between the centres
 of the lead pads and the tab pad; the JLCPCB pattern has 6.95 mm.
 
-Q3: the library footprint `SOT-23-3` fits the JLCPCB pattern better (0.017 mm), but its pads start
-0.475 mm from the centre line. The SOT-23 drawing of the AO3401A was not found, thus the lead span
-is not confirmed. The KiCad `SOT-23` pads (0.2 mm to 1.675 mm from the centre line) contain the
-JLCPCB pads (0.65 mm to 1.65 mm) fully. The footprint was not changed.
+Q3: the AO3401A page of AOS gives the package drawing PO-00001, version N ("SOT23 package
+outline"). Lead span E: 2.60 mm to 3.00 mm; foot length L: 0.30 mm to 0.60 mm; lead width b:
+0.30 mm to 0.50 mm. The recommended land pattern has pads of 0.80 mm × 0.80 mm with 2.40 mm
+between the centres of the two rows (0.80 mm to 1.60 mm from the centre line). The KiCad `SOT-23`
+pads are 0.20 mm to 1.675 mm from the centre line and 0.6 mm wide: they contain the full range of
+the lead foot (lead tip at 1.50 mm maximum, 0.175 mm of pad after the tip), the AOS pads in the
+lead direction, and the JLCPCB pads (0.65 mm to 1.65 mm) fully. They are 0.2 mm narrower than the
+AOS pads and 0.1 mm wider than the widest lead. The footprint was not changed. The library
+footprint `SOT-23-3` fits the JLCPCB pattern better (0.017 mm), but it gives no more solder area
+at the lead foot.
 
 U14 has the library copper pattern. The paste of its exposed pad is in three windows, clear of the
 two via holes. This footprint is now in the project library
@@ -310,12 +316,20 @@ Done on 2026-12-04 on the files in `fab/`.
   hole and slot (`HOLE_KEEP` in `tools/reroute/maze.py`), also for the same net. The board was
   routed again.
 - The reference texts of the 12 new parts had a line width of 0.12 mm. They now have 0.15 mm.
+- 16 reference texts were 0.8 mm high (the 12 new parts and C6, C7, U9, U24). They are now
+  1.0 mm high with a line width of 0.15 mm, which is the minimum text height that JLCPCB gives
+  for good legibility. The texts of the VBUS gate row moved 0.1 mm and 0.25 mm down, the text of
+  C21 moved 0.1 mm up and the text of C41 moved 0.7 mm left, to keep the texts apart. No visible
+  reference text is smaller than 1.0 mm.
+- `tools/reroute/lencheck.py` stops with an error if a camera net has no track (a changed net
+  name gave lengths of zero before).
+- `tools/jlc_cpl/jlc_rot.js` showed the JLCPCB footprint name of Q3 as "?". It now reads the
+  name from the `Name` attribute or the record title when the `Footprint` attribute is absent.
+  The pad overlap is calculated only for pads at multiples of 90°; for other pads the report
+  shows "overlap n/a" (no such pad is on this board).
 
 **Found and not corrected**
 
-- 16 reference texts are 0.8 mm high (the 12 new parts and C6, C7, U9, U24, which were 0.8 mm
-  before). JLCPCB gives 1.0 mm as the minimum text height for good legibility. C6, C7, U9 and U24
-  also have a line width of 0.12 mm. This has an effect on the legibility of the text only.
 - Stock: all 58 BOM lines have stock in the JLCPCB parts library (2026-12-04). The smallest
   values are U17 (39), U9 (152) and U2/U4/U6 (222); see `fab/jlc/JLC_ORDER.md`.
 - `docs/design/LAYOUT.md` and the enclosure clearance values in `fab/jlc/JLC_ORDER.md` describe

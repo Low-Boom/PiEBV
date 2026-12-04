@@ -11,7 +11,7 @@ for fp in b.GetFootprints():
         w, h = pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)
         return (h, w) if round(p.GetOrientationDegrees()) % 180 == 90 else (w, h)
     pads = [{"n": p.GetNumber(), "x": pcbnew.ToMM(p.GetPosition().x), "y": pcbnew.ToMM(p.GetPosition().y),
-             "w": wh(p)[0], "h": wh(p)[1], "tht": p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH}
+             "w": wh(p)[0], "h": wh(p)[1], "skew": round(p.GetOrientationDegrees(), 3) % 90 != 0, "tht": p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH}
             for p in c.Pads()]
     body = None  # body centre: courtyard, else fab, else silkscreen extents
     for lay in (pcbnew.F_CrtYd, pcbnew.F_Fab, pcbnew.F_SilkS):

@@ -11,6 +11,10 @@ for t in b.GetTracks():
     else:
         ln[n] += pcbnew.ToMM(t.GetLength())
 ok = True
+names = ['/%s%d%s' % (g, i, e) for g in ('Sync', 'Trigger', 'TDRSTN') for i in range(1, 7) for e in ('', '_C')]
+missing = [n for n in names if n not in ln]
+if missing:                                # a changed net name must not give lengths of zero
+    sys.exit('lencheck: no track on the net(s) %s' % ', '.join(missing))
 for g in ('Sync', 'Trigger', 'TDRSTN'):
     v = [ln['/%s%d' % (g, i)] for i in range(1, 7)]
     c = [ln['/%s%d_C' % (g, i)] for i in range(1, 7)]
