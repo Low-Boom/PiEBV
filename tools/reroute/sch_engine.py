@@ -114,6 +114,12 @@ class Sch:
                 if description is not None:
                     prop(s, 'Description')[2] = Q(description)
 
+    def set_footprint(self, ref, footprint):
+        """Change the footprint of a component that is in the schematic."""
+        for k, s in self.inst.items():
+            if k[0] == ref:
+                prop(s, 'Footprint')[2] = Q(footprint)
+
     def remove_part(self, ref):
         for k in [k for k in self.inst if k[0] == ref]:
             self.root.remove(self.inst.pop(k))

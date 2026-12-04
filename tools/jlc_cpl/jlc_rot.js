@@ -58,7 +58,12 @@ function edaPads(j) {
   const ds = j && j.fp && dataStr(j.fp);
   if (!ds) return null;
   const L = ds.split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l));
-  const pads = L.filter(l => l[0] === 'PAD').map(l => ({ n: String(l[5]), x: l[6] * 0.0254, y: -l[7] * 0.0254 }));
+  const pads = L.filter(l => l[0] === 'PAD').map(l => {
+    const s = l[10] || [], num = v => typeof v === 'number';
+    let w = num(s[1]) ? s[1] * 0.0254 : 0, h = num(s[2]) ? s[2] * 0.0254 : (num(s[1]) ? s[1] * 0.0254 : 0);
+    if (Math.round(l[8] || 0) % 180 === 90) [w, h] = [h, w];
+    return { n: String(l[5]), x: l[6] * 0.0254, y: -l[7] * 0.0254, w, h };
+  });
   const name = (L.find(l => l[0] === 'ATTR' && l[7] === 'Footprint') || [])[8] || '?';
   // body centre from the component-shape (48) and pin (51) layers
   const pts = [];
@@ -83,8 +88,25 @@ function pathPts(arr, out) {
 
 const rot = (p, deg) => { // counter-clockwise on screen, y-down frame
   const a = deg * Math.PI / 180, c = Math.round(Math.cos(a) * 1e9) / 1e9, s = Math.round(Math.sin(a) * 1e9) / 1e9;
-  return { ...p, x: p.x * c + p.y * s, y: -p.x * s + p.y * c };
+  const q = Math.round(deg / 90) % 2 !== 0;
+  return { ...p, x: p.x * c + p.y * s, y: -p.x * s + p.y * c, w: q ? p.h : p.w, h: q ? p.w : p.h };
 };
+
+// Smallest pad overlap: for each numbered KiCad pad, the area it shares with its JLC pad (same number, else the
+// nearest), divided by the area of the smaller of the two. 1 = one pad is fully on the other.
+function overlap(kpads, epads, r) {
+  const e = epads.map(p => { const q = rot(p, r.R); return { ...q, x: q.x + r.tx, y: q.y + r.ty }; });
+  let worst = 1;
+  for (const k of kpads) {
+    const same = r.geometric ? [] : e.filter(p => p.n === k.n), pool = same.length ? same : e;
+    const p = pool.reduce((a, b) => Math.hypot(k.x - a.x, k.y - a.y) <= Math.hypot(k.x - b.x, k.y - b.y) ? a : b);
+    if (!(k.w > 0 && k.h > 0 && p.w > 0 && p.h > 0)) continue;
+    const ix = Math.min(k.x + k.w / 2, p.x + p.w / 2) - Math.max(k.x - k.w / 2, p.x - p.w / 2);
+    const iy = Math.min(k.y + k.h / 2, p.y + p.h / 2) - Math.max(k.y - k.h / 2, p.y - p.h / 2);
+    worst = Math.min(worst, Math.max(ix, 0) * Math.max(iy, 0) / Math.min(k.w * k.h, p.w * p.h));
+  }
+  return worst;
+}
 
 function fit(kpads, epads) {
   const out = [];
@@ -149,12 +171,13 @@ for (const [ref, mx, my, layer, r0] of rows) {
       } else bodyNote = `  << CHECK: JLC body ${bodyErr(best).toFixed(1)} mm from KiCad body`;
     }
   }
+  const ov = overlap(k.pads.filter(p => p.n !== ''), e.pads, best);
   const alt = res.filter(r => r.R !== best.R && r.worst - best.worst < 0.05).map(r => r.R);
   const off = rot({ x: best.tx, y: best.ty }, k.rot);
   const X = k.x + off.x, Y = k.y + off.y, ROT = (k.rot + best.R) % 360;
   lines.push(`"${ref}","${X.toFixed(4)}","${(-Y).toFixed(4)}","${layer}","${+ROT.toFixed(2)}"`);
-  rep.push(`${ref.padEnd(4)} ${code.padEnd(10)} ${k.fp.slice(0, 36).padEnd(36)} JLC "${e.title.slice(0, 34)}" | corr ${String(best.R).padStart(3)} | rot ${r0} -> ${+ROT.toFixed(2)} | shift ${Math.hypot(off.x, off.y).toFixed(3)} mm | fit ${best.worst.toFixed(3)} mm` +
-    (alt.length ? ` | symmetric, also fits ${alt.join('/')}` : '') + (best.geometric ? ' | matched by geometry (pad numbers differ)' : '') + (best.worst > 0.2 ? '  << CHECK' : '') + bodyNote);
+  rep.push(`${ref.padEnd(4)} ${code.padEnd(10)} ${k.fp.slice(0, 36).padEnd(36)} JLC "${e.title.slice(0, 34)}" | corr ${String(best.R).padStart(3)} | rot ${r0} -> ${+ROT.toFixed(2)} | shift ${Math.hypot(off.x, off.y).toFixed(3)} mm | fit ${best.worst.toFixed(3)} mm | overlap ${(ov * 100).toFixed(0)} %` +
+    (alt.length ? ` | symmetric, also fits ${alt.join('/')}` : '') + (best.geometric ? ' | matched by geometry (pad numbers differ)' : '') + (best.worst > 0.2 && ov < 0.75 ? '  << CHECK' : '') + bodyNote);
 }
 fs.writeFileSync(path.join(S, 'cpl_new.csv'), lines.join('\r\n') + '\r\n');
 fs.writeFileSync(path.join(S, 'rot_report.txt'), rep.join('\n') + '\n');

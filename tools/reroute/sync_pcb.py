@@ -4,6 +4,8 @@
     kicad-cli sch export netlist --format kicadsexpr -o X.net PiEBV_Pico.kicad_sch
     python3 sync_pcb.py PiEBV_Pico.kicad_pcb X.net
 """
+import os
+import subprocess
 import sys
 import pcbnew
 from schlib import parse, get, getall
@@ -44,6 +46,8 @@ for n in getall(get(tree, 'nets'), 'net'):
     for nd in getall(n, 'node'):
         padnet[(str(get(nd, 'ref')[1]), str(get(nd, 'pin')[1]))] = name
 
+if '--no-swap' not in sys.argv:             # a separate process: wrappers of removed footprints are not safe
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swap_fp.py'), PCB, NET], check=True)
 b = pcbnew.LoadBoard(PCB)
 fps = {f.GetReference(): f for f in b.GetFootprints()}
 

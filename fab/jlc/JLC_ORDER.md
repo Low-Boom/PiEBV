@@ -72,15 +72,13 @@ the same file as for C670156) gives LT3065EMSE#TRPBF as the tape and reel form o
 LT3065EMSE#PBF, part marking `3065`. The fixed 5 V part is LT3065EMSE-5#TRPBF, marking `30655`.
 On the first board, read the marking of U17 (`3065`) and measure `+12V` at TP4 (approximately
 11.8 V). JLCPCB has another land pattern for C670157 (lead span 4.9 mm; 5.0 mm for
-C670156). The rotation is the same and the centre moved by 0.003 mm. `tools/jlc_cpl` flags the pad
-fit (0.23 mm, above its 0.2 mm limit): this is the land-pattern difference. Check U17 in the
-placement preview.
+C670156). The rotation is the same and the centre moved by 0.003 mm. The pad fit is 0.23 mm and the
+pad overlap is 88 %: the pads are on the same lead positions. Check U17 in the placement preview.
 
 **Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
 
-- Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. `tools/jlc_cpl` flags
-  its pad fit (0.28 mm, above its 0.2 mm limit): JLC's footprint for this part has another land
-  pattern. The rotation is the same as for Q1, Q2 and U25.
+- Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. Pad fit 0.28 mm, pad overlap
+  95 %: JLC's footprint for this part has shorter pads on the same lead positions. The rotation is the same as for Q1, Q2 and U25.
 - U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
 - D7: the cathode mark now points **down**, toward the bottom board edge (the earlier text below
   says "up"). The cathode is on `VBUS_SW`, the input of U24.

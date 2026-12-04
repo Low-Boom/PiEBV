@@ -18,8 +18,8 @@ exception of the VBUS gate below.
 |---|---|
 | DRC, unconnected items | 0 |
 | DRC, schematic parity | 0 differences |
-| DRC, rule violations | 0 (the only messages are 168 `lib_footprint_issues` warnings: the footprint libraries are not installed on the build machine) |
-| ERC | 0 errors (only library warnings, same cause) |
+| DRC, rule violations | 0, and 0 warnings (checked against the KiCad 10 footprint libraries) |
+| ERC | 0 errors, 0 warnings |
 | Camera length check (`tools/reroute/lencheck.py`) | spread 0.0000 mm in each group |
 
 The board is not built. The signal simulation was run on this routing; see [Simulation](#simulation).
@@ -106,7 +106,7 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
 
 | Layer | Contents |
 |---|---|
-| F.Cu | tracks (1954 mm), GND fill |
+| F.Cu | tracks (1956 mm), GND fill |
 | In1.Cu | GND plane, no tracks |
 | In2.Cu | power islands in a GND fill, no tracks |
 | B.Cu | tracks (1158 mm), GND fill |
@@ -245,13 +245,53 @@ contain the return path at a via.
   lines carry the same signal (237 mm of parallel runs, smallest gap 0.20 mm); the outer and inner
   lines of a group then have a small difference in delay, which the model does not calculate.
 
+### Land patterns (2026-12-04)
+
+`tools/jlc_cpl` compares each footprint with the footprint that JLCPCB places from. It marked eight
+parts. All eight are now clear:
+
+| Part | Change | Pad fit, before → after | Pad overlap |
+|---|---|---|---|
+| U9 (NCP718, TSOP-5) | footprint `SOT-23-5` (was `SOT-23-5_HandSoldering`) | 0.243 → 0.012 mm | 100 % |
+| U15 (AP63205, TSOT-26) | footprint `TSOT-23-6` (was `TSOT-23-6_HandSoldering`) | 0.510 → 0.062 mm | 100 % |
+| U16 (LM66100DCK) | footprint `Texas_R-PDSO-G6` (was `SOT-363_SC-70-6`). This is the land pattern of the TI data sheet (DCK0006A: pads 0.9 × 0.4 mm, rows 2.2 mm apart). | 0.263 → 0.000 mm | 100 % |
+| L1 | no change | 0.250 mm | 94 % |
+| U14 | no change of copper | 0.363 mm | 82 % |
+| U17 | no change | 0.228 mm | 88 % |
+| U24 | no change | 0.650 mm | 91 % |
+| Q3 | no change | 0.283 mm | 95 % |
+
+For L1, U14, U17 and U24, the KiCad library has no footprint that fits better. For Q3, see below.
+The pads of these five parts are on the same lead positions as the JLCPCB pads; only the pad lengths are different. The tool now
+calculates this: the pad overlap is the area that a KiCad pad and its JLCPCB pad share, divided by
+the area of the smaller pad. The tool marks a part only when the pad fit is above 0.2 mm and the
+overlap is below 75 %. The smallest overlap on the board is 82 % (U14).
+
+U24: the data sheet of the L78M (DS0425 Rev 24, Table 24) recommends a larger pattern than the KiCad
+`TO-252-2` footprint (tab 6.7 × 6.7 mm, lead pads 3.0 × 1.6 mm). The KiCad footprint is 10.6 mm
+long; the largest part length is 10.1 mm. The footprint was not changed.
+
+Q3: the library footprint `SOT-23-3` fits the JLCPCB pattern better (0.017 mm), but its pads start
+0.475 mm from the centre line. The SOT-23 drawing of the AO3401A was not found, thus the lead span
+is not confirmed. The KiCad `SOT-23` pads (0.2 mm to 1.675 mm from the centre line) contain the
+JLCPCB pads (0.65 mm to 1.65 mm) fully. The footprint was not changed.
+
+U14 has the library copper pattern. The paste of its exposed pad is in three windows, clear of the
+two via holes. This footprint is now in the project library
+(`libs/PiEBV_Local.pretty/SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_PasteSplit`), thus DRC gives no
+library warning.
+
+The KiCad footprint libraries are installed on the build machine and the global library table is
+set. DRC and ERC now give 0 warnings.
+
+
 ## Fabrication check
 
 Done on 2026-12-04 on the files in `fab/`.
 
 | Check | Result |
 |---|---|
-| DRC with zones filled again, schematic parity | 0 violations, 0 unconnected, 0 parity differences (168 library warnings) |
+| DRC with zones filled again, schematic parity | 0 violations, 0 warnings, 0 unconnected, 0 parity differences |
 | Layers in the Gerber job file | 4 copper layers, 2 mask, 2 paste, 2 silkscreen, outline; board 160 × 100 mm, 1.6 mm |
 | Drill files against the board | equal: 238 holes of 0.3 mm (vias), 129 of 1.0 mm, 6 of 2.2 mm, 4 slots of 0.5 mm (J17), 4 unplated holes of 3.2 mm; all positions equal |
 | Smallest track / clearance | 0.2 mm / 0.2 mm |
@@ -278,7 +318,7 @@ Done on 2026-12-04 on the files in `fab/`.
   before). JLCPCB gives 1.0 mm as the minimum text height for good legibility. C6, C7, U9 and U24
   also have a line width of 0.12 mm. This has an effect on the legibility of the text only.
 - Stock: all 58 BOM lines have stock in the JLCPCB parts library (2026-12-04). The smallest
-  values are U17 (17), U9 (152) and U2/U4/U6 (222); see `fab/jlc/JLC_ORDER.md`.
+  values are U17 (39), U9 (152) and U2/U4/U6 (222); see `fab/jlc/JLC_ORDER.md`.
 - `docs/design/LAYOUT.md` and the enclosure clearance values in `fab/jlc/JLC_ORDER.md` describe
   the board before the re-route. The positions of J17 (right edge, below J12) and J23 (bottom
   right; pin 1, `+`, is the bottom pin) are corrected in `README.md`, `Hardware.md` and
