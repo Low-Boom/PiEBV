@@ -30,11 +30,23 @@ NEW = {
     'C41': (221.6, 92.6125, 90, 90.3),       # U16 output: pad 1 is on the line of U16 pin 6
     'C42': (211.6, 66.9375, 270, 69.9),      # U10 supply: beside pin 5, above the LASER_EN track
     'R77': (237.0, 99.6, 0, 101.3),          # pull-down of the U19 input (GP9), 4.4 mm from U19 pin 2
+    # J12 self-calibration (phase detector). R78 pad 1 is on the Trigger6 track; the track gets no added length.
+    'R78': (201.6, 94.6, 0, 96.2),
+    'U26': (205.9, 94.9, 0, 97.2),
+    'C43': (210.5, 93.95, 0, 92.4),
+    'R81': (210.5, 96.1, 0, 97.7),
+    # divider at the J12 driver U19, above pin 7: the 12 V net stays short. The CAL_SYNC pads are together.
+    'C45': (240.8, 90.6, 180, 89.2),
+    'C44': (244.6, 90.6, 180, 89.2),
+    'R80': (240.8, 92.7, 180, 94.4),
+    'R79': (244.6, 92.7, 180, 94.4),
+    'C46': (155.245, 46.0, 90, 48.7),        # at the Pico ADC pin (J15 pad 10, GP26)
 }
 # reference texts of older parts that must leave the row: ref -> (x, y)
 REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4),
            'C21': (248.6, 100.2),          # clear of the R75 text
-           'C41': (220.9, 90.3)}           # clear of the U16 text
+           'C41': (220.9, 90.3),           # clear of the U16 text
+           'R20': (239.9, 85.4), 'C22': (250.0, 91.4)}     # clear of the divider C44, C45, R79, R80
 # older parts with a reference text of 0.8 mm: they get the size of the new parts
 REFSIZE = ('C6', 'C7', 'U9', 'U24')
 # silkscreen notes: (x, y of the top left corner, text)

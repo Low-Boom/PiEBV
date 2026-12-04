@@ -84,13 +84,29 @@ for spec in ('U17.8', 'U17.10'):        # 0.65 mm pitch: straight out between th
 v = brd.pad('U18.6')                    # out to the left before other tracks close this pin in
 brd.track('/LASER_PWR_OK', 'F', [v, (219.3, v[1])], 0.25)
 
+# The tap of the calibration phase detector: R78 pad 1 is on the Trigger6 track. The track is cut in two at the
+# pad so that the two ends are in the pad; the track length does not change.
+tap = brd.pad('R78.1')
+for t in list(b.GetTracks()):
+    if t.Type() == pcbnew.PCB_VIA_T or t.GetNetname() != '/Trigger6':
+        continue
+    s, e = t.GetStart(), t.GetEnd()
+    if s.x == e.x and abs(TOMM(s.x) - tap[0]) < 0.6 and min(s.y, e.y) < pcbnew.FromMM(tap[1]) < max(s.y, e.y):
+        cut = (TOMM(s.x), tap[1])
+        t.SetEnd(pcbnew.VECTOR2I(s.x, pcbnew.FromMM(tap[1])))
+        brd.track('/Trigger6', 'F', [cut, (TOMM(e.x), TOMM(e.y))], TOMM(t.GetWidth()))
+        print('Trigger6 track cut at the R78 pad: (%.3f, %.3f)' % cut)
+        break
+else:
+    raise SystemExit('no Trigger6 track at the R78 pad')
+
 FIRST = ['/LASER_PWR_OK', '/PIXRST_GATE', '/PWM_Trig', '/EXT_SYNC_GPIO', 'Net-(U17-ADJ)', 'Net-(U17-BYP)',
-         'Net-(J17-CC1)', 'Net-(J17-CC2)']
+         'Net-(J17-CC1)', 'Net-(J17-CC2)', '/CAL_ADC']     # CAL_ADC: the longest net (80 mm), before the short nets close its path
 # Trigger and External Sync nets: F.Cu (above the full GND plane In1) where a path exists. A B.Cu track would
 # cross the gaps between the In2 islands. Parts that F.Cu cannot complete go to the general pass below.
 # The clock jumper net CLK_SEL follows on F.Cu, below J20: a B.Cu track there closes the thermal spokes of J20 pin 2.
 g = Grid(brd, 0.25)
-for n in ('/PWM_Trig', '/EXT_SYNC_GPIO', '/CLK_SEL'):
+for n in ('/PWM_Trig', '/EXT_SYNC_GPIO', '/CLK_SEL', '/EXT_SYNC_DRIVE_RAW', '/CAL_SYNC'):
     if connect(g, n, 0.25, layers=('F',), limit=4000000):
         print('F.Cu only: not complete,', n)
 left = None
