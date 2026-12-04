@@ -279,12 +279,15 @@ Done on 2026-12-04 on the files in `fab/`.
 - 16 reference texts are 0.8 mm high (the 12 new parts and C6, C7, U9, U24, which were 0.8 mm
   before). JLCPCB gives 1.0 mm as the minimum text height for good legibility. C6, C7, U9 and U24
   also have a line width of 0.12 mm. This has an effect on the legibility of the text only.
-- Three BOM lines showed zero stock and four showed low stock on 2026-12-04
-  (`fab/jlc/JLC_ORDER.md`).
+- Stock: all 58 BOM lines have stock in the JLCPCB parts library (2026-12-04). The smallest
+  values are U17 (17), U9 (152) and U2/U4/U6 (222); see `fab/jlc/JLC_ORDER.md`.
 - `README.md`, `Hardware.md` and `docs/SETUP.md` give the part positions of the board before the
   re-route (for example J17 at the left edge). J17 is now at the right edge.
-- The Gerber files were not examined in a Gerber viewer. Examine them in the viewer of the
-  manufacturer before the order.
+- The Gerber zip was loaded with a second program (the Python package `gerbonara`). It found
+  all 11 layers and the 2 drill files with the correct functions. The copper layers have the same
+  extent (0.5 mm inside the outline), the bottom paste layer is empty, and the drill counts are
+  equal to those of the board. A picture of each side showed no layer offset. This is not a
+  full visual inspection: examine the files in the viewer of the manufacturer also.
 
 ## Known limits
 

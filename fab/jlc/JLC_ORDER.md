@@ -19,34 +19,34 @@ the re-routed board. Where this section and a later section disagree, this secti
 - **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 166 rows.
   `tools/jlc_cpl` read JLC's footprint of all 166 parts on this board.
 
-**New BOM lines** (part class and stock from the LCSC part data on 2026-12-04; check them in
-JLC's library on the day of the order)
+**New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
 
-| Ref | Part | LCSC | Class | Stock | Notes |
+| Ref | Part | LCSC | Class | JLCPCB stock | Notes |
 |---|---|---|---|---|---|
-| Q3 | AOS AO3401A, SOT-23 | C15127 | basic | 823 585 | Switch of the VBUS gate. |
-| U25 | TI TL431BIDBZR, SOT-23 | C41283 | extended | 67 920 | Threshold of the VBUS gate. TI part in the DBZ package only: pin 1 = cathode, pin 2 = reference, pin 3 = anode. Parts of other makers can have another pin assignment. |
-| R72 | 2.32 kΩ 1 % 0805 | C17522 | extended | 19 800 | |
-| R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 159 600 | |
-| R75 | 330 kΩ 1 % 0805 | C17629 | extended | 56 700 | |
+| Q3 | AOS AO3401A, SOT-23 | C15127 | basic | 1 365 399 | Switch of the VBUS gate. |
+| U25 | TI TL431BIDBZR, SOT-23 | C41283 | extended | 67 924 | Threshold of the VBUS gate. TI part in the DBZ package only: pin 1 = cathode, pin 2 = reference, pin 3 = anode. Parts of other makers can have another pin assignment. |
+| R72 | 2.32 kΩ 1 % 0805 | C17522 | extended | 19 871 | |
+| R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 440 579 | |
+| R75 | 330 kΩ 1 % 0805 | C17629 | extended, preferred | 185 283 | |
 | R71, R76, C39–C42 | on the lines of the same values | C17414, C149504, C28323, C49678 | basic | – | 10 kΩ, 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
 
-Of the 58 part lines, 22 are basic parts and 35 are extended parts. The class of C7209419
-(47 Ω 2 W) was not given. The three new extended lines add three loading fees.
+**Stock of all 58 lines (JLCPCB parts library, 2026-12-04).** Each line was found and each line
+has stock. 22 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
+C17629) and 32 are extended parts. The lines with the smallest stock:
 
-**Stock problems found on 2026-12-04** (LCSC part data; JLC's assembly stock can be different)
+| Ref | Part | LCSC | JLCPCB stock | Other listing of the same part |
+|---|---|---|---|---|
+| U17 | LT3065EMSE#PBF | C670156 | 17 | LT3065EMSE#TRPBF, C670157: 39 |
+| U9 | NCP718BSN180T1G | C892792 | 152 | none (the TECH PUBLIC part C18212639 is not the specified part) |
+| U2, U4, U6 | SN74LVC04ADR | C485074 | 222 | none in SOIC-14 |
+| R6, R7, R30 | 68 Ω 1 % 2 W, PS122WF680JT4E | C2793964 | 704 | |
+| L1 | CKCS4030-4.7uH/M | C354587 | 951 | |
 
-| Ref | Part | LCSC | Stock |
-|---|---|---|---|
-| C10, C12, C17, C22 | 10 µF 50 V X7R 1206, CL31B106KBHNNNE | C89632 | 0 |
-| R6, R7, R30 | 68 Ω 1 % 2 W 2512, PS122WF680JT4E | C2793964 | 0 |
-| U14 | WCH CH224A | C42459160 | 0 |
-| U17 | LT3065EMSE#PBF | C670156 | 17 |
-| U9 | NCP718BSN180T1G | C892792 | 152 |
-| U2, U4, U6 | SN74LVC04ADR | C485074 | 220 |
-| L1 | CKCS4030-4.7uH/M | C354587 | 360 |
-
-No replacement part was selected for the three lines with zero stock. Check JLC's library first.
+All other lines have a stock of more than 1 400. No replacement part is necessary at this time.
+The LCSC shop showed zero stock for C89632 (173 192 at JLCPCB), C2793964 and C42459160
+(CH224A, 12 439 at JLCPCB) on the same day: the LCSC stock is not the JLCPCB assembly stock.
+To do the check again, send the LCSC number as `keyword` to
+`https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`.
 
 **Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
 
