@@ -15,12 +15,12 @@ const META = {
   COMBINE: { group: "timing", label: "Outputs", kind: "select", scpi: ":OUTP:COMB",
     options: [[0, "Split"], [1, "Combined"]] },  // the realized line spells out the routing
   MARKERWIDTH: { group: "timing", label: "Marker width", kind: "ns", scpi: ":MARK:WIDT", help: "camera trigger marker" },
-  TRIGSOURCE: { group: "timing", label: "Camera trigger and J12", kind: "select", scpi: ":OUTP:TRIG:SOUR",
+  TRIGSOURCE: { group: "timing", label: "Camera trigger and Sync Out", kind: "select", scpi: ":OUTP:TRIG:SOUR",
     options: [[0, "Marker"], [1, "Copy of CH1"]] },
   // A calibration of the board: the board stores it in flash and refuses it while ARMED.
-  // "Calibrate sync output" (calibrateJ12()) lets the board measure and set it; the field stays
+  // "Calibrate Sync Out" (calibrateJ12()) lets the board measure and set it; the field stays
   // for a value set by hand.
-  EXTSYNCOFFSET: { group: "timing", label: "J12 offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
+  EXTSYNCOFFSET: { group: "timing", label: "Sync Out offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
   PIXGATE: { group: "pix", label: "Gate", kind: "select", scpi: ":PIX:GATE",
     options: [[0, "Off"], [1, "While ARMED"], [2, "Always"]] },
   PIXLEAD: { group: "pix", label: "Release before CH1", kind: "ns", scpi: ":PIX:LEAD" },
@@ -202,7 +202,7 @@ async function armClicked() {
   const btn = $("armBtn");
   if (Date.now() > armConfirmUntil) {
     armConfirmUntil = Date.now() + 3000;
-    btn.textContent = "Click again to ARM";
+    btn.textContent = "Click Again to ARM";
     btn.classList.add("confirm");
     setTimeout(() => { if (Date.now() > armConfirmUntil) { btn.textContent = "ARM"; btn.classList.remove("confirm"); } }, 3100);
     return;
@@ -275,7 +275,7 @@ function fieldRow(name) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "calJ12";
-    btn.textContent = "Calibrate sync output";
+    btn.textContent = "Calibrate Sync Out";
     btn.addEventListener("click", calibrateJ12);
     const msg = document.createElement("span");
     msg.className = "cal-msg";
@@ -373,11 +373,11 @@ async function calibrateJ12() {
     } else if (res.ok) {
       delete dirty.EXTSYNCOFFSET;  // the field shows the offset that the board set
       row.classList.remove("dirty");
-      msg.textContent = "Measured: J12 " + fmtSignedNs(res.d_ns) + " from the trigger · offset set " + fmtSignedNs(res.offset_ns) +
+      msg.textContent = "Measured: Sync Out " + fmtSignedNs(res.d_ns) + " from the trigger · offset set " + fmtSignedNs(res.offset_ns) +
         " · remaining " + fmtSignedNs(res.remaining_ns) + (res.stored ? " · stored" : "");
       err.textContent = res.stored ? "" : "In use, but not stored: " + (res.text || "no reason given");
     } else {
-      msg.textContent = res.d_ns === null ? "" : "Measured: J12 " + fmtSignedNs(res.d_ns) + " from the trigger · offset not changed";
+      msg.textContent = res.d_ns === null ? "" : "Measured: Sync Out " + fmtSignedNs(res.d_ns) + " from the trigger · offset not changed";
       err.textContent = "Not calibrated: " + (res.text || "error " + res.code);
     }
   } catch (e) {
@@ -560,7 +560,7 @@ function render() {
   if (calBtn) {
     calBtn.disabled = !connected || !!sys.ARMED || calBusy;
     calBtn.title = sys.ARMED ? "DISARM first: the board refuses the calibration while ARMED."
-      : "The board measures the time from the camera trigger to J12 and sets this offset. It needs the 15 V supply. " +
+      : "The board measures the time from the camera trigger to Sync Out and sets this offset. It needs the 15 V supply. " +
         "The cameras receive a burst of trigger pulses for about 0.2 s.";
     if (!("EXTSYNCOFFSET" in dirty)) {
       const realized = fieldRow("EXTSYNCOFFSET").querySelector(".realized");
