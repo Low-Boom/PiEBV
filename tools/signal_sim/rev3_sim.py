@@ -4,12 +4,21 @@ Run with the same Python as signal_sim.py (KiCad 10 Python on Windows; python3 w
 libngspice on Linux):
     python rev3_sim.py
 Inputs: geometry_rev3.json (made by extract_geometry.py with PIEBV_GEOMETRY=geometry_rev3.json from the
-Rev 3 board), geometry.json (the Rev 2 board, for the comparison in case 1), devices.json (block "rev3").
+Rev 3 board), geometry.json (the Rev 2 board, for the comparison in case 1), devices.json (block "rev3"),
+cal_devices.json (through cal_parts.py: the parts of the J12 self-calibration detector).
 Output: results_rev3.md and results_rev3.json next to this file.
 
 Rev 3 stage A: GP9 (J14.12) -> EXT_SYNC_GPIO -> U19.2 with R77; GP11 (J14.15) -> PWM_Trig -> U5.2 with R9;
 GP13 / GP12 -> _PULSE_OUT_CH1 / CH2 -> U7.2 / U8.2 with R17 / R18. All other stages, the device models,
 the corners and the reference levels are those of signal_sim.py.
+
+The self-calibration detector (U26) loads two timing nets. Both loads are in the model (class Model3,
+parts from cal_parts.py, typical values):
+  Trigger6            R78 (750 ohm) from the R78.1 pad, the CAL_TRIG track and the U26 pin 1 input
+  EXT_SYNC_DRIVE_RAW  R79 || C44, the divider node CAL_DIV (R80 || C45), R82, the CAL_SYNC track and
+                      the U26 pin 2 input
+The geometry file has the R78.1 pad and the branch to R79.1 / C44.1; it does not have the nets CAL_TRIG,
+CAL_DIV and CAL_SYNC. Cases 2 to 4 give the result with these parts and the difference to a board without them.
 
 Cases:
   1  CH1 versus CH2 skew at U7.2 / U8.2 and at J7 / J8, against the Rev 2 board with J10 on 2-3
@@ -28,6 +37,7 @@ import time
 import numpy as np
 
 import signal_sim as S
+import cal_parts as D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEOM2 = S.GEOM                                                       # geometry.json: the Rev 2 board
@@ -55,6 +65,24 @@ def use_vcam(vcam):
     """Camera gates (U5, U6) at +VCAM = 1.8 V or 3.3 V, as rev2_sim.py does."""
     for k in R2["gates_3v3"]:
         S.GATES[k] = copy.deepcopy(R2["gates_3v3"][k] if vcam > 2.5 else BASE_GATES[k])
+
+
+class Model3(S.Model):
+    """signal_sim Model with the detector parts of the Rev 3 board (det = False: without them)."""
+
+    def __init__(self, spice, tmax_ps=S.TMAX_PS, det=True):
+        super().__init__(spice, tmax_ps)
+        self.det = det
+
+    def b2_extra(self, c):
+        if self.det:
+            D.add_cal_trig(c, D.det_trig())
+
+    def add_chain(self, c, ch, mode, cable_m, load, amp):
+        r = super().add_chain(c, ch, mode, cable_m, load, amp)
+        if ch == "ext" and self.det:
+            D.add_cal_sync(c, D.det_sync())
+        return r
 
 
 def line(net, i=0):
@@ -184,7 +212,8 @@ def main():
         pass
 
     use_geometry(GEOM3)
-    M = S.Model(sp)
+    M = Model3(sp)
+    M0 = Model3(sp, det=False)                   # the board without the detector parts, for the differences
     A3 = lambda d=4, s="slow", st="typ": stage_a3(M, d, s, st)
     c1 = skew_rows(M, A3)
     RES["case1"] = {"rev3": c1, "rev2_j10_23": c1_r2, "rev2_max_difference_to_results_json": r2_check}
@@ -237,8 +266,12 @@ def main():
                                    for e in EDGES}
             for cn in CORNERS:
                 WAVE["%s|%s|%s" % (dn, mode, cn)] = M.stage_out(("ext",), dn, cn, mode, cab, ld)["ext"]
-    CAM = {}
+    JD0 = {dn + "|" + mode: {e: {st: {cn: S.j12_delay(M0, A[st], dn, cn, e, mode, cab, ld) for cn in CORNERS} for st in ALL}
+                             for e in EDGES} for dn in DIES for mode, cab, ld in MODES}
+    CAM, CAM0 = {}, {}
     CAM["1.8"] = {e: {st: {cn: S.camera_delays(M, A[st], cn, e) for cn in CORNERS} for st in ALL} for e in EDGES}
+    CAM0["1.8"] = {e: {st: {cn: S.camera_delays(M0, A[st], cn, e) for cn in CORNERS} for st in ALL} for e in EDGES}
+    SB = {"1.8": {cn: M.stage_b(cn) for cn in CORNERS}}
     u_in = {e: {"u5": t0_to(A["typ"], "U5.2", e, 0.9),
                 "u19": t0_to(A["typ"], "U19.2", e, S.drv_th(S.DRV["UCC27524_new"], "typ", e == "rise"))} for e in EDGES}
 
@@ -288,7 +321,7 @@ def main():
         hand = S.OC["vdd12"][amp] * 50 / (50 + S.OC["r68"][amp] + d["roh"][cn])
         sim = WAVE["UCC27524_new|50|%s" % cn]["far"]["high"]
         checks.append(["J12 high into 50 ohm, %s" % amp, "VDD x 50 / (50 + R30 + ROH)", f(hand, 3), f(sim, 3), f(sim - hand, 3)])
-    Mh = S.Model(sp, S.TMAX_PS / 2)
+    Mh = Model3(sp, S.TMAX_PS / 2)
     ah = stage_a3(Mh, 4, "slow", "typ")
     numc = []
     for e in EDGES:
@@ -299,22 +332,24 @@ def main():
 
     # +VCAM 3.3 V: camera gates of the block rev2.gates_3v3 (estimates)
     use_vcam(3.3)
-    M33 = S.Model(sp)
+    M33, M033 = Model3(sp), Model3(sp, det=False)
     A33 = {st: stage_a3(M33, 4, "slow", st) for st in ALL}
     CAM["3.3"] = {e: {st: {cn: S.camera_delays(M33, A33[st], cn, e) for cn in CORNERS} for st in ALL} for e in EDGES}
+    CAM0["3.3"] = {e: {st: {cn: S.camera_delays(M033, A33[st], cn, e) for cn in CORNERS} for st in ALL} for e in EDGES}
+    SB["3.3"] = {cn: M33.stage_b(cn) for cn in CORNERS}
     for st in GPIO_CORNERS:
         ring.append(ring_row(A33[st], 4, "slow", st, 3.3))
     use_vcam(1.8)
 
     # ----------------------------------------------------------------------- case 2 report
-    RES["case2"] = {"cam": CAM, "pin50": pin50, "rev2_typ": r2_typ, "t0_to_inputs_typ": u_in}
+    RES["case2"] = {"cam": CAM, "cam_without_detector": CAM0, "pin50": pin50, "rev2_typ": r2_typ, "t0_to_inputs_typ": u_in}
     PAIRS = (("strong", "min"), ("typ", "typ"), ("weak", "max"), ("floor", "max"))
     P("## Case 2: GP11 edge to the camera trigger (J1-J6 pin 4)", "",
       "t0 = the GP11 internal edge (the PIO SET instant), GPIO at the reset default (4 mA, slow slew). Reference "
       "level at the header pin: VCAM / 2 (5 pF est per pin; the ribbon cable is not in this case). Corners as in "
       "`results.md`: min = strong GPIO with every device at its fast corner, typ = all typical, max = weak GPIO with "
       "every device at its slow corner, floor = GPIO on the RP2350 Table 1683 VOH/VOL limit with devices at max. "
-      "The 3.3 V gate values are estimates (`rev2.gates_3v3`).", "")
+      "The 3.3 V gate values are estimates (`rev2.gates_3v3`). Line 6 has the detector tap (R78 at 5.90 mm from U6.12).", "")
     rows = []
     for vc in ("1.8", "3.3"):
         for e in EDGES:
@@ -328,9 +363,47 @@ def main():
       "(J10 on 2-3, typical, 1.8 V): mean %s ns (rise) and %s ns (fall); t0 to the U5.2 crossing of 0.9 V was %s / %s ns "
       "and is %s / %s ns on Rev 3." % (spread, f(float(np.mean(r2_typ["rise"]["cam"]))), f(float(np.mean(r2_typ["fall"]["cam"]))),
                                        f(r2_typ["rise"]["u5"]), f(r2_typ["fall"]["u5"]), f(u_in["rise"]["u5"]), f(u_in["fall"]["u5"])), "")
+    # the detector tap on line 6: with the tap against the same board without the detector parts
+    sp_of = lambda v: max(v) - min(v)
+    rows, tap = [], []
+    for vc in ("1.8", "3.3"):
+        for e in EDGES:
+            for st, cn in PAIRS:
+                v, v0 = CAM[vc][e][st][cn], CAM0[vc][e][st][cn]
+                ent = {"vcam": vc, "edge": e, "gpio": st, "devices": cn, "j6_without": v0[5], "j6_with": v[5], "j6_change_ps": 1e3 * (v[5] - v0[5]),
+                       "others_change_ps": max(abs(1e3 * (a - b)) for a, b in zip(v[:5], v0[:5])), "spread_without": sp_of(v0), "spread_with": sp_of(v),
+                       "j6_minus_mean_1_5_without": v0[5] - float(np.mean(v0[:5])), "j6_minus_mean_1_5_with": v[5] - float(np.mean(v[:5]))}
+                tap.append(ent)
+                rows.append([vc + " V", e, f"{st} / {cn}", f(v0[5], 3), f(v[5], 3), f(ent["j6_change_ps"], 0), f(ent["j6_minus_mean_1_5_without"], 3),
+                             f(ent["j6_minus_mean_1_5_with"], 3), f(ent["spread_without"], 3), f(ent["spread_with"], 3)])
+    allc = [(vc, e, st, cn) for vc in CAM for e in EDGES for st in ALL for cn in CORNERS]
+    d6 = [1e3 * (CAM[vc][e][st][cn][5] - CAM0[vc][e][st][cn][5]) for vc, e, st, cn in allc]
+    spread0 = max(sp_of(CAM0[vc][e][st][cn]) for vc, e, st, cn in allc)
+    dsp = [1e3 * (sp_of(CAM[vc][e][st][cn]) - sp_of(CAM0[vc][e][st][cn])) for vc, e, st, cn in allc]
+    b1 = {vc: {cn: {e: [SB[vc][cn]["b1"][p][e] for p in SB[vc][cn]["map"]] for e in EDGES} for cn in CORNERS} for vc in SB}
+    RES["case2"].update(tap_rows=tap, max_spread_without_detector=spread0, j6_change_ps=[min(d6), max(d6)], spread_change_ps=[min(dsp), max(dsp)],
+                        u5_out_to_u6_in=b1)
+    P("### The detector tap on line 6", "",
+      "The same board without the detector parts (no R78, no CAL_TRIG, no U26) against the board with them. "
+      "'J6 minus J1-J5' = line 6 minus the mean of the lines 1 to 5.", "",
+      table(["+VCAM", "edge", "GPIO / devices", "J6 without tap", "J6 with tap", "change (ps)", "J6 minus J1-J5, without", "with",
+             "J1-J6 spread without", "with"], rows), "",
+      "The tap makes line 6 later by %.0f ps to %.0f ps (all corners, both edges, both +VCAM settings). The lines 1 to 5 do not "
+      "change. Largest J1-J6 spread: %.3f ns without the tap, %.3f ns with the tap. The change of the spread of one corner is "
+      "%+.0f ps to %+.0f ps: where line 6 is the earliest line the tap makes the spread smaller, where it is the latest line the "
+      "tap makes it larger." % (min(d6), max(d6), spread0, spread, min(dsp), max(dsp)), "",
+      "Line 6 differs from the other lines without the tap also. The cause is the net `TRIG_N` (U5.4 to the six U6 inputs), not "
+      "the camera line: U6.13 (line 6) is 4.17 mm from U5.4, the other inputs are 9.86 mm to 12.93 mm from U5.4 behind it. The edge at "
+      "U6.13 starts first, then stays on a step while the other five inputs charge, then ends last. A U6 threshold low on the "
+      "edge gives line 6 early; a threshold above the step gives it late. Time from the U5 output ramp start to the U6 input "
+      "threshold (ns), inputs of the lines 1 to 6:", "",
+      table(["+VCAM", "devices", "edge (GP11)", "line 1", "2", "3", "4", "5", "6", "6 minus mean of 1-5"],
+            [[vc + " V", cn, e] + [f(x, 3) for x in b1[vc][cn][e]] + [f(b1[vc][cn][e][5] - float(np.mean(b1[vc][cn][e][:5])), 3)]
+             for vc in ("1.8", "3.3") for cn in CORNERS for e in EDGES]), "")
 
     # ----------------------------------------------------------------------- case 3 report
-    RES["case3"] = {"j12": JD, "wave": WAVE}
+    dj = [1e3 * (JD[k][e][st][cn] - JD0[k][e][st][cn]) for k in JD for e in EDGES for st in ALL for cn in CORNERS]
+    RES["case3"] = {"j12": JD, "j12_without_detector": JD0, "detector_change_ps": [min(dj), max(dj)], "wave": WAVE}
     P("## Case 3: GP9 edge to J12", "",
       "t0 = the GP9 internal edge, 4 mA slow. 50 ohm mode: 50 % at a 50 ohm load through 1 m RG-58, minus the cable "
       "delay (= J12.1). Hi-Z mode: the same at a 1 Mohm || 15 pF load. 'From pin' subtracts the time from t0 to the "
@@ -349,7 +422,10 @@ def main():
       "Rev 2 for comparison (GP11 through J10 on 2-3, new die, 50 ohm mode, typical): %s ns (rise), %s ns (fall); t0 to "
       "the U19.2 threshold was %s / %s ns and is %s / %s ns on Rev 3." % (
           f(r2_typ["rise"]["j12"]), f(r2_typ["fall"]["j12"]), f(r2_typ["rise"]["u19"]), f(r2_typ["fall"]["u19"]),
-          f(u_in["rise"]["u19"]), f(u_in["fall"]["u19"])), "")
+          f(u_in["rise"]["u19"]), f(u_in["fall"]["u19"])), "",
+      "The detector parts on `EXT_SYNC_DRIVE_RAW` (R79 || C44, R80 || C45, R82, the CAL_SYNC track, U26 pin 2) are in these "
+      "values. They change J12 by %+.1f ps to %+.1f ps against the same board without them (all dies, modes, corners and edges)." % (
+          min(dj), max(dj)), "")
 
     # ----------------------------------------------------------------------- case 4 report
     def cm(vc, e, st, cn):
@@ -399,9 +475,23 @@ def main():
                    "not_covered": [{q: x[q] for q in ("vcam", "die", "mode", "edge", "corner", "offset")} for x in c4 if not x["shift"][k]["in_range"]],
                    "worst_residual_in_range": max([abs(s["residual"]) for s in sh if s["in_range"]] or [0.0])}
     offs = [x["offset"] for x in c4]
+    # the same offsets without the detector parts
+    cm0 = lambda vc, e, st, cn: float(np.mean(CAM0[vc][e][st][cn]))
+    offs0 = []
+    for vc in ("1.8", "3.3"):
+        for dn in DIES:
+            for mode, cab, ld in MODES:
+                for e in EDGES:
+                    j = JD0[dn + "|" + mode][e]
+                    offs0 += [min(j[st]["min"] - cm0(vc, e, st, "max") for st in GPIO_CORNERS), j["typ"]["typ"] - cm0(vc, e, "typ", "typ"),
+                              max(j[st]["max"] - cm0(vc, e, st, "min") for st in GPIO_CORNERS)]
+    doff = [1e3 * (a - b) for a, b in zip(offs, offs0)]
     RES["case4_summary"] = {"offset_min": min(offs), "offset_max": max(offs), "clocks": summ,
-                            "reach_ns": {k: nmax * v["cycle"] for k, v in summ.items()}}
-    P("Offsets from %.2f ns to %.2f ns over both +VCAM settings, both dies, both J21 modes and both edges." % (min(offs), max(offs)), "")
+                            "reach_ns": {k: nmax * v["cycle"] for k, v in summ.items()},
+                            "without_detector": {"offset_min": min(offs0), "offset_max": max(offs0), "change_ps": [min(doff), max(doff)]}}
+    P("Offsets from %.2f ns to %.2f ns over both +VCAM settings, both dies, both J21 modes and both edges. Without the detector "
+      "parts the range is %.2f ns to %.2f ns; the detector parts change one offset by %+.1f ps to %+.1f ps." % (
+          min(offs), max(offs), min(offs0), max(offs0), min(doff), max(doff)), "")
     # the same pairing with the GPIO on the Table 1683 floor (not a corner of the offsets of results.md)
     fl = [JD[dn + "|" + mode][e]["floor"][a] - cm(vc, e, "floor", b) for vc in ("1.8", "3.3") for dn in DIES for mode, _, _ in MODES
           for e in EDGES for a, b in (("min", "max"), ("max", "min"))]
@@ -538,6 +628,9 @@ def main():
             "Rev 3: J10 and R19 are removed. GP11 (J14.15) drives only U5.2 (`PWM_Trig`, pull-down R9). GP9 (J14.12) drives "
             "U19.2 on its own net (`EXT_SYNC_GPIO`, pull-down R77). The firmware can shift the GP9 pulse by whole PIO cycles "
             "against GP11.", "",
+            "The self-calibration detector is in the model with typical part values (`cal_parts.py`, `cal_devices.json`): R78, the "
+            "CAL_TRIG track and U26 pin 1 on camera line 6; R79 || C44, R80 || C45, R82, the CAL_SYNC track and U26 pin 2 on the U19 "
+            "output. `cal_sim.py` gives the detector results.", "",
             "All times in ns, voltages in V. Many device values are estimates (see `devices.json` and the README); treat the "
             "typical columns as a model result, not a measurement.", "",
             "## Checks against hand calculations", "",

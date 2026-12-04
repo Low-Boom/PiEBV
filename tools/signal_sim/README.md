@@ -24,8 +24,11 @@ value in `devices.json`. The last results are in `results.md`.
 | `results.md` | Output. The tables for all cases, the hand-calculation checks and the gate calibration. |
 | `results.json` | Output. The same results as numbers, for other scripts. |
 | `rev2_sim.py` | The Rev 2 cases (see [Rev 2 cases](#rev-2-cases)). Uses the models of `signal_sim.py` and the block `rev2` of `devices.json`. Writes `results_rev2.md` and `results_rev2.json`. |
-| `rev3_sim.py` | The Rev 3 cases (see [Rev 3 cases](#rev-3-cases)). Uses the models of `signal_sim.py`, `geometry_rev3.json` and the block `rev3` of `devices.json`. Writes `results_rev3.md` and `results_rev3.json`. |
+| `rev3_sim.py` | The Rev 3 cases (see [Rev 3 cases](#rev-3-cases)). Uses the models of `signal_sim.py`, `geometry_rev3.json`, the block `rev3` of `devices.json` and the detector parts of `cal_parts.py`. Writes `results_rev3.md` and `results_rev3.json`. |
 | `geometry_rev3.json` | Input of `rev3_sim.py`. The routed geometry of the Rev 3 board, made by `extract_geometry.py`. |
+| `cal_sim.py` | The phase detector of the J12 self-calibration (see [J12 self-calibration detector](#j12-self-calibration-detector)). Uses `rev3_sim.py`, `signal_sim.py` and `cal_parts.py`. Writes `results_cal.md` and `results_cal.json`. |
+| `cal_parts.py` | The detector parts as a circuit (R78, `CAL_TRIG`, R79 / C44, R80 / C45, R82, `CAL_SYNC`, the U26 inputs). `rev3_sim.py` and `cal_sim.py` use it, so the two scripts have the same detector model. Reads `cal_devices.json`. |
+| `cal_devices.json` | Input of `cal_parts.py`. U26 (SN74LVC1G86) values with their datasheet table, the detector parts and tolerances, the track lengths of `CAL_TRIG`, `CAL_DIV` and `CAL_SYNC` from the board file, and the constants of `src/extsync_cal.h`. |
 
 ## Run
 
@@ -46,7 +49,7 @@ python3 rev2_sim.py
 python3 rev3_sim.py
 ```
 
-The run takes about 1.5 to 4 min (169 ngspice runs); `rev2_sim.py` takes about 1 min (154 runs); `rev3_sim.py` takes about 1 min (117 runs). The script prints `results.md` and then the number
+The run takes about 1.5 to 4 min (169 ngspice runs); `rev2_sim.py` takes about 1 min (154 runs); `rev3_sim.py` takes about 1.5 min (177 runs). The script prints `results.md` and then the number
 of runs and the time. Set `KICAD_BIN` to use a KiCad `bin` folder in a different location. If ngspice
 stops with an error, the script writes the netlist to `failed_netlist.cir` and stops.
 
@@ -197,24 +200,135 @@ has its own stage A (four pads, four nets, R9, R77, R17, R18). All other stages,
 the corners and the reference levels are those of `signal_sim.py`. The last results are in
 `results_rev3.md`.
 
+**Detector parts.** The self-calibration detector (U26) loads two timing nets. `rev3_sim.py` has both
+loads, with typical values from `cal_parts.py` / `cal_devices.json`:
+
+- `Trigger6`: R78 (750 ohm) at the R78.1 pad, 5.90 mm from U6.12, then 2.2 mm of `CAL_TRIG` and the
+  U26 pin 1 input (6 pF);
+- `EXT_SYNC_DRIVE_RAW`: R79 with C44, the node `CAL_DIV` with R80 and C45, R82 (47 ohm), 45.8 mm of
+  `CAL_SYNC` and the U26 pin 2 input.
+
+`geometry_rev3.json` has the R78.1 pad as a node of `Trigger6` and the branch U19.7 -> R79.1 -> C44.1.
+It does not have the nets `CAL_TRIG`, `CAL_DIV` and `CAL_SYNC`; their lengths are in
+`cal_devices.json`. Update them after a change to the routing of these nets. Cases 2 to 4 give the
+result with the detector parts and the difference to the same board without them.
+
+`Ckt.cam_net` of `signal_sim.py` puts the series resistor of a camera line (R58-R63) between the two
+pads of that resistor. An earlier version took the first resistor pad of the net. With the R78.1 pad
+on `Trigger6` that put R63 at the tap, which left 52.7 mm of the line as an open stub and made line 6
+about 0.2 ns early in the result. A run of that version is not valid for a board with the tap.
+
 | Case | Question | Result (see `results_rev3.md` for the tables) |
 |---|---|---|
 | 1 | CH1-to-CH2 skew at U7.2 / U8.2 and at J7 / J8, against Rev 2 with J10 on 2-3 | 4 mA slow, all GPIO corners, both edges, AHCT threshold band: -0.026 to -0.017 ns at U7 / U8 (Rev 2: -0.021 to -0.001 ns) and 0.002 to 0.012 ns at J7 / J8 (Rev 2: 0.006 to 0.017 ns). |
-| 2 | GP11 edge to the camera trigger at J1-J6 pin 4 | Mean of J1-J6, rise, min / typ / max: 6.40 / 10.46 / 18.68 ns at `+VCAM` 1.8 V and 5.23 / 7.85 / 10.72 ns at 3.3 V. Largest J1-J6 spread 0.24 ns. |
-| 3 | GP9 edge to J12 | New die, rise, min / typ / max: 9.96 / 21.20 / 32.51 ns (50 ohm mode), 10.48 / 21.92 / 33.27 ns (Hi-Z mode). Older die, 50 ohm mode: 9.92 / 17.30 / 28.56 ns. |
-| 4 | J12 minus camera trigger with shift 0, the best shift and the residual | Offsets from -9.38 ns to +27.59 ns (both `+VCAM` settings, both dies, both J21 modes, both edges). New die, 50 ohm mode, 1.8 V, rise: -8.24 / 10.74 / 25.71 ns. 150 MHz: shifts -4 to +1 cycles, residual 3.32 ns or less. 300 MHz: shifts -8 to +3 cycles, residual 1.62 ns or less. Every offset rounds to a shift of 8 cycles or less at both clocks. At 300 MHz the largest offset uses all 8 cycles, with a margin of 0.74 ns to the limit of 8.5 cycles (28.33 ns). With the GPIO on the Table 1683 floor (not one of these corners) the largest offset is 30.87 ns, which needs -9 cycles at 300 MHz. |
-| 5 | Overshoot and ring-back at U5.2, U19.2 and the GP9 / GP11 pads | 4 mA slow: pads -0.33 V to 3.51 V (limit 3.8 V), U5.2 -0.45 V to 3.70 V, U19.2 -0.87 V to 3.79 V. No ring-back enters a threshold band. No limit is exceeded. 8 mA fast and 12 mA fast exceed 3.8 V at the pads. |
+| 2 | GP11 edge to the camera trigger at J1-J6 pin 4 | Mean of J1-J6, rise, min / typ / max: 6.41 / 10.48 / 18.71 ns at `+VCAM` 1.8 V and 5.24 / 7.86 / 10.74 ns at 3.3 V. Largest J1-J6 spread 0.226 ns (0.237 ns without the detector tap). The tap makes line 6 later by 10 ps to 97 ps; the spread of one corner changes by -10 ps to +97 ps. |
+| 3 | GP9 edge to J12 | New die, rise, min / typ / max: 9.95 / 21.24 / 32.55 ns (50 ohm mode), 10.48 / 21.95 / 33.31 ns (Hi-Z mode). Older die, 50 ohm mode: 9.92 / 17.34 / 28.59 ns. The detector parts on the U19 output change J12 by +0.6 ps to +43.5 ps. |
+| 4 | J12 minus camera trigger with shift 0, the best shift and the residual | Offsets from -9.40 ns to +27.62 ns (both `+VCAM` settings, both dies, both J21 modes, both edges); -9.40 ns to +27.58 ns without the detector parts. New die, 50 ohm mode, 1.8 V, rise: -8.27 / 10.76 / 25.73 ns. 150 MHz: shifts -4 to +1 cycles, residual 3.33 ns or less. 300 MHz: shifts -8 to +3 cycles, residual 1.64 ns or less. Every offset rounds to a shift of 8 cycles or less at both clocks. At 300 MHz the largest offset uses all 8 cycles, with a margin of 0.71 ns to the limit of 8.5 cycles (28.33 ns). With the GPIO on the Table 1683 floor (not one of these corners) the largest offset is 30.90 ns, which needs -9 cycles at 300 MHz. |
+| 5 | Overshoot and ring-back at U5.2, U19.2 and the GP9 / GP11 pads | 4 mA slow: pads -0.33 V to 3.51 V (limit 3.8 V), U5.2 -0.46 V to 3.70 V, U19.2 -0.87 V to 3.79 V. No ring-back enters a threshold band. No limit is exceeded. 8 mA fast and 12 mA fast exceed 3.8 V at the pads. |
 | 6 | Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` (4.0 mm parallel on F.Cu, 0.50 mm centre to centre) | Hand estimate, not a simulation: 35 mV or less at U8.2 and 31 ps or less on a CH2 edge (4 mA slow). With the close passes beside the J14.16 pad and the U8.2 pad: 51 mV or less in total on `_PULSE_OUT_CH2`; 3 mV or less on `_PULSE_OUT_CH1` (J14.17 pad). |
 
 **Offsets.** Case 4 pairs the corners as the offset table of `results.md` does: the two paths share
 the GPIO corner, and the device corners are independent (min = J12 fast with cameras slow). One
 board has one offset. Measure it and set `EXTSYNCOFFSET`. One shift moves both edges; the rise and
-fall offsets differ by 1.5 ns or less.
+fall offsets differ by 1.6 ns or less.
 
 **Crosstalk.** The model has no coupled lines. Case 6 uses the rule k = 1 / (1 + (D / H)^2) (H. Johnson,
 High-Speed Digital Design, chapter 5) with the stackup of `geometry_rev3.json`, the track positions
 of the board file (`rev3.xtalk` in `devices.json`) and the simulated GP9 pad waveform. It is an upper
 estimate, not checked by a field solve or a measurement.
 
-**Estimates.** `rev3_sim.py` adds no device estimates. R9, R17, R18 and R77 (4.7 kohm) are the values on the Rev 3 board (block `rev3` of `devices.json`; `board_parts` keeps the 10 kohm of Rev 1 and Rev 2). The
+**Line 6.** Line 6 differs from the lines 1 to 5 without the tap also. The cause is the net `TRIG_N`:
+U6.13 (line 6) is 4.17 mm from U5.4, and the other five U6 inputs are behind it (9.86 mm to 12.93 mm).
+The edge at U6.13 starts first, stays on a step while the other inputs charge, and ends last. With a
+U6 threshold low on the edge (fast corner at 3.3 V: 0.8 V) line 6 is 0.21 ns early; with a threshold
+above the step it is 0.04 ns to 0.10 ns late. `results_rev3.md` has the table.
+
+**Estimates.** `rev3_sim.py` adds no device estimates of its own; the detector parts have the estimates of `cal_devices.json`. R9, R17, R18 and R77 (4.7 kohm) are the values on the Rev 3 board (block `rev3` of `devices.json`; `board_parts` keeps the 10 kohm of Rev 1 and Rev 2). The
 3.3 V camera gate values are the estimates of `rev2.gates_3v3`.
+
+## J12 self-calibration detector
+
+The Rev 3 board has a phase detector for `:OUTP:EXTS:CAL` (U26, R78-R82, C44-C46; firmware in
+`src/extsync_cal.h`). `cal_sim.py` simulates the two detector inputs together with the real paths.
+It gives the difference between the offset at the connectors and the offset that the detector
+measures. This difference is the value for `kExtSyncCalBiasFs` in `src/board.h`.
+
+```
+cd tools/signal_sim
+python3 cal_sim.py
+```
+
+The run takes about 9 min (490 ngspice runs). It prints `results_cal.md`. It needs
+`geometry_rev3.json`, `geometry.json`, `devices.json` and `cal_devices.json`. It does not read the
+board file. Set `CAL_SIM_CACHE` to a folder to keep each ngspice result in a file; a second run
+then takes some seconds. Use this only for work on the report text, and delete the folder after a
+change to a model.
+
+Run `rev3_sim.py` first: `cal_sim.py` compares its D_true with `results_rev3.json`. Run both again
+after a change to the detector parts or their routing (then update the lengths in
+`cal_devices.json`, block `geometry`, and make `geometry_rev3.json` again), to `src/extsync_cal.h`,
+or to a value in `devices.json`.
+
+**The detector.**
+
+- U26 pin 1, `CAL_TRIG`: camera trigger line 6 at the R78.1 pad (5.90 mm from U6.12), through
+  R78 = 750 ohm and 2.2 mm of track.
+- U26 pin 2, `CAL_SYNC`: the U19 output through R79 = 10 kohm with C44 = 12 pF to the node
+  `CAL_DIV`; R80 = 4.7 kohm with C45 = 12 pF from `CAL_DIV` to GND; R82 = 47 ohm from `CAL_DIV` to
+  the `CAL_SYNC` track (45.8 mm: 21.2 mm F.Cu, 24.6 mm B.Cu, 2 vias).
+
+**Definitions.**
+
+- D_true = the offset of case 4 of `rev3_sim.py`: J12 (50 % at the load, 1 m RG-58, minus the
+  cable delay) minus the camera trigger (VCAM / 2 at J1-J6 pin 4 with 5 pF, mean of the six
+  lines). `cal_sim.py` uses the mean of the rising and the falling edge.
+- D_measured = the mean, over the two edges, of t(CAL_SYNC crosses the U26 threshold at pin 2)
+  minus t(CAL_TRIG crosses the U26 threshold at pin 1).
+- bias = D_true - D_measured.
+
+**Model.** The stages, device models and corners are those of `signal_sim.py` and `rev3_sim.py`.
+The detector parts are those of `cal_parts.py`, as in `rev3_sim.py`. `cal_sim.py` adds:
+
+- the corners of the detector parts (resistors 1 %, capacitors 5 %, track and pad capacitance
+  20 %, U26 input capacitance 3 pF to 8 pF);
+- the calibration pulse train at the U19 output (width 24 cycles, period 64 cycles); the last
+  pulse is measured;
+- the U26 input as a capacitance (6 pF typ from the datasheet) and a threshold (VCC / 2 typ;
+  corners 0.35 and 0.65 x VCC, and 0.8 V at 3.3 V);
+- the XOR output as an ideal XOR with a linear output edge, and a port of the firmware fit
+  `extSyncCalFit()`.
+
+The report has a check that D_true of `cal_sim.py` is the D_true of `results_rev3.json`.
+
+**Results** (all values are model results; `results_cal.md` has the tables):
+
+| Quantity | `+VCAM` 1.8 V | `+VCAM` 3.3 V |
+|---|---|---|
+| Typical bias, J21 on 1-2 | 3.60 ns | 3.31 ns |
+| Bias, minimum to maximum, J21 on 1-2 | 1.46 ns to 6.19 ns | 1.04 ns to 6.32 ns |
+| Bias, minimum to maximum, both J21 modes | 1.46 ns to 6.91 ns | 1.04 ns to 7.03 ns |
+| Constant for this supply | 3600000 fs | 3310000 fs |
+
+- One constant for both supplies, J21 on 1-2: `kExtSyncCalBiasFs` = 3460000 fs. Its error is
+  -2.42 / +2.86 ns with J21 on 1-2.
+- Remaining error with this constant (error of the constant plus half a cycle), J21 on 1-2:
+  +/- 6.20 ns at 150 MHz and +/- 4.53 ns at 300 MHz. Without calibration: +/- 18.5 ns (D_true
+  from -9.40 ns to +27.62 ns).
+- The largest part of the spread is the input capacitance of U26 pin 1 (no datasheet limits):
+  0.54 ns for each pF.
+- With R82 no corner is excluded for ringing: `CAL_SYNC` crosses the U26 threshold one time at
+  each edge in all 108 combinations of the J12 side. With a 0 ohm link in the place of R82, 60
+  (1.8 V) and 49 (3.3 V) of the 108 combinations have more than one crossing.
+- Voltage at U26 pin 2 with R82: 3.84 V peak with typical parts at `+12V` = 11.79 V. Worst
+  case of the table (over-compensated part set, fast U19 edge): 5.27 V at 11.79 V and 5.94 V at
+  13.3 V (above the recommended 5.5 V for 0.6 ns, below the absolute maximum of 6.5 V). The DC
+  level is 4.31 V or less at 13.3 V.
+- The tap makes trigger line 6 later by 10 ps to 99 ps.
+- At 300 MHz the fit range is 20 ns. With the new U19 die at its slow corner and fast camera
+  gates, D_measured is 21.6 ns to 23.7 ns, and the calibration stops with 'out of range'. At
+  150 MHz (range 40 ns) all corners are in range.
+
+**Limits.** Nothing is measured on hardware. The U26 input capacitance has no datasheet limits. The
+edge time of the U19 output is an estimate; the peak voltage at U26 pin 2 depends on it. The model
+has no clamp diode at the U26 input, no difference between the two U26 inputs, and no
+channel-to-channel skew of U6.
