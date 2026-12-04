@@ -292,6 +292,9 @@ directly if the pad is a through-hole pad. The outlines are in `tools/rev2/pcb_e
 
 ![In2 power islands](../img/in2_islands.png)
 
+The image shows the re-routed board (2026-12-04). The island table below is for the board before the
+re-route; see [REROUTE.md](REROUTE.md#power-islands-in2cu).
+
 | Island | Where | Copper area | Taps | Parts on it |
 |---|---|---|---|---|
 | +5V | the left and centre of the board: Pico, bottom left (U16), the logic between the Pico and the output drivers | 6427 mm² | 13 vias, J15.2 | Pico VSYS, U16, U7, U8, U10, U9 (input), C4–C6, R2, R3, R36, TP5 |

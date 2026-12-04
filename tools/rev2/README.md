@@ -36,7 +36,7 @@ pulse lanes and the output block keep their Rev 1 copper.
 | `fab.sh` | DRC gate, plane check, gerbers, drill files, job file and zip in `fab/`. It does not write the board file. |
 | `images.sh` | Layer SVG files, the top silkscreen view, 3-D renders and the island map for `docs/img/`. |
 | `svg2png.js` | Converts an SVG file to a PNG file with a headless browser. |
-| `island_map.py` | Coloured map of the In2.Cu power islands with the B.Cu tracks (`docs/img/in2_islands.png`). |
+| `island_map.py` | Coloured map of the In2.Cu power islands with the B.Cu tracks, for the board before the re-route. `images.sh` now uses `tools/reroute/island_map.py` for `docs/img/in2_islands.png`. |
 
 ## Requirements
 
