@@ -106,7 +106,7 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
 
 | Layer | Contents |
 |---|---|
-| F.Cu | tracks (1956 mm), GND fill |
+| F.Cu | tracks (1957 mm), GND fill |
 | In1.Cu | GND plane, no tracks |
 | In2.Cu | power islands in a GND fill, no tracks |
 | B.Cu | tracks (1158 mm), GND fill |
@@ -258,18 +258,17 @@ parts. All eight are now clear:
 | L1 | no change | 0.250 mm | 94 % |
 | U14 | no change of copper | 0.363 mm | 82 % |
 | U17 | no change | 0.228 mm | 88 % |
-| U24 | no change | 0.650 mm | 91 % |
+| U24 (L78M12, DPAK) | project footprint `TO-252-2_ST_DPAK`: the land pattern of the ST data sheet (DS0425 Rev 24, Table 24 and Figure 35: tab 6.7 × 6.7 mm, gap 1.8 mm, lead pads 3.0 × 1.6 mm at ±2.3 mm). U24 moved 0.5 mm to the left, to keep its courtyard clear of D7. | 0.650 → 0.300 mm | 97 % |
 | Q3 | no change | 0.283 mm | 95 % |
 
-For L1, U14, U17 and U24, the KiCad library has no footprint that fits better. For Q3, see below.
-The pads of these five parts are on the same lead positions as the JLCPCB pads; only the pad lengths are different. The tool now
+For L1, U14 and U17, the KiCad library has no footprint that fits better. For Q3, see below.
+The pads of these four parts and of U24 are on the same lead positions as the JLCPCB pads; only the pad lengths are different. The tool now
 calculates this: the pad overlap is the area that a KiCad pad and its JLCPCB pad share, divided by
 the area of the smaller pad. The tool marks a part only when the pad fit is above 0.2 mm and the
 overlap is below 75 %. The smallest overlap on the board is 82 % (U14).
 
-U24: the data sheet of the L78M (DS0425 Rev 24, Table 24) recommends a larger pattern than the KiCad
-`TO-252-2` footprint (tab 6.7 × 6.7 mm, lead pads 3.0 × 1.6 mm). The KiCad footprint is 10.6 mm
-long; the largest part length is 10.1 mm. The footprint was not changed.
+U24: the remaining pad fit of 0.3 mm is at the tab. The ST pattern has 6.65 mm between the centres
+of the lead pads and the tab pad; the JLCPCB pattern has 6.95 mm.
 
 Q3: the library footprint `SOT-23-3` fits the JLCPCB pattern better (0.017 mm), but its pads start
 0.475 mm from the centre line. The SOT-23 drawing of the AO3401A was not found, thus the lead span

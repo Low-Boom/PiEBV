@@ -33,6 +33,9 @@ NEW = {
 # reference texts of older parts that must leave the row: ref -> (x, y)
 REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4)}
 
+# older parts that move: ref -> (dx, dy). U24: the ST land pattern is 0.45 mm longer at the leads; clear of D7
+SHIFT = {'U24': (-0.5, 0.0)}
+
 tree = parse(open(NET).read())
 comps = {}
 for c in getall(get(tree, 'components'), 'comp'):
@@ -68,6 +71,8 @@ for ref, (x, y, rot, ty) in NEW.items():
     t.SetTextThickness(MM(0.15))
     t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(ty)))
     fps[ref] = f
+for ref, (dx, dy) in SHIFT.items():       # the footprint and its reference text move together
+    fps[ref].Move(pcbnew.VECTOR2I(MM(dx), MM(dy)))
 for ref, (x, y) in REFMOVE.items():
     fps[ref].Reference().SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
 

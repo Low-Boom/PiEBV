@@ -82,7 +82,7 @@ pad overlap is 88 %: the pads are on the same lead positions. Check U17 in the p
 - U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
 - D7: the cathode mark now points **down**, toward the bottom board edge (the earlier text below
   says "up"). The cathode is on `VBUS_SW`, the input of U24.
-- U24: the tab points left, toward J23; the two leads point right, toward D7, C37 and C38.
+- U24: the tab points left, toward J23; the two leads point right, toward D7, C37 and C38. Its land pattern is the pattern of the ST data sheet (project footprint `TO-252-2_ST_DPAK`); pad fit to the JLC footprint 0.30 mm at the tab, pad overlap 97 %.
 - J17: the opening points toward the **right** board edge.
 - U14, U15, U16, L1: these parts turned by 180° with the power group. Check pin 1 of each.
 

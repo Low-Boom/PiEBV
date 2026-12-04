@@ -53,6 +53,8 @@ s.set_footprint('U15', 'Package_TO_SOT_SMD:TSOT-23-6')
 s.set_footprint('U16', 'Package_TO_SOT_SMD:Texas_R-PDSO-G6')     # TI DCK0006A land pattern
 # U14: the library footprint with the paste of the exposed pad in three windows (clear of the two via holes)
 s.set_footprint('U14', 'PiEBV_Local:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_PasteSplit')
+# U24: the land pattern that the L78M data sheet recommends (ST DS0425, Table 24)
+s.set_footprint('U24', 'PiEBV_Local:TO-252-2_ST_DPAK')
 s.set_value('U3', '74LVC1G04', 'Pixel-reset inverter. A 74LVC1G04 on the 74LVC1G00 symbol: pins 1 and 2 are joined '
             'on the board, and pin 1 of the 74LVC1G04 has no internal connection')
 s.new_part('Q3', 'Q1', fet, 'AO3401A', 'Package_TO_SOT_SMD:SOT-23',
