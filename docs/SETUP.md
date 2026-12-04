@@ -88,8 +88,8 @@ list, with exact test points, is under
      the end of the longest cable you will use. Put the shunts back on the mode you need afterwards.
    - **External Sync Out (J12),** J21 on 1-2, same 50 Ω scope: a 0 V to 4.53–5.14 V pulse of
      the marker width (`:MARK:WIDT`) with every period, also while DISARMED (with the default
-     trigger source, `:OUTP:TRIG:SOUR MARK`); J21 on 2-3 at 1 MΩ: 4.55–5.08 V. Then measure the
-     offset of J12 to the camera trigger and store the correction
+     trigger source, `:OUTP:TRIG:SOUR MARK`); J21 on 2-3 at 1 MΩ: 4.55–5.08 V. Then let the
+     board calibrate the offset of J12 to the camera trigger: send `:OUTP:EXTS:CAL?`
      ([check 4](FIRST_BOARD_CHECKS.md#first-board-checks)).
 4. **Camera signal level, before any camera is connected:** with J22 open, measure the test pad
    `VCAM` (TP8) with a meter. It must be 1.76–1.84 V and the white `3V3` LED dark. With a shunt on
@@ -182,11 +182,31 @@ only while ARMED). It is built like a laser output, so the levels are the same:
 - It needs the 15 V charger on J17; on the Pico's USB alone J12 stays at 0 V.
 - J12 and the cameras' trigger are offset by a fixed delay: J12 passes a 12 V driver, the camera
   trigger lines pass the camera buffers. The simulation gives typically about +11 ns (J12
-  later), and from −9 to +28 ns from part to part. **Measure it once on each board** and store the correction with
-  `:OUTP:EXTS:OFFS` (signed, steps of 6.667 ns, range ±53.333 ns; with the 300 MHz clock jumper, steps of 3.333 ns, range ±26.667 ns), if your instrument must line
-  up with the cameras to better than ~30 ns. After the correction the rest is at most half a
-  step. The board keeps the value in flash. The procedure is check 4 of the
-  [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
+  later), and from −9 to +28 ns from part to part. **Calibrate it once on each board**, if your instrument must line
+  up with the cameras to better than ~30 ns. A Rev 3 board measures the delay itself. You do
+  not need an oscilloscope:
+  1. Connect the 15 V charger to J17 and switch the camera power on. Use the 150 MHz clock
+     (clock jumper J20 open). The board must be DISARMED.
+  2. Send `:OUTP:EXTS:CAL?`. The reply is `<code>,<measured>,<offset>,<remaining>`, for example
+     `0,1.070222900E-08,-1.333333333E-08,-2.631104000E-09`: J12 was 10.702 ns late, the board
+     set the offset to −13.333 ns, and J12 is now 2.631 ns early.
+  3. Code `0` means that the offset is set and stored in flash. Another code is an error:
+     send `:SYST:ERR?` and see [Troubleshooting](TROUBLESHOOTING.md#troubleshooting).
+
+  The calibration takes approximately 0.2 s. **During this time the cameras get trigger pulses
+  at 2.3 MHz, and J12 carries the same pulses.** Do it before a measurement, not during one.
+- The offset has steps of 6.667 ns (range ±53.333 ns; with the 300 MHz clock jumper, steps of
+  3.333 ns, range ±26.667 ns). After the calibration the rest is at most half a step.
+- The calibration measures on the board: at the output of the camera trigger buffer and at the
+  output of the J12 driver. The cables are not in the measurement. If the cable on J12 and the
+  camera cables have different delays, add the difference by hand with `:OUTP:EXTS:OFFS`
+  (RG-58: approximately 5.05 ns for each metre).
+- The accuracy of the calibration is a design estimate. It is not yet measured on a board. If
+  your instrument needs an accuracy of a few nanoseconds, compare with an oscilloscope
+  (check 4 of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
+- Calibrate again after a change of J21 or J22. You can always set a value of your own with
+  `:OUTP:EXTS:OFFS`; details are in the
+  [command reference](COMMANDS.md#external-sync-out-calibration).
 - One device per output, no BNC tee, and don't short it (see [Safety](SAFETY.md#safety)).
 
 The board has no pixel-reset input any more: PiEBV alone controls the camera pixel reset

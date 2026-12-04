@@ -55,6 +55,10 @@ The flash record of the External Sync Out offset (`src/cal_store.h`) has its own
 then `./cal_check` (expected: `cal_check: all checks passed`). See
 [docs/FIRMWARE_BUILD.md](../../docs/FIRMWARE_BUILD.md#calibration-store-check).
 
+The J12 self-calibration (`src/extsync_cal.h`) has its own host check,
+[`tools/extsync_cal_check`](../extsync_cal_check): it also checks that the pulse set of the
+calibration passes `realizeTiming()` for each offset at 150 MHz and 300 MHz.
+
 These checks cover the arithmetic and the program's cycle behaviour. They do not cover
 `src/main.cpp` and `src/pio_pulse.cpp` (which state machines are started and stopped, and
 the one-write start of pio0 and pio1), and they do not

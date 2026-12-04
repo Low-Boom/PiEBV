@@ -124,6 +124,7 @@ const char *errorText(int code) {
         case -240: return "Hardware error";
         case -241: return "Hardware missing";
         case -314: return "Save/recall memory lost";
+        case -340: return "Calibration failed";
         case -350: return "Queue overflow";
         case -363: return "Input buffer overrun";
         case 101: return "Set-up not stored";
@@ -535,6 +536,8 @@ const ScpiCmd kCommands[] = {
     // camera trigger and External Sync Out (J12)
     {":OUTPut:TRIGger:SOURce", &Protocol::cmdField, kQ | kS, 8},
     {":OUTPut:EXTSync:OFFSet", &Protocol::cmdExtSyncOffset, kQ | kS, 0},
+    {":OUTPut:EXTSync:CALibrate", &Protocol::cmdExtSyncCal, kQ | kS, 0},
+    {":OUTPut:EXTSync:STORed", &Protocol::cmdExtSyncStored, kQ, 0},
     {":ABORt", &Protocol::cmdAbort, kS, 0},
     // camera pixel-reset gate
     {":PIXel:GATE", &Protocol::cmdField, kQ | kS, 5},
@@ -972,6 +975,99 @@ void Protocol::cmdExtSyncOffset(ScpiCtx &c) {
         error(c, 101, notSaved);
         c.failed = false;
     }
+}
+
+namespace {
+
+// A signed time in fs as seconds in NR3 form.
+void printSignedFs(Print &out, int64_t fs) {
+    if (fs < 0) {
+        out.print('-');
+    }
+    printSci(out, fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000000000000ULL);
+}
+
+// A signed time in fs as ns with 3 decimals ("-2.633").
+void printFsAsNs(Print &out, int64_t fs) {
+    char num[32];
+    if (fs < 0) {
+        out.print('-');
+    }
+    pulseFormatFixed3(fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000, num, sizeof(num));
+    out.print(num);
+}
+
+}  // namespace
+
+// The self-calibration of the External Sync Out offset (board Rev 3, extsync_cal.h). The
+// board measures D, J12 minus the camera trigger at offset 0, and sets the offset to -D.
+// Both forms run it. The query replies
+//   <code>,<D>,<offset>,<remaining>
+// code: 0 = done, else the number of the error that it put in the error queue. D: the
+// measured value. offset: the realized offset now in use (OUTPut:EXTSync:OFFSet?).
+// remaining: D + offset, what is left between J12 and the trigger. A value that does not
+// exist is 9.91E+37 (the SCPI "not a number").
+void Protocol::cmdExtSyncCal(ScpiCtx &c) {
+    if (!wantParams(c, 0)) return;
+    ExtSyncCalReport rep;
+    if (!hooks_.calibrateExtSync) {
+        rep.code = -241;
+        snprintf(rep.why, sizeof(rep.why), "this build has no J12 calibration");
+    } else {
+        PulseParams result = *params_;
+        RealizedTiming realized = realized_;
+        hooks_.calibrateExtSync(*params_, &result, &realized, &rep);
+        if (rep.code == 0) {
+            *params_ = result;
+            realized_ = realized;
+        }
+    }
+    const bool timed = realized_.clkHz != 0;
+    const int64_t offsetFs = timed ? extSyncCalCyclesToFs(realized_.extSyncOffsetCycles, realized_.clkHz) : 0;
+    if (c.query) {
+        beginResponse(c);
+        g_out->print(rep.code);
+        g_out->print(',');
+        if (rep.measured) printSignedFs(*g_out, rep.delayFs);
+        else g_out->print(F("9.91E+37"));
+        g_out->print(',');
+        if (timed) printSignedSci(*g_out, realized_.extSyncOffsetCycles, realized_.clkHz);
+        else g_out->print(F("9.91E+37"));
+        g_out->print(',');
+        if (rep.measured && timed) printSignedFs(*g_out, rep.delayFs + offsetFs);
+        else g_out->print(F("9.91E+37"));
+    }
+    if (rep.code) {
+        error(c, rep.code, rep.why);
+        return;
+    }
+    if (!c.query && beginEcho(c)) {  // the query has its response
+        g_out->print(F(":OUTP:EXTS:CAL "));
+        printSignedFs(*g_out, rep.delayFs);
+        g_out->print(F(" (J12 measured "));
+        printFsAsNs(*g_out, rep.delayFs);
+        g_out->print(F(" ns after the camera trigger; offset set to "));
+        printFsAsNs(*g_out, offsetFs);
+        g_out->print(F(" ns, "));
+        g_out->print(realized_.extSyncOffsetCycles);
+        g_out->print(rep.notSaved ? F(" cyc, not stored; remaining ") : F(" cyc, stored; remaining "));
+        printFsAsNs(*g_out, rep.delayFs + offsetFs);
+        g_out->println(F(" ns)"));
+    }
+    if (rep.notSaved) {  // a warning: the offset is in use
+        const char *why = rep.notSaved;
+        if (strncmp(why, "not stored: ", 12) == 0) why += 12;
+        error(c, 101, why);
+        c.failed = false;
+    }
+}
+
+// 1: the flash holds an External Sync Out offset, and it is the one in use. 0: it holds
+// none (the board is not calibrated and no offset was set), or another one.
+void Protocol::cmdExtSyncStored(ScpiCtx &c) {
+    if (!wantParams(c, 0)) return;
+    beginResponse(c);
+    g_out->print(hooks_.extSyncOffsetStored && hooks_.extSyncOffsetStored() ? '1' : '0');
 }
 
 void Protocol::cmdIdn(ScpiCtx &c) {

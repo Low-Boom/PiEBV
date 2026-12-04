@@ -170,6 +170,86 @@ check("offset: MIN, a word, too large, wrong suffix",
        '-222,"Data out of range;the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS";'
        '-131,"Invalid suffix;use S, MS, US, NS or PS";0,"No error"'])
 
+# --- J12 self-calibration (board Rev 3). The simulator has a synthetic phase detector:
+# J12 is 10.7 ns after the camera trigger at offset 0 (--j12-delay changes it).
+NAN = r"9\.91E\+37"
+SNR3 = "-?" + NR3
+
+
+def cal_fields(reply):
+    """<code>,<D>,<offset>,<remaining> of :OUTP:EXTS:CAL? as numbers."""
+    return [float(x) for x in reply.split(",")]
+
+
+got = run("OUTP:EXTS:CAL?", "OUTP:EXTS:OFFS?;STOR?", "SYST:ERR?;ERR?")
+check("calibrate: reply form", got, [re.compile("0," + NR3 + ",-1.333333333E-08,-" + NR3), "-1.333333333E-08;0",
+                                     '101,"Set-up not stored;simulator: nothing is stored";0,"No error"'])
+code, d, off, rem = cal_fields(got[0])
+check("calibrate: D within 0.3 ns of the simulated 10.7 ns", abs(d - 10.7e-9) <= 0.3e-9, True)
+check("calibrate: remaining = D + offset, at most half a cycle", abs(rem - (d + off)) < 1e-15 and abs(rem) <= 3.3334e-9, True)
+for delay, clock_args, cycle in [(-9.9, (), 1 / 150e6), (0.0, (), 1 / 150e6), (31.0, (), 1 / 150e6), (39.0, (), 1 / 150e6),
+                                 (-39.0, (), 1 / 150e6), (10.7, ("--overclock",), 1 / 300e6),
+                                 (-14.0, ("--overclock",), 1 / 300e6), (19.5, ("--overclock",), 1 / 300e6)]:
+    got = run("OUTP:EXTS:CAL?", "OUTP:EXTS:OFFS?", args=("--j12-delay", str(delay)) + clock_args)
+    code, d, off, rem = cal_fields(got[0])
+    check("calibrate: D = %g ns%s" % (delay, " at 300 MHz" if clock_args else ""),
+          (code == 0 and abs(d - delay * 1e-9) <= 0.3e-9 and abs(off + round(delay * 1e-9 / cycle) * cycle) < 1e-12 and
+           abs(rem - (d + off)) < 1e-15 and float(got[1]) == off), True)
+check("calibrate: the setting form is silent; the offset is set", run("OUTP:EXTS:CAL", "OUTP:EXTS:OFFS?"), ["-1.333333333E-08"])
+check("calibrate: long form, lower case, relative path",
+      run(":OUTPut:EXTSync:CALibrate?;OFFSet?;STORed?", "outp:exts:cal?"),
+      [re.compile("0," + NR3 + ",-1.333333333E-08,-" + NR3 + ";-1.333333333E-08;0"), re.compile("0,.*")])
+check("calibrate: echo of the setting form",
+      run("SYST:ECHO ON", "OUTP:EXTS:CAL")[1:],
+      [re.compile(r"OK :OUTP:EXTS:CAL 1\.0[67]\d+E-08 \(J12 measured 10\.[67]\d\d ns after the camera trigger; "
+                  r"offset set to -13\.333 ns, -2 cyc, not stored; remaining -2\.[56]\d\d ns\)"),
+       'ERR 101,"Set-up not stored;simulator: nothing is stored"'])
+check("calibrate: the query has no echo line", len(run("SYST:ECHO ON", "OUTP:EXTS:CAL?")), 3)  # OK echo, the reply, ERR 101
+check("calibrate: no parameter", run("OUTP:EXTS:CAL 5", "OUTP:EXTS:CAL? 5", "SYST:ERR?;ERR?"),
+      ['-108,"Parameter not allowed";-108,"Parameter not allowed"'])
+check("calibrate: refused while armed, nothing changes",
+      run("OUTP ON", "OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?;:OUTP?"),
+      [re.compile("-221," + NAN + ",0.000000000E\\+00," + NAN),
+       '-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and J12"',
+       "0.000000000E+00;1"])
+check("calibrate: refused while a start is pending after a new setting",
+      run("OUTP ON", "FREQ 2000", "OUTP:EXTS:CAL", "SYST:ERR?"),
+      ['-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and J12"'])
+SETTINGS = "FREQ 2 KHZ;:PULS:WIDT 200 NS;:PULS:DOUB:DEL 30 US;:MARK:WIDT 5 US;:OUTP:COMB ON;:PIX:GATE ALW;:PIX:LEAD 20 US;:PIX:LAG 50 US"
+ASK = "FREQ?;:PULS:WIDT?;:PULS:DOUB:DEL?;:MARK:WIDT?;:OUTP:COMB?;:PIX:GATE?;:PIX:LEAD?;LAG?;WIND?;:OUTP:TRIG:SOUR?;:OUTP?;:DIAG:HARD?"
+got = run(SETTINGS, ASK, "OUTP:EXTS:CAL?", ASK, "OUTP:TRIG:SOUR CH1", "OUTP:EXTS:CAL?", ASK)
+check("calibrate: the settings are as before", (got[2] == got[0] and got[0].endswith(';MARK;0;"OK"') and
+                                               got[1].startswith("0,") and got[3].startswith("0,") and
+                                               got[4] == got[0].replace(";MARK;", ";CH1;")), True)
+for sim_args, name in [((), "150 MHz"), (("--overclock",), "300 MHz")]:
+    got = run(SETTINGS, ASK, "OUTP:EXTS:CAL?", ASK, "SYST:ERR?", "OUTP:EXTS:OFFS?;STOR?", args=("--no-12v",) + sim_args)
+    check("calibrate: no 15 V supply at " + name, got[1:],
+          [re.compile("-241," + NAN + ",0.000000000E\\+00," + NAN), got[0],
+           '-241,"Hardware missing;no J12 pulse: 15 V supply missing?"', "0.000000000E+00;0"])
+check("calibrate: a failure keeps the offset that was set by hand",
+      run("OUTP:EXTS:OFFS 20 NS", "*CLS", "OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?", args=("--no-12v",)),
+      [re.compile("-241," + NAN + ",2.000000000E-08," + NAN), '-241,"Hardware missing;no J12 pulse: 15 V supply missing?"',
+       "2.000000000E-08"])
+for delay, sim_args, text in [(45, (), "40.000 ns) later"), (-45, (), "40.000 ns) earlier"), (70, (), "40.000 ns) later"),
+                              (25, ("--overclock",), "20.000 ns) later"), (-25, ("--overclock",), "20.000 ns) earlier")]:
+    check("calibrate: out of range, D = %d ns%s" % (delay, " at 300 MHz" if sim_args else ""),
+          run("OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?;:DIAG:HARD?", args=("--j12-delay", str(delay)) + sim_args),
+          [re.compile("-340," + NAN + ",0.000000000E\\+00," + NAN),
+           '-340,"Calibration failed;out of range: J12 is more than 6 cycles (%s than the camera trigger"' % text,
+           '0.000000000E+00;"OK"'])
+# A positive offset takes its cycles from the largest MARKERWIDTH. If the new offset does
+# not fit with the settings in use, it is not set, and D is still reported.
+got = run(SHORT_CAL := "PULS:WIDT 20 NS;:MARK:WIDT 20 NS;:PULS:DOUB:DEL 0;:FREQ 7.5 MHZ;:MARK:WIDT 47 NS", "OUTP:EXTS:CAL?",
+          "SYST:ERR?", "OUTP:EXTS:OFFS?;:MARK:WIDT?", args=("--j12-delay", "-20"))
+check("calibrate: the offset does not fit with MARKERWIDTH",
+      got, [re.compile("-221,-" + NR3 + ",0.000000000E\\+00,-" + NR3),
+            re.compile(r'-221,"Settings conflict;MARKERWIDTH must fit in the period .*with this EXTSYNCOFFSET.*"'),
+            "0.000000000E+00;4.666666667E-08"])
+check("calibrate: D is reported when the offset is not set", abs(cal_fields(got[0])[1] + 20e-9) <= 0.3e-9, True)
+check("manual offset after a calibration", run("OUTP:EXTS:CAL", "OUTP:EXTS:OFFS 20 NS;OFFS?"), ["2.000000000E-08"])
+check("*RST keeps the calibrated offset", run("OUTP:EXTS:CAL", "*RST", "OUTP:EXTS:OFFS?"), ["-1.333333333E-08"])
+check("STORed? is a query only", run("OUTP:EXTS:STOR 1", "SYST:ERR?"), [re.compile(r'-113,"Undefined header;this is a query only.*"')])
+
 # --- limits of the pulse program: 13 cycles (5 fixed low cycles + the common lead of 8)
 SHORT = "PULS:WIDT 20 NS;:MARK:WIDT 20 NS;:PULS:DOUB:DEL 0"
 check("DELAY <= 1/FREQ - WIDTH - 13 cycles", run(SHORT + ";:FREQ 5 MHZ;:PULS:DOUB:DEL 100 NS", "SYST:ERR?",
@@ -290,7 +370,8 @@ if m:
     length = int(help_raw[2:2 + nd])
     block = help_raw[2 + nd:2 + nd + length]
     ok = (help_raw[2 + nd + length:] == b"\r\n" and b":SYSTem:ERRor[:NEXT]/qonly/\r\n" in block and
-          b":OUTPut:TRIGger:SOURce\r\n" in block and b":OUTPut:EXTSync:OFFSet\r\n" in block)
+          b":OUTPut:TRIGger:SOURce\r\n" in block and b":OUTPut:EXTSync:OFFSet\r\n" in block and
+          b":OUTPut:EXTSync:CALibrate\r\n" in block and b":OUTPut:EXTSync:STORed/qonly/\r\n" in block)
 check("help block length", ok, True)
 
 if failures:

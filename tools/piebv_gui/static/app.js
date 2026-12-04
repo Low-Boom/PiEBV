@@ -18,6 +18,8 @@ const META = {
   TRIGSOURCE: { group: "timing", label: "Camera trigger and J12", kind: "select", scpi: ":OUTP:TRIG:SOUR",
     options: [[0, "Marker"], [1, "Copy of CH1"]] },
   // A calibration of the board: the board stores it in flash and refuses it while ARMED.
+  // "Calibrate J12" (calibrateJ12()) lets the board measure and set it; the field stays
+  // for a value set by hand.
   EXTSYNCOFFSET: { group: "timing", label: "J12 offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
   PIXGATE: { group: "pix", label: "Gate", kind: "select", scpi: ":PIX:GATE",
     options: [[0, "Off"], [1, "While ARMED"], [2, "Always"]] },
@@ -266,6 +268,22 @@ function fieldRow(name) {
   err.className = "error";
   if (meta.kind === "select") { row.classList.add("wide"); row.append(label, wrap, realized, err); }
   else row.append(label, wrap, unit, realized, err);
+  if (name === "EXTSYNCOFFSET") {
+    // The self-calibration: a button and its result, between the realized line and the error.
+    const cal = document.createElement("div");
+    cal.className = "cal";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "calJ12";
+    btn.textContent = "Calibrate J12";
+    btn.addEventListener("click", calibrateJ12);
+    const msg = document.createElement("span");
+    msg.className = "cal-msg";
+    msg.id = "calJ12Msg";
+    msg.setAttribute("role", "status");
+    cal.append(btn, msg);
+    row.insertBefore(cal, err);
+  }
   const markDirty = () => {
     dirty[name] = input.value;
     row.classList.add("dirty");
@@ -328,6 +346,45 @@ async function applyNames(names) {
     }
     if (r.state) snap = r.state;
   } catch (e) { toast(String(e.message || e)); }
+  render();
+}
+
+// The J12 self-calibration (:OUTP:EXTS:CAL?): the board measures the time from the camera
+// trigger to J12 with its phase detector and sets the J12 offset. It needs the 15 V
+// supply, takes about 0.2 s, and sends its own pulses to the camera trigger and to J12.
+let calBusy = false;
+const fmtSignedNs = (v) => (v > 0 ? "+" : "") + v.toFixed(3) + " ns";
+async function calibrateJ12() {
+  if (calBusy || !snap || !snap.connected) return;
+  const row = fieldRow("EXTSYNCOFFSET");
+  const msg = $("calJ12Msg");
+  const err = row.querySelector(".error");
+  calBusy = true;
+  msg.textContent = "Measuring…";
+  err.textContent = "";
+  render();
+  try {
+    const r = await api("/api/calibrate", {});
+    const res = r.result;
+    if (r.state) snap = r.state;
+    if (!res) {
+      msg.textContent = "";
+      err.textContent = r.error || "no result";
+    } else if (res.ok) {
+      delete dirty.EXTSYNCOFFSET;  // the field shows the offset that the board set
+      row.classList.remove("dirty");
+      msg.textContent = "Measured: J12 " + fmtSignedNs(res.d_ns) + " from the trigger · offset set " + fmtSignedNs(res.offset_ns) +
+        " · remaining " + fmtSignedNs(res.remaining_ns) + (res.stored ? " · stored" : "");
+      err.textContent = res.stored ? "" : "In use, but not stored: " + (res.text || "no reason given");
+    } else {
+      msg.textContent = res.d_ns === null ? "" : "Measured: J12 " + fmtSignedNs(res.d_ns) + " from the trigger · offset not changed";
+      err.textContent = "Not calibrated: " + (res.text || "error " + res.code);
+    }
+  } catch (e) {
+    msg.textContent = "";
+    err.textContent = String(e.message || e);
+  }
+  calBusy = false;
   render();
 }
 
@@ -497,6 +554,17 @@ function render() {
       row.querySelector(".realized").textContent = realizedText(name, f, clk);
     } else if (!(name in dirty)) {
       row.querySelector(".realized").textContent = realizedText(name, f, clk);
+    }
+  }
+  const calBtn = $("calJ12");
+  if (calBtn) {
+    calBtn.disabled = !connected || !!sys.ARMED || calBusy;
+    calBtn.title = sys.ARMED ? "DISARM first: the board refuses the calibration while ARMED."
+      : "The board measures the time from the camera trigger to J12 and sets this offset. It needs the 15 V supply. " +
+        "The cameras receive a burst of trigger pulses for about 0.2 s.";
+    if (!("EXTSYNCOFFSET" in dirty)) {
+      const realized = fieldRow("EXTSYNCOFFSET").querySelector(".realized");
+      realized.textContent += sys.EXTSYNC_STORED === "1" ? " · stored in flash" : " · not in flash";
     }
   }
   $("pixCard").hidden = !st.fields.PIXGATE;

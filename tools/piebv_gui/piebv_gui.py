@@ -196,6 +196,9 @@ class Handler(BaseHTTPRequestHandler):
                 results = dev.apply(settings)
                 return self._json({"results": [{"name": n, "ok": ok, "reply": r} for n, ok, r in results],
                                    "state": snapshot()})
+            if url.path == "/api/calibrate":
+                # The J12 self-calibration: the board measures and sets the J12 offset.
+                return self._json({"result": dev.calibrate_j12(), "state": snapshot()})
             if url.path == "/api/wifi":
                 # ssid / passphrase: a string, or absent/null = leave as the board has it.
                 action, ssid, passphrase = body.get("action"), body.get("ssid"), body.get("passphrase")

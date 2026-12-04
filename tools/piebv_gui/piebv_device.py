@@ -26,6 +26,7 @@ Protocol rules the client relies on (src/protocol.h; tools/piebv_example.py has 
 import decimal
 import os
 import re
+import shlex
 import subprocess
 import threading
 import time
@@ -140,7 +141,10 @@ class SimTransport(_LineTransport):
         exe = os.path.normpath(exe)
         if not os.path.exists(exe):
             raise LinkError("simulator not built: %s (see tools/piebv_sim/README.md)" % exe)
-        self.proc = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        # PIEBV_SIM_ARGS: options for the simulator, e.g. "--j12-delay -8.2" or "--no-12v"
+        # (tools/piebv_sim/README.md).
+        args = shlex.split(os.environ.get("PIEBV_SIM_ARGS", ""))
+        self.proc = subprocess.Popen([exe] + args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._thread.start()
 
@@ -359,7 +363,7 @@ def note_uptime(board, uptime):
 _STATUS_MESSAGES = [
     (":FREQ?;:PULS:PER?;:PULS:WIDT?;:PULS:DOUB:DEL?;:MARK:WIDT?;:OUTP:COMB?;:PIX:GATE?;:PIX:LEAD?;:PIX:LAG?",
      ["FREQ", "PERIOD", "WIDTH", "DELAY", "MARKERWIDTH", "COMBINE", "PIXGATE", "PIXLEAD", "PIXLAG"]),
-    (":OUTP:TRIG:SOUR?;:OUTP:EXTS:OFFS?", ["TRIGSOURCE", "EXTSYNCOFFSET"]),  # firmware for board Rev 3
+    (":OUTP:TRIG:SOUR?;:OUTP:EXTS:OFFS?;:OUTP:EXTS:STOR?", ["TRIGSOURCE", "EXTSYNCOFFSET", "EXTSYNCSTORED"]),  # firmware for board Rev 3
     (":PIX:WIND?;:SOUR:SYNC:FREQ?;:OUTP?;:OUTP:PEND?", ["PIXWIN", "SYNC", "ARMED", "PENDING"]),
     (":DIAG:CLOC?;:DIAG:VREG?;:DIAG:RES:CAUS?;:DIAG:WATC:RES?;:DIAG:WATC:PER?;:DIAG:TXDR?;:DIAG:UPT?",
      ["CLK", "VREG", "RESET", "WDT_RESETS", "WDT_PER", "TX_DROPPED", "UPTIME"]),
@@ -419,6 +423,7 @@ def build_status(r):
         "TX_DROPPED": r["TX_DROPPED"],
         "UPTIME_S": r["UPTIME"],
         "SYNC_HZ": r["SYNC"],
+        "EXTSYNC_STORED": r["EXTSYNCSTORED"],  # "1": the flash holds the J12 offset in use
         "WIFI": state + (" (%s)" % note if note else ""),
         "WIFI_STATE": state,
         "WIFI_NOTE": note,
@@ -649,6 +654,39 @@ class PiEBV:
             arg = GATE_NAMES[value]
         code, text = self._set_message("%s %s" % (header, arg))
         return code in (0, 101), "%d,%s" % (code, quote(text))
+
+    def calibrate_j12(self):
+        """The J12 self-calibration (:OUTP:EXTS:CAL?): the board measures the time from the
+        camera trigger to J12 and sets the J12 offset. It takes about 0.2 s, and the board
+        refuses it while ARMED. Returns a dict:
+          ok            the offset is set
+          code          0, or the board's error number
+          d_ns          measured: J12 minus the camera trigger at offset 0 (None: not measured)
+          offset_ns     the realized offset now in use
+          remaining_ns  d_ns + offset_ns (None: not measured)
+          stored        the board stored the new offset in flash (ok only)
+          text          the board's error or warning text, or """""
+        with self._cmd:
+            got = self._ask(":OUTP:EXTS:CAL?", want=None, timeout=5.0)
+            errs = self.read_errors()
+        if len(got) != 1:  # no reply: a firmware without the command (-113), or a link fault
+            why = "; ".join(error_text(c, t) for c, t in errs) or "no reply to :OUTP:EXTS:CAL?"
+            return {"ok": False, "code": errs[0][0] if errs else None, "d_ns": None, "offset_ns": None,
+                    "remaining_ns": None, "stored": False, "text": why}
+        parts = got[0].split(",")
+        try:
+            if len(parts) != 4:
+                raise ValueError(got[0])
+            code = int(parts[0])
+            d, offset, remaining = (nr(x) for x in parts[1:])
+        except ValueError:
+            raise LinkError("unexpected reply to :OUTP:EXTS:CAL?: %r" % got[0][:80])
+        ns = lambda sec: None if sec is None else round(sec * 1e9, 3)
+        warning = [t for c, t in errs if c == 101]
+        failure = [error_text(c, t) for c, t in errs if c != 101]
+        text = "; ".join(failure) if code else (warning[0].partition(";")[2] if warning else "")
+        return {"ok": code == 0, "code": code, "d_ns": ns(d), "offset_ns": ns(offset), "remaining_ns": ns(remaining),
+                "stored": code == 0 and not warning, "text": text}
 
     def apply(self, settings):
         """Apply several settings; rejected ones are retried after the others, until a

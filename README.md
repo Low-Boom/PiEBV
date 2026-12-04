@@ -11,9 +11,11 @@ and also over Wi-Fi after the network link is set up.
 
 > **Board revision:** This firmware is for board **Rev 3**. Rev 3 has no trigger jumper (J10):
 > the commands `:OUTP:TRIG:SOUR` and `:OUTP:EXTS:OFFS` set what the camera trigger and
-> External Sync Out (J12) carry. The firmware drives J12 from GP9. On a Rev 2 board GP9 is not
+> External Sync Out (J12) carry. The firmware drives J12 from GP9. A Rev 3 board measures the
+> time from the camera trigger to J12 itself and sets the correction (`:OUTP:EXTS:CAL?`): you
+> do not need an oscilloscope for it. On a Rev 2 board GP9 is not
 > connected: J12 there is a hardware copy of the camera trigger line, `:OUTP:EXTS:OFFS` has no
-> effect, and J10 must be on 2-3.
+> effect, `:OUTP:EXTS:CAL?` gives an error, and J10 must be on 2-3.
 
 ## Quick start
 
@@ -77,7 +79,7 @@ The README gives the overview. The pages below give the detail.
 | **Sync** | Camera ports J1–J6 | A steady 1 MHz clock that all six cameras keep time by |
 | **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
 | **Pixel reset** | Camera ports J1–J6 | Holds the camera sensors blank between flash pairs. Controlled only by PiEBV (`:PIX:GATE`) |
-| **External Sync Out** | BNC J12 | The same pulse as the camera trigger (the marker, or the Laser 1 copy) for other equipment, earlier or later by the calibrated offset (`:OUTP:EXTS:OFFS`): a 5 V pulse, with J21 set to match the input |
+| **External Sync Out** | BNC J12 | The same pulse as the camera trigger (the marker, or the Laser 1 copy) for other equipment, earlier or later by the calibrated offset (`:OUTP:EXTS:OFFS`): a 5 V pulse, with J21 set to match the input. The board calibrates the offset itself (`:OUTP:EXTS:CAL?`). |
 
 - Every signal to the cameras is **1.8 V** (IDS cameras, J22 open) or **3.3 V** (Prophesee EVK4
   cameras, J22 fitted). The laser outputs and External Sync Out are **5 V**.
@@ -266,6 +268,8 @@ The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#networ
 | `:OUTP?` | – | – | The arm state: `0` or `1` |
 | `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry. `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair, also while disarmed. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair), only while armed. |
 | `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. The firmware rounds the value one time, to the nearest clock cycle (decimals are permitted: `-11.4 NS`). Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in a flash sector of its own, and `*RST` keeps it. Set it while disarmed. |
+| `:OUTP:EXTS:CAL?`, `:OUTP:EXTS:CAL` | – | – | Self-calibration of the J12 offset (Rev 3 board, with the 15 V charger connected, while disarmed). The board measures the time from the camera trigger to J12 and sets `:OUTP:EXTS:OFFS` to the opposite value. The query returns `<code>,<measured>,<offset>,<remaining>`; code `0` = done. It takes approximately 0.2 s, and the cameras get trigger pulses during this time. The accuracy is a design estimate: it is not yet measured on a board. |
+| `:OUTP:EXTS:STOR?` | – | – | `1` if the flash holds the J12 offset that is in use; `0` if it holds none (a board that was not calibrated) or a different one. |
 | `:SYST:ERR?` | – | – | The next entry of the error queue, or `0,"No error"` |
 | `:SYST:ECHO ON` | – | off | A reply to each setting and error, for a terminal |
 | `*IDN?` | – | – | Board and firmware version (the git commit it was built from) |
@@ -289,13 +293,14 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
 | `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser |
 | `tools/piebv_sim/` | Simulator: the firmware's command code built for a computer, for trying the GUI and scripts without a board, and `scpi_check.py`, which checks the SCPI replies |
 | `tools/timing_check/` | Timing checks run on a computer |
 | `tools/cal_check/` | Check of the flash record of the J12 offset (`src/cal_store.h`), run on a computer |
+| `tools/extsync_cal_check/` | Check of the J12 self-calibration (`src/extsync_cal.h`) with simulated phase-detector data, run on a computer |
 | `tools/net_check/` | Checks of the network link's connection handling, run on a computer: against a model of lwIP, and against lwIP's own sources |
 | `tools/signal_sim/` | Transmission-line simulation of the timing nets (KiCad's ngspice) |
 | `PiEBV_Pico.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | **Current hardware:** KiCad project of the 4-layer board |

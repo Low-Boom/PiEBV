@@ -33,6 +33,7 @@ ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
 | `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](SIGNALS.md#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. Not connected on a Rev 1 board. |
+| `kPinCalAdc` | 26 (ADC0; Pico pin 31, J15 pad 10) | `CAL_ADC` | An input. The phase detector of the J12 self-calibration (Rev 3 board): XOR of trigger line 6 and the J12 driver output → 10 kΩ → 0.1 µF → GP26 ([Self-calibration of the offset](#self-calibration-of-the-offset)). Analog pin: no pulls, digital input buffer off. Not connected on a Rev 2 board. |
 
 **CH1 is the higher GPIO (GP13) and CH2 the lower (GP12).** The order is deliberate; don't "tidy"
 them into ascending order.
@@ -215,6 +216,119 @@ The sector is a log of 256 slots of 16 bytes:
 - The earlier record (`PCL1`, 16 bytes at byte 128 of the EEPROM sector, offset in whole ns) is not
   read. No board was built with it.
 - `tools/cal_check` checks the record, the scan and the write sequence on a computer.
+
+### Self-calibration of the offset
+
+`:OUTP:EXTS:CAL` and `:OUTP:EXTS:CAL?` let the board measure the J12 offset and set it
+(`src/extsync_cal.h`, `calibrateExtSync()` in `src/main.cpp`). The user's view is in
+[COMMANDS.md](../COMMANDS.md#external-sync-out-calibration). **Nothing in this section is measured
+on a board.** The numbers are design values, and the thresholds of the fit can need a change after
+the first board.
+
+**The phase detector (Rev 3 board).** One XOR gate (74LVC1G86, supply +VCAM) has these inputs:
+
+- camera trigger line 6 at the output of its buffer, through 750 Ω;
+- the output of the J12 driver (12 V swing) through a compensated divider (to approximately 3.8 V).
+
+Its output goes through 10 kΩ and 0.1 µF to GND (time constant 1 ms) to GP26 (ADC0, net
+`CAL_ADC`). So the voltage on GP26 is
+
+    V = V0 + VCAM × (time that the XOR output is high in one period) / period
+
+The camera trigger and the J12 pulse have the same width. If J12 is later than the trigger by x
+(positive or negative), the XOR output is high for |x| at the rising edges and for |x| at the
+falling edges. x = D + n × T, where D is the analog difference of the two paths at offset 0, n is
+the offset in cycles (−8 to +8) and T is one clock cycle. So V as a function of n is a V shape:
+two straight arms with opposite slopes, and the lowest point is at n0 = −D / T. One step of n
+is exactly T. Thus the n axis is the time scale, and the fit needs no value for VCAM, for the
+ADC gain or for V0.
+
+**The measurement set** (`extSyncCalRealize()`):
+
+| Item | Value | Reason |
+|---|---|---|
+| Trigger source | MARKer | The trigger and J12 run while DISARMED |
+| Period | 64 cycles (427 ns; 213 ns at 300 MHz) | A short period gives a large slope: VCAM × 2 / 64 for each cycle, 103 mV at 3.3 V and 56 mV at 1.8 V |
+| Trigger and J12 width | 24 cycles (160 ns; 80 ns at 300 MHz) | The XOR pulses of the two edges stay apart for \|x\| < 24 cycles. J12 has a duty of 37.5 % (the limit for R30 is 50 %). |
+| Offsets | −8 to +8 cycles, 17 points | The full range of `:OUTP:EXTS:OFFS` |
+| Laser channels | 3 cycles wide, 16 cycles apart | A valid load for `realizeTiming()`. The calibration does not start them. |
+| Pixel-reset gate | Off | The gate state machine stays stopped: the pixels are free |
+
+`tools/extsync_cal_check` checks that this set realizes for each offset at 150 MHz and at 300 MHz.
+
+**The sequence** (`calibrateExtSync()`):
+
+1. The command is refused while ARMED or while a laser start is pending (error -221), and if the
+   pulse hardware or pio1 does not run (error -240).
+2. For each offset: the firmware gates the laser pads LOW (they are LOW already), halts all five
+   state machines with their latches LOW, loads **only** the trigger and External Sync Out, and
+   starts these two together. CH1, CH2 and the pixel-reset gate stay halted. The firmware does
+   not call `laser::gateOpen()`.
+3. It waits 10 ms for the filter (15 ms for the first point), with the watchdog fed. Then it
+   reads ADC0 512 times (2 µs for each sample) and uses the mean.
+4. After the last point, **and after each failure in the sweep**, it calls
+   `restartPulses(g_rt, false)`: this loads and starts the user's pulse train again. The user's
+   parameters are never changed during the sweep, so nothing has to be copied back.
+5. `extSyncCalFit()` calculates the lowest point of the V shape. If the fit is good, the firmware
+   sets the offset to −(D + `kExtSyncCalBiasFs`) through `setExtSyncOffset()`: the same checks
+   and the same flash rules as `:OUTP:EXTS:OFFS` (not stored at 300 MHz: error 101). If the
+   fit is not good, nothing is set and nothing is stored.
+
+Time: 17 × (10 ms + approximately 1 ms) + 5 ms ≈ 0.2 s (calculated, not measured). The command
+loop does not run in this time. This is permitted only because the board is DISARMED: no DISARM
+can wait. The camera trigger lines and J12 carry the measurement pulses for this time.
+
+**The fit** (`extSyncCalFit()`), with all levels in ADC counts:
+
+- It uses only points that are 2 cycles or more away from the lowest point (first pass: from the
+  lowest sample; second pass: from the calculated lowest point). Near the lowest point the
+  response is rounded: the gate cannot make pulses shorter than 2 to 3 ns, and the two edges can
+  have different delays (up to approximately 1.5 ns). Farther away the two XOR pulses together
+  are 2 × |x| + a constant, where x is the **mean** of the offsets of the rising and the falling
+  edges. So D is this mean. The firmware cannot measure the two edges separately.
+- It fits a straight line to each arm and takes the point where the two lines cross. An arm with
+  1 or 2 points uses the slope of the other arm with the opposite sign, and only its level is
+  fitted.
+- It needs one point or more on each side. So the measuring range is |n0| ≤ 6 cycles:
+  ±40 ns at 150 MHz, ±20 ns at 300 MHz. The expected D is −10 to +31 ns (with margins): inside
+  the range at 150 MHz, not fully inside it at 300 MHz. D is an analog value, so the value from
+  150 MHz is correct at 300 MHz too, and the flash keeps it in fs.
+
+| Check | Limit | Result if it fails |
+|---|---|---|
+| A point at the top of the ADC range | ≥ 4079 counts | -340, `… at the top of the ADC range (GP26)` |
+| Flat: maximum − minimum | < 24 counts (19 mV) | mean < 100 counts: -241, `no phase detector signal on GP26 …`. Else: -241, `no J12 pulse: 15 V supply missing?` |
+| One arm only (the lowest point is at an end of the range) | a straight arm with a slope ≥ 24 counts for each cycle | -340, `out of range: J12 is more than 6 cycles … later` (or `earlier`) |
+| Slope of the long arm | ≥ 24 counts for each cycle (design: 70 at 1.8 V, 128 at 3.3 V) | -340, `… not a V shape …` |
+| The two slopes | opposite sign; sizes equal within 10 % (25 % for an arm of 2 points) | -340, `… not a V shape …` |
+| Largest residual of a fit point | ≤ 0.10 × slope + 2 counts | -340, `… not a V shape …` |
+
+Without the 12 V supply (15 V charger on J17), U19 is off and the J12 input of the detector stays
+low. The XOR output is then the trigger pulse for all offsets (37.5 % of VCAM): flat.
+
+**Limits of the result:**
+
+- The detector compares the signals on the board, at the buffer output and at the driver output.
+  The connectors and the cables are not in the measurement. `kExtSyncCalBiasFs` in `src/board.h`
+  is the fixed difference between the detector inputs and the connectors. It is added to the
+  measured value. Its default is 0: set it from the simulation of the board.
+- A fixed difference between pio0 and pio1 (see above) is in the measured value, as it must be.
+- The offset has steps of one cycle. After the calibration, up to half a cycle stays (3.333 ns;
+  1.667 ns at 300 MHz). The reply gives this remaining value.
+- Accuracy of the fit with simulated detector data (`tools/extsync_cal_check`): the largest error
+  of D is 0.06 ns at 150 MHz and 0.03 ns at 300 MHz. The data have these effects: an unknown
+  gain and offset, ADC noise of up to 3 counts for each sample, an ADC bow of 3 counts, a dead
+  zone or a rounded response of 3 ns, a rise/fall difference of ±1.5 ns and a pulse stretch of
+  2 ns. This is the error of the calculation only. The real detector can have effects that the
+  model does not have.
+- The ADC: `adc_gpio_init(26)` at boot makes GP26 an analog pin (no pulls, digital input buffer
+  off), because the pin is at an analog level all the time (RP2350-E9). `adc_init()` runs at
+  each calibration. clk_adc is 48 MHz from pll_usb at both system clocks. The firmware selects
+  only ADC0. GP29 (ADC3) is a pin of the radio on a Pico 2 W, and the firmware does not touch
+  it. The radio driver does not use the ADC on an RP2350.
+- "Not calibrated" is not a hardware fault: `:DIAG:HARD?` does not report it.
+  `:OUTP:EXTS:STOR?` gives `1` if the flash holds an offset record and this is the offset in use.
+- On a Rev 2 board GP26 is not connected, and the command fails with error -241.
 
 ## Pixel-reset gate (`:PIX:GATE`)
 

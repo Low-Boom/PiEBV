@@ -59,8 +59,9 @@ replace a scope check on the board.
 `tools/piebv_sim/` builds the firmware's command protocol (`src/protocol.cpp`) for a computer.
 `tools/piebv_sim/scpi_check.py` sends SCPI commands to it and compares each reply with the
 expected text: the common commands, the settings and the realized values, the header rules, the
-error queue, the echo switch and the Wi-Fi set-up. Run it after changing `src/protocol.*`,
-`src/pulse_timing.h` or `src/wifi_config.h`:
+error queue, the echo switch, the Wi-Fi set-up and the J12 self-calibration (with a simulated
+phase detector). Run it after changing `src/protocol.*`, `src/pulse_timing.h`,
+`src/extsync_cal.h` or `src/wifi_config.h`:
 
 ```
 cd tools/piebv_sim
@@ -89,6 +90,26 @@ g++ -std=c++17 -O2 -Wall -Wextra -o cal_check cal_check.cpp      # cal_check.exe
 It prints `cal_check: all checks passed`. A failed check prints its line, and the exit code is 1.
 The check does not cover `src/cal_store.cpp` (the flash calls and the layout check at start): see
 check 4 of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
+
+## J12 self-calibration check
+
+`tools/extsync_cal_check/` checks the J12 self-calibration (`src/extsync_cal.h`) on a computer.
+It has two parts. First, the pulse set of the measurement: it must realize for each offset from
+−8 to +8 cycles at 150 MHz and at 300 MHz. Second, the fit: `phase_model.h` makes the ADC values
+that the phase detector is expected to give, and the check compares the result of the fit with
+the delay that the model had. Run it after changing `src/extsync_cal.h` or `src/pulse_timing.h`:
+
+```
+cd tools/extsync_cal_check
+g++ -std=c++17 -O2 -Wall -Wextra -o extsync_cal_check extsync_cal_check.cpp      # .exe on Windows
+./extsync_cal_check
+```
+
+It prints the largest error of the fit and `extsync_cal_check: all checks passed`. A failed check
+prints its line, and the exit code is 1. The check does not cover the hardware: the phase
+detector, the ADC and the sequence in `src/main.cpp`. See
+[its README](../tools/extsync_cal_check/README.md) and check 4 of the
+[first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 
 ## Network check
 

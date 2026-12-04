@@ -23,6 +23,9 @@
 //     gating), OUTPut:EXTSync:OFFSet later (+) or earlier (-). The offset is a board
 //     calibration kept in flash (cal_store.h). pio0 has only four state machines;
 //     the RP2350 starts and stops pio0 and pio1 with one CTRL write.
+//   - CALADC (GP26, ADC0, an input): the phase detector of the J12 self-calibration
+//     (board Rev 3; extsync_cal.h). OUTPut:EXTSync:CALibrate measures the offset
+//     between J12 and the camera trigger with it and sets OUTPut:EXTSync:OFFSet.
 //   - SYNC (GP15): the continuous 1 MHz camera sync clock, clk_gpout1 dividing clk_sys
 //     by exactly 150, or 300 with the clock jumper (sync_clock.cpp). No PIO: it is
 //     independent of the laser timing, and it runs even if pio0 cannot be claimed.
@@ -62,6 +65,8 @@
 #include "board.h"
 #include "cal_store.h"
 #include "clock_mode.h"
+#include "extsync_cal.h"
+#include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
 #include "hardware/pio.h"
@@ -503,6 +508,102 @@ const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, con
     return nullptr;
 }
 
+// The ADC input of the phase detector (extsync_cal.h). Only GP26..GP28 (ADC0..ADC2) are
+// free analog pins: on a Pico 2 W, GP29 (ADC3) is a pin of the radio.
+static_assert(kPinCalAdc >= 26 && kPinCalAdc <= 28, "kPinCalAdc must be GP26, GP27 or GP28");
+constexpr uint kCalAdcInput = kPinCalAdc - 26;
+
+// The measurement bench of the J12 self-calibration (extSyncCalSweep()).
+struct CalBench {
+    // Loads the camera trigger and External Sync Out from `rt` and starts these two
+    // together. Every pulse state machine is halted first with its latch LOW, and CH1,
+    // CH2 and the pixel-reset gate stay halted: no laser channel runs during the
+    // calibration, and the laser gate stays closed.
+    const char *load(const RealizedTiming &rt) {
+        closeLaserGate();
+        const PulseGroup all = pulseGroup(GroupKind::All, rt);
+        stopPulseChannelsLow(all.ch, all.count);
+        if (!g_trigger.configure(pulseOutputCycles(rt, PulseOutput::Trigger)) ||
+            !g_extSync.configure(pulseOutputCycles(rt, PulseOutput::ExtSync))) {
+            return "pulse state machines could not be loaded";
+        }
+        PulseChannel *const run[] = {&g_trigger, &g_extSync};  // the first one is on pio0
+        startPulseChannelsInSync(run, std::size(run));
+        return nullptr;
+    }
+    // Waits for the 1 ms filter, then returns the mean of kExtSyncCalSamples conversions
+    // (2 us each) in ADC counts.
+    double measure(bool first) {
+        const uint64_t until = time_us_64() + (first ? kExtSyncCalFirstSettleUs : kExtSyncCalSettleUs);
+        while (time_us_64() < until) {
+            feedWatchdog();
+        }
+        adc_select_input(kCalAdcInput);
+        (void)adc_read();  // the first conversion after the input is selected is not used
+        uint32_t sum = 0;
+        for (uint32_t i = 0; i < kExtSyncCalSamples; ++i) {
+            sum += adc_read();
+        }
+        feedWatchdog();
+        return (double)sum / kExtSyncCalSamples;
+    }
+};
+
+// Protocol hook: the J12 self-calibration (OUTPut:EXTSync:CALibrate). `user` is the
+// parameter set in use; it is not changed here, and g_rt (its realized timing) stays the
+// record of what must run. Sequence:
+//  1. Refuse while ARMED or while a laser start is pending, and without the pulse hardware.
+//  2. The sweep: 17 offsets, each with the measurement set on the trigger and on J12 only
+//     (CalBench), about 11 ms each. The cameras receive these trigger pulses.
+//  3. Always: load and start the user's pulse train again (restartPulses(g_rt)).
+//  4. Fit. On success, set the offset to -D through setExtSyncOffset(): the same checks
+//     and the same flash rules as OUTPut:EXTSync:OFFSet. A failed fit sets nothing.
+void calibrateExtSync(const PulseParams &user, PulseParams *result, RealizedTiming *realized, ExtSyncCalReport *rep) {
+    auto fail = [rep](int code, const char *why) {
+        rep->code = code;
+        snprintf(rep->why, sizeof(rep->why), "%s", why);
+    };
+    if (g_armed || g_startPending) {
+        return fail(-221, "DISARM first: the calibration puts its own pulses on the camera trigger and J12");
+    }
+    if (!g_pioReady || !g_configured) {
+        return fail(-240, g_hwWhy[0] ? g_hwWhy : g_loadFailWhy ? g_loadFailWhy : "pulse outputs not running");
+    }
+    if (!g_extReady) {
+        return fail(-240, g_extWhy ? g_extWhy : "J12 (External Sync Out) off");
+    }
+    adc_init();  // resets the ADC block and waits until it is ready; clk_adc is 48 MHz at both system clocks
+    CalBench bench;
+    double v[kExtSyncCalPoints];
+    const char *sweepWhy = extSyncCalSweep(clkHz(), bench, v);
+    // The user's pulse train again, whatever happened in the sweep.
+    if (const char *why = restartPulses(g_rt, false)) {
+        return fail(-240, pulseLoadFailed(why));
+    }
+    if (sweepWhy) {
+        return fail(-240, sweepWhy);
+    }
+    if (!extSyncCalEvaluate(v, clkHz(), kExtSyncCalBiasFs, rep)) {
+        return;  // rep holds the error; nothing is set and nothing is stored
+    }
+    PulseParams candidate = user;
+    candidate.extSyncOffsetFs = -rep->delayFs;
+    RealizedTiming rt;
+    const char *notSaved = nullptr;
+    if (const char *why = setExtSyncOffset(candidate, &rt, &notSaved)) {
+        return fail(-221, why);  // e.g. the offset does not fit with the user's MARKERWIDTH; all is as before
+    }
+    rep->notSaved = notSaved;
+    *result = candidate;
+    *realized = rt;
+}
+
+// Protocol hook: the flash holds an offset record, and it is the offset in use.
+bool extSyncOffsetStored() {
+    int64_t fs = 0;
+    return cal::load(&fs) == cal::Stored::Valid && fs == g_params.extSyncOffsetFs;
+}
+
 // Protocol hook: the read-outs of the DIAGnostic queries.
 void systemInfo(SystemInfo *s) {
     if (g_hwWhy[0]) {
@@ -605,6 +706,10 @@ void setup() {
     gpio_put(kPinArmedLed, false);
     gpio_set_dir(kPinArmedLed, GPIO_OUT);
     captureResetInfo();  // before wdt_begin() (SCRATCH4)
+    // The phase-detector input (Rev 3 board; not connected on Rev 2): an analog pin, with
+    // no pulls and the digital input buffer off from the start. The pad sits at an analog
+    // level all the time, and an enabled input buffer would draw current there (RP2350-E9).
+    adc_gpio_init(kPinCalAdc);
     g_lastLaserPeriodCycles = clkHz();  // worst case (1 s at FREQ = 1 Hz): covers a reset while armed
 
     // SYNC first and on its own: it uses the clock generator, not PIO, so a pio0
@@ -660,7 +765,8 @@ void setup() {
     net::begin();  // the stored Wi-Fi set-up (a flash read); the radio starts at the end of setup()
     const char *why = g_protocol.begin(
         &g_params, ProtocolHooks{applyPulseParams, setArmed, isArmed, startPendingUs, systemInfo, identity, wifiGet,
-                                 net::kAvailable ? wifiSet : nullptr, net::netInfo, setExtSyncOffset});
+                                 net::kAvailable ? wifiSet : nullptr, net::netInfo, setExtSyncOffset, calibrateExtSync,
+                                 extSyncOffsetStored});
     if (!g_pioReady) {
         why = "pio0 unavailable (state machine already claimed or instruction memory full)";
     } else if (!syncReady) {  // not reachable with the static_assert on kPinSync; reported, not ignored
