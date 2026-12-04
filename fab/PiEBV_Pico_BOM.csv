@@ -37,7 +37,7 @@
 "U14","CH224A","Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm","1","","C42459160"
 "U15","AP63205WU","Package_TO_SOT_SMD:TSOT-23-6_HandSoldering","1","","C2071056"
 "U16","LM66100DCK","Package_TO_SOT_SMD:SOT-363_SC-70-6","1","","C2869734"
-"U17","LT3065EMSE#PBF (Analog Devices, adjustable, MSOP-12 with exposed pad)","Package_SO:MSOP-12-1EP_3x4.039mm_P0.65mm_EP1.651x2.845mm","1","","C670156"
+"U17","LT3065EMSE#TRPBF (Analog Devices, adjustable, MSOP-12 with exposed pad; tape and reel; part marking 3065)","Package_SO:MSOP-12-1EP_3x4.039mm_P0.65mm_EP1.651x2.845mm","1","","C670157"
 "U18","TPS3700DDCR","Package_TO_SOT_SMD:SOT-23-6","1","","C33002"
 "U20","TPS2116DRLR (TI power mux, SOT-583; +VCAM = +1V8 or +3V3)","Package_TO_SOT_SMD:SOT-583-8","1","","C3235557"
 "U24","L78M12ABDT-TR (ST 12 V 0.5 A linear regulator, DPAK; fan supply from VBUS_PD)","Package_TO_SOT_SMD:TO-252-2","1","","C61534"

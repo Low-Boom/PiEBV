@@ -37,7 +37,7 @@ C17629) and 29 are extended parts. The lines with the smallest stock:
 
 | Ref | Part | LCSC | JLCPCB stock | Other listing of the same part |
 |---|---|---|---|---|
-| U17 | LT3065EMSE#PBF | C670156 | 17 | LT3065EMSE#TRPBF, C670157: 39 |
+| U17 | LT3065EMSE#TRPBF (tape) | C670157 | 39 | LT3065EMSE#PBF (tube), C670156: 17 |
 | U9 | NCP718BSN180T1G | C892792 | 152 | none (the TECH PUBLIC part C18212639 is not the specified part) |
 | U2, U4, U6 | SN74LVC04ADR | C485074 | 222 | none in SOIC-14 |
 | R6, R7, R30 | 68 Ω 1 % 2 W, PS122WF680JT4E | C2793964 | 704 | |
@@ -65,9 +65,13 @@ Not possible: CJ431 (C3113, basic) for U25. Its minimum cathode current is 1 mA 
 supplies 0.83 mA at the threshold; its pin assignment was not examined.
 
 **Tube and tape.** All SMD lines are on tape, but two: U14 (CH224A, tube; no tape listing in the
-library) and U17 (LT3065EMSE#PBF, tube). The tape listing of U17 is LT3065EMSE#TRPBF (C670157,
-stock 39). The JLCPCB description of C670157 says "5V Fixed", which disagrees with the part
-number (the adjustable type). Examine the data sheet link of that listing before a change.
+library) and U17. U17 was changed on 2026-12-04 from LT3065EMSE#PBF (C670156, tube) to the tape
+listing LT3065EMSE#TRPBF (C670157). The JLCPCB description of C670157 says "5V Fixed". This is an
+error in the library data: the data sheet of the listing (Analog Devices, LT3065 Series, Rev. D,
+the same file as for C670156) gives LT3065EMSE#TRPBF as the tape and reel form of the adjustable
+LT3065EMSE#PBF, part marking `3065`. The fixed 5 V part is LT3065EMSE-5#TRPBF, marking `30655`.
+On the first board, read the marking of U17 (`3065`) and measure `+12V` at TP4 (approximately
+11.8 V).
 
 **Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
 
