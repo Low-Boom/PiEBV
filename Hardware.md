@@ -2,8 +2,9 @@
 
 This page is the bench reference for the PiEBV board: the parts, the pins, the limits, the jumpers and the LEDs. The board has a socketed Raspberry Pi Pico 2 W on 4 copper layers. To *use* the board, see the [README](README.md). The reasons, the analysis and the history are in the [design notes](docs/DESIGN_NOTES.md).
 
-> **Branch `pcb-reroute`:** the board was routed again and a VBUS gate was added. The board views,
-> the positions and the power description on this page are those of the board before the re-route.
+> **Re-route (2026-12-04):** the board was routed again and a VBUS gate was added. The board views
+> on this page show the re-routed board. The positions and the power description on this page are
+> those of the board before the re-route.
 > The facts of the new board are in [docs/design/REROUTE.md](docs/design/REROUTE.md).
 
 **Board revision 2** (2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. DRC gives one accepted warning on the U14 footprint (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)). Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
@@ -32,7 +33,7 @@ In this document:
 
 ## Board views
 
-Images of the Rev 2 board, made by `tools/rev2/images.sh` from `PiEBV_Pico.kicad_pcb`.
+Images of the re-routed Rev 2 board (2026-12-04), made by `tools/rev2/images.sh` and `tools/rev2/svg2png.js` from `PiEBV_Pico.kicad_pcb`.
 
 **Top view (3-D render)**
 
@@ -62,7 +63,7 @@ Images of the Rev 2 board, made by `tools/rev2/images.sh` from `PiEBV_Pico.kicad
 
 ![In2.Cu](docs/img/layer_3_In2_Cu.png)
 
-**In2.Cu power islands (colour map) with the B.Cu tracks**
+**In2.Cu power islands (colour map) with the plane vias and the part outlines**
 
 ![In2 power islands](docs/img/in2_islands.png)
 
