@@ -71,7 +71,10 @@ error in the library data: the data sheet of the listing (Analog Devices, LT3065
 the same file as for C670156) gives LT3065EMSE#TRPBF as the tape and reel form of the adjustable
 LT3065EMSE#PBF, part marking `3065`. The fixed 5 V part is LT3065EMSE-5#TRPBF, marking `30655`.
 On the first board, read the marking of U17 (`3065`) and measure `+12V` at TP4 (approximately
-11.8 V).
+11.8 V). JLCPCB has another land pattern for C670157 (lead span 4.9 mm; 5.0 mm for
+C670156). The rotation is the same and the centre moved by 0.003 mm. `tools/jlc_cpl` flags the pad
+fit (0.23 mm, above its 0.2 mm limit): this is the land-pattern difference. Check U17 in the
+placement preview.
 
 **Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
 
