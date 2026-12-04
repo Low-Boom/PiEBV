@@ -27,6 +27,45 @@ The files in `fab/` (Gerbers, drill files, BOM, JLC BOM, placement) are those of
 (made on 2026-12-04 with `tools/reroute/fab.sh`, `tools/rev2/cpl.py` and `tools/jlc_cpl`). See
 [Fabrication check](#fabrication-check).
 
+## Rev 3: trigger selection in firmware (2026-12-04)
+
+The jumper J10 and the resistor R19 are removed. The firmware selects the source of the camera
+trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows `PiEBV Rev 3`.
+
+| Signal | Rev 2 | Rev 3 |
+|---|---|---|
+| Camera trigger (U5 input) | `PWM_TRIG_TAP`, from J10: GP11 (marker) or GP13 through R19 (Laser 1 pulse) | `PWM_Trig`, GP11 directly. The firmware makes the marker or a copy of the Laser 1 pulse |
+| External Sync Out (U19 input) | `PWM_TRIG_TAP`, a hardware copy of the camera trigger | `EXT_SYNC_GPIO`, GP9 (J14 pad 12). The firmware sets the offset to the camera trigger |
+| Laser 1 pulse line (GP13) | branch to R19 and J10 | no branch to a jumper |
+
+- **Parts.** Removed: J10, R19. New: R77 (10 kΩ, `EXT_SYNC_GPIO` to GND), 4.4 mm from U19 pin 2.
+  R9 (10 kΩ, `PWM_Trig` to GND) moved to the U5 input. R9 and R77 hold the two lines low before
+  the Pico drives them. The board has 175 footprints; 165 are placed parts.
+- **`PWM_Trig`** (GP11 to U5 pin 2): 58.8 mm on F.Cu, no via, above the GND plane In1. The track
+  goes between the two pins of J20.
+- **`EXT_SYNC_GPIO`** (GP9 to U19 pin 2): 119.3 mm on F.Cu, no via, above the GND plane In1. It
+  uses the track position of the earlier `PWM_Trig` at y = 60.7 mm, then goes below U8 (between
+  its two pad rows) to U19. It is parallel to `_PULSE_OUT_CH2` for 4.0 mm with a gap of 0.22 mm
+  near the Pico socket, as the earlier `PWM_Trig` track was.
+- **Laser pulse lines.** R17 (CH1) and R18 (CH2) are each on a branch of 1.80 mm at x = 190 mm.
+  The 22 mm balance branch of R18 is removed, because CH1 no longer has the R19 and J10 branch.
+  The two lanes keep equal lengths. This change was not simulated again (`tools/signal_sim`
+  needs ngspice).
+- **`CLK_SEL`** is on F.Cu below J20 (32.7 mm). A B.Cu track beside J20 pin 2 closed the thermal
+  spokes of that pin.
+- **Silkscreen.** The J10 texts are removed. The row `J10/J21` of the offset field is now `J21`.
+- **Checks.** DRC with zones filled again: 0 violations, 0 warnings, 0 unconnected items, 0 parity
+  differences. ERC: 0. Camera line lengths: unchanged. Drill files against the board: equal
+  (126 holes of 1.0 mm; three fewer than Rev 2). BOM, JLC BOM and placement file against the
+  board: no differences. `tools/jlc_cpl` marks no part.
+- **Firmware.** A Rev 3 board needs firmware that drives GP9. With earlier firmware, J12 stays
+  low. See [FIRMWARE_HW.md](FIRMWARE_HW.md).
+- **Tools.** `tools/reroute/prune_pcb.py` removes J10, R19 and their texts from the start board.
+  `route_rest.py` routes `PWM_Trig`, `EXT_SYNC_GPIO` and `CLK_SEL` on F.Cu first.
+
+The sections below describe the Rev 2 state of the re-routed board. Where they name J10, R19 or
+`PWM_TRIG_TAP`, this section replaces them.
+
 ## What changed
 
 1. **Schematic.** One A2 sheet, drawn again in framed blocks. The netlist is the same as before,
@@ -106,10 +145,10 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
 
 | Layer | Contents |
 |---|---|
-| F.Cu | tracks (1957 mm), GND fill |
+| F.Cu | tracks (2004 mm), GND fill |
 | In1.Cu | GND plane, no tracks |
 | In2.Cu | power islands in a GND fill, no tracks |
-| B.Cu | tracks (1158 mm), GND fill |
+| B.Cu | tracks (1141 mm), GND fill |
 
 238 vias, all 0.6 mm pad with 0.3 mm hole; 111 of them are GND vias. All vias are tented. Track
 widths: 0.2 mm (fine-pitch escapes), 0.25 mm (signals), 0.3 mm (camera lines, laser lines, plane

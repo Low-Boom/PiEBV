@@ -82,15 +82,12 @@ T('/_PULSE_OUT_CH2', lane2(v['CH2']))
 print('Pico pin to R25/R26 pad: CH1 %.3f mm, CH2 %.3f mm (before: %.3f, %.3f)'
       % (total('CH1', v['CH1']), total('CH2', v['CH2']), t1, t2))
 y1, y2 = pad('U7.2')[1], pad('U8.2')[1]
-r19, r17, r18 = pad('R19.1'), pad('R17.1'), pad('R18.1')
-T('/_PULSE_OUT_CH1', [(r19[0], y1), r19, r17])                # R19 (to J10) and pull-down R17
-# Pull-down R18 on a long branch: a balance stub. Its capacitance on CH2 balances the R19 / R17 / J10
-# branch on CH1, so that the two pulses get to U7 and U8 at the same time (tools/signal_sim).
-STUB = float(sys.argv[2]) if len(sys.argv) > 2 else 22.8      # mm, branch length from the lane to R18.1
-yr = y2 + 1.3                                                 # the row below the lane, above J20
-yb = yr + (STUB - 14.25) / 2                                  # depth of the U at the start of the branch
-stub = [(180.0, y2), (180.0, yb), (182.0, yb), (182.0, yr), (192.1, yr), r18]
-print('CH2 balance stub: %.2f mm' % T('/_PULSE_OUT_CH2', stub))
+r17, r18 = pad('R17.1'), pad('R18.1')
+# Pull-downs R17 (CH1) and R18 (CH2): one short branch each, at a right angle to the lane at the same x and of
+# the same length, so that the two pulses get to U7 and U8 at the same time. (J10 and R19 are removed.)
+assert abs(r17[0] - r18[0]) < 0.01 and abs(abs(r17[1] - y1) - abs(r18[1] - y2)) < 0.01, 'pull-down branches differ'
+print('pull-down branches: CH1 %.2f mm, CH2 %.2f mm'
+      % (T('/_PULSE_OUT_CH1', [(r17[0], y1), r17]), T('/_PULSE_OUT_CH2', [(r18[0], y2), r18])))
 
 # ---- PWM_1MHz: Pico pin (J14.20) -> U1. B.Cu below the CH2 lane, above the +5V island only; the via is
 # before the +VCAM island, so the line does not cross an island gap. The router adds the other branch.

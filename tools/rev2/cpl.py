@@ -62,6 +62,8 @@ def key(r):
 
 order = [r[0] for r in rows[1:]] + sorted((r for r in pn if r not in corr), key=key)
 for ref in order:
+    if ref not in pn:
+        continue                                 # a part that the new board does not have
     X, Y, A, fp, attr = pn[ref]
     if ref.startswith("MH") or attr & pcbnew.FP_EXCLUDE_FROM_POS_FILES:
         continue

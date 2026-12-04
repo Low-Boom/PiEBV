@@ -72,6 +72,17 @@ s.new_part('R76', 'R10', 'Device:R_Small', '100k', R08, 'Pulls VBUS_SW to GND wh
 s.new_part('C40', 'C11', 'Device:C', '1uF', C08, 'U16 input capacitor, at the pin', {'1': '+5V_PD', '2': 'GND'})
 s.new_part('C41', 'C11', 'Device:C', '1uF', C08, 'U16 output capacitor, at the pin', {'1': '+5V', '2': 'GND'})
 s.new_part('C42', 'C4', 'Device:C', '0.1uF', C08, 'U10 supply capacitor', {'1': '+5V', '2': 'GND'})
+# ---- Trigger selection in firmware: J10 and R19 are removed --------------------------------------------
+# GP11 drives the camera trigger buffer U5 directly. U19 (External Sync Out) has its own pin, GP9.
+assert nets[('U19', '2')] == 'PWM_TRIG_TAP' and nets[('J14', '12')].startswith('unconnected-')
+s.remove_part('J10')
+s.remove_part('R19')
+for k in [k for k in s.nets if k[0] in ('J10', 'R19')]:
+    del s.nets[k]
+s.nets[('U5', '2')] = s.nets[('R9', '1')] = 'PWM_Trig'
+s.nets[('U19', '2')] = s.nets[('J14', '12')] = 'EXT_SYNC_GPIO'
+s.new_part('R77', 'R9', 'Device:R_Small', '10k', R08, 'Holds the U19 input low before GP9 is driven',
+           {'1': 'EXT_SYNC_GPIO', '2': 'GND'})
 s.new_part('C39', 'C11', 'Device:C', '1uF', C08, 'Q3 gate to source: slow turn-on (about 3.4 ms)', {'1': 'VBUS_PD', '2': GATE})
 
 U = 2.54
@@ -240,15 +251,15 @@ s.place('C5', ax + 11 * U, uy + 9 * U)
 s.place('C42', ux - 4 * U, uy + 11 * U)
 s.text(ux - 2 * U, uy + 13 * U, 'C42 is at U10.', 1.0)
 tx, ty = P(142, 213)
-s.place('J10', tx, ty)
-s.place('R19', tx + 9 * U, ty - U, 270)
-s.wire('J10.1', 'R19.2')
-s.wire('J10.2', (tx + 24 * U, ty))
-s.label((tx + 24 * U, ty), 'PWM_TRIG_TAP', 'r')
-s.place('R9', tx + 22 * U, ty + 2 * U)
-s.wire('R9.1', (None, ty))
-s.txt('J10', (-1, -6), (-1, 6.5))
-s.text(tx + 80, ty + 2, 'J10 camera trigger source:\n1-2 = Laser 1 pulse, 2-3 = marker (PWM_Trig)', 1.0)
+s.place('R9', tx + 4 * U, ty + 2 * U)
+s.wire('R9.1', (None, ty), (tx + 12 * U, ty))
+s.label((tx + 12 * U, ty), 'PWM_Trig', 'r')
+s.place('R77', tx + 30 * U, ty + 2 * U)
+s.wire('R77.1', (None, ty), (tx + 38 * U, ty))
+s.label((tx + 38 * U, ty), 'EXT_SYNC_GPIO', 'r')
+s.text(tx + 150, ty - 2, 'The firmware selects the camera trigger (GP11): marker or copy of the Laser 1 pulse.\n'
+       'External Sync Out (J12) has its own pin (GP9); the firmware sets its offset to the camera trigger.\n'
+       'R9 and R77 hold the two lines low before the Pico drives them.', 1.0)
 
 # =================================================================================================
 # Row C: output drivers and output stages
