@@ -620,5 +620,31 @@
    "PIXRST_GATE": "none on this board; the rows give the effect of one crossing, for reference"
   }
   }
+ },
+ "rev3": {
+  "_note": "Rev 3 board: J10 and R19 removed; GP11 -> U5 only (PWM_Trig), GP9 -> U19 on its own net (EXT_SYNC_GPIO). Used by rev3_sim.py.",
+  "r77": 10000.0,
+  "r77_src": "R77, pull-down on EXT_SYNC_GPIO near U19 (value field of the footprint in PiEBV_Pico.kicad_pcb: 10k)",
+  "ext_sync_pad": "J14.12",
+  "pio": {
+   "clk_mhz": [
+    150.0,
+    300.0
+   ],
+   "shift_cycles": 8,
+   "src": "src/pulse_timing.h: kExtSyncLeadCycles K = 8; External Sync Out offset = -K .. +K PIO cycles against the camera trigger, > 0 = J12 later"
+  },
+  "xtalk": {
+   "aggressor": "EXT_SYNC_GPIO",
+   "victim": "_PULSE_OUT_CH2",
+   "length_mm": 4.0,
+   "centre_mm": 0.5,
+   "edge_gap_mm": 0.225,
+   "widths_mm": [
+    0.25,
+    0.3
+   ],
+   "src": "Track segments in PiEBV_Pico.kicad_pcb, F.Cu: EXT_SYNC_GPIO at y = 60.70 mm (0.25 mm wide), _PULSE_OUT_CH2 at y = 61.20 mm (0.30 mm wide), both from x = 172.0 to 176.0 mm"
+  }
  }
 }

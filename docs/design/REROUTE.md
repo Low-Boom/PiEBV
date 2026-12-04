@@ -49,8 +49,20 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   near the Pico socket, as the earlier `PWM_Trig` track was.
 - **Laser pulse lines.** R17 (CH1) and R18 (CH2) are each on a branch of 1.80 mm at x = 190 mm.
   The 22 mm balance branch of R18 is removed, because CH1 no longer has the R19 and J10 branch.
-  The two lanes keep equal lengths. This change was not simulated again (`tools/signal_sim`
-  needs ngspice).
+  The two lanes keep equal lengths.
+- **Simulation** (`tools/signal_sim/rev3_sim.py`, results in `results_rev3.md`; 4 mA GPIO drive):
+  - CH1 minus CH2 at U7/U8: -0.026 to -0.017 ns (Rev 2 with J10 on 2-3: -0.021 to -0.001 ns).
+  - GP11 to the camera trigger pins at +VCAM 1.8 V, rising edge: 6.40 / 10.46 / 18.68 ns
+    (min / typ / max).
+  - GP9 to J12, 50 ohm mode, rising edge: 9.95 / 21.19 / 32.47 ns.
+  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`: -9.37 to +27.56 ns over both +VCAM
+    settings, both driver dies, both J21 modes and both edges.
+  - The +/-8 cycle range of `:OUTP:EXTS:OFFS` covers this range. The largest remaining offset is
+    3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the +27.56 ns case uses all 8 cycles.
+    With both GPIO pads at the datasheet floor (not part of the paired corners) the offset can
+    reach -10.00 to +30.78 ns, which needs 9 cycles at 300 MHz.
+  - Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` is a hand estimate, not a simulation:
+    at most 35 mV at U8 pin 2 and 31 ps of edge shift at 4 mA drive.
 - **`CLK_SEL`** is on F.Cu below J20 (32.7 mm). A B.Cu track beside J20 pin 2 closed the thermal
   spokes of that pin.
 - **Silkscreen.** The J10 texts and the field `J12-TRIG OFFSET (MEASURED)` are removed. The firmware

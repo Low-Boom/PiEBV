@@ -25,6 +25,10 @@ NETS = ["PWM_Trig", "PWM_TRIG_TAP", "CH1_J10", "_PULSE_OUT_CH1", "_PULSE_OUT_CH2
 # and the pixel-reset lines with their header side (R64-R69)
 NETS_C = ["Trigger%d_C" % i for i in range(1, 7)] + ["Sync%d_C" % i for i in range(1, 7)] + \
          ["TDRSTN%d" % i for i in range(1, 7)] + ["TDRSTN%d_C" % i for i in range(1, 7)]
+# Rev 3: GP9 -> U19.2 (External Sync Out driver) on its own net; J10 and R19 are removed, so the two nets
+# of NETS_OLD are not on that board
+NETS_REV3 = ["EXT_SYNC_GPIO"]
+NETS_OLD = ["PWM_TRIG_TAP", "CH1_J10"]
 
 # Signal source pad per net (tree root). Fallback: first pad.
 ROOT = {"PWM_Trig": "J14.15", "PWM_TRIG_TAP": "J10.2", "CH1_J10": "R19.2",
@@ -33,7 +37,7 @@ ROOT = {"PWM_Trig": "J14.15", "PWM_TRIG_TAP": "J10.2", "CH1_J10": "R19.2",
         "CH1_DRIVE": "R6.2", "CH2_DRIVE": "R7.2", "CH1_OUT": "J18.2", "CH2_OUT": "J19.2",
         "CH1_TERM": "J18.3", "CH2_TERM": "J19.3", "EXT_SYNC_DRIVE_RAW": "U19.7",
         "EXT_SYNC_DRIVE": "R30.2", "EXT_SYNC_OUT": "J21.2", "EXT_SYNC_TERM": "J21.3",
-        "TRIG_N": "U5.4", "SYNC_N": "U1.4"}
+        "TRIG_N": "U5.4", "SYNC_N": "U1.4", "EXT_SYNC_GPIO": "J14.12"}
 for i in range(1, 7):
     ROOT["Trigger%d" % i] = "U6.%d" % [2, 4, 6, 8, 10, 12][i - 1]
     ROOT["Sync%d" % i] = "U2.%d" % [2, 4, 6, 8, 10, 12][i - 1]
@@ -56,7 +60,7 @@ PIN = {
                     "8": "4Y", "9": "4A", "10": "5Y", "11": "5A", "12": "6Y", "13": "6A", "14": "VCC"},
 }
 # Raspberry Pi Pico 2 W pinout (Pico 2 W datasheet, pinout figure): physical pin -> GPIO.
-PICO = {"14": "GP10", "15": "GP11", "16": "GP12", "17": "GP13"}
+PICO = {"12": "GP9", "14": "GP10", "15": "GP11", "16": "GP12", "17": "GP13"}
 
 nm2mm = lambda v: v / 1e6
 
@@ -180,7 +184,10 @@ class UF:
 
 def main():
     b = pcbnew.LoadBoard(BOARD)
-    NETS.extend(n for n in NETS_C if b.FindNet(n) is not None or b.FindNet('/' + n) is not None)      # Rev 2 boards only
+    on_board = lambda n: b.FindNet(n) is not None or b.FindNet('/' + n) is not None
+    NETS.extend(n for n in NETS_C if on_board(n))                      # Rev 2 boards only
+    NETS.extend(n for n in NETS_REV3 if on_board(n))                   # Rev 3 boards only
+    NETS[:] = [n for n in NETS if n not in NETS_OLD or on_board(n)]    # Rev 1 / Rev 2 boards only
     LN = lambda l: b.GetLayerName(l)
     # ---------------- stackup
     # stackup block parsed from the file text (BOARD_STACKUP is not wrapped in KiCad 10 python)

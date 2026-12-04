@@ -24,6 +24,8 @@ value in `devices.json`. The last results are in `results.md`.
 | `results.md` | Output. The tables for all cases, the hand-calculation checks and the gate calibration. |
 | `results.json` | Output. The same results as numbers, for other scripts. |
 | `rev2_sim.py` | The Rev 2 cases (see [Rev 2 cases](#rev-2-cases)). Uses the models of `signal_sim.py` and the block `rev2` of `devices.json`. Writes `results_rev2.md` and `results_rev2.json`. |
+| `rev3_sim.py` | The Rev 3 cases (see [Rev 3 cases](#rev-3-cases)). Uses the models of `signal_sim.py`, `geometry_rev3.json` and the block `rev3` of `devices.json`. Writes `results_rev3.md` and `results_rev3.json`. |
+| `geometry_rev3.json` | Input of `rev3_sim.py`. The routed geometry of the Rev 3 board, made by `extract_geometry.py`. |
 
 ## Run
 
@@ -41,9 +43,10 @@ cd tools/signal_sim
 ```
 python3 signal_sim.py
 python3 rev2_sim.py
+python3 rev3_sim.py
 ```
 
-The run takes about 1.5 to 4 min (169 ngspice runs); `rev2_sim.py` takes about 1 min (154 runs). The script prints `results.md` and then the number
+The run takes about 1.5 to 4 min (169 ngspice runs); `rev2_sim.py` takes about 1 min (154 runs); `rev3_sim.py` takes about 1 min (117 runs). The script prints `results.md` and then the number
 of runs and the time. Set `KICAD_BIN` to use a KiCad `bin` folder in a different location. If ngspice
 stops with an error, the script writes the netlist to `failed_netlist.cir` and stops.
 
@@ -172,3 +175,46 @@ source. The overshoot results of case 2 depend on them. Measure before you rely 
 
 **The sense dividers are also in `signal_sim.py`:** `add_chain()` puts R_top, C_top, R_bot and
 C_bot of `rev2.sense` on each driver output, so `results.md` has the Rev 2 output levels.
+
+## Rev 3 cases
+
+The Rev 3 board has no J10 and no R19. GP11 (J14.15) drives only U5.2 (`PWM_Trig`, pull-down R9).
+GP9 (J14.12) drives U19.2 on its own net (`EXT_SYNC_GPIO`, pull-down R77). The firmware can shift
+the GP9 pulse against GP11 by -8 to +8 PIO cycles (`EXTSYNCOFFSET`; positive = J12 later).
+
+`PiEBV_Pico.kicad_pcb` is the Rev 3 board. `geometry.json` stays the Rev 2 geometry: `signal_sim.py`
+and `rev2_sim.py` need the nets `PWM_TRIG_TAP` and `CH1_J10`, which Rev 3 does not have. Make the
+Rev 3 geometry with:
+
+```
+PIEBV_GEOMETRY=geometry_rev3.json python3 extract_geometry.py
+```
+
+The extractor adds `EXT_SYNC_GPIO` when the board has it, and leaves out `PWM_TRIG_TAP` and
+`CH1_J10` when the board does not have them. `rev3_sim.py` reads `geometry_rev3.json`
+(`PIEBV_GEOMETRY_REV3` sets another file) and `geometry.json` (for the Rev 2 column of case 1). It
+has its own stage A (four pads, four nets, R9, R77, R17, R18). All other stages, the device models,
+the corners and the reference levels are those of `signal_sim.py`. The last results are in
+`results_rev3.md`.
+
+| Case | Question | Result (see `results_rev3.md` for the tables) |
+|---|---|---|
+| 1 | CH1-to-CH2 skew at U7.2 / U8.2 and at J7 / J8, against Rev 2 with J10 on 2-3 | 4 mA slow, all GPIO corners, both edges, AHCT threshold band: -0.026 to -0.017 ns at U7 / U8 (Rev 2: -0.021 to -0.001 ns) and 0.002 to 0.012 ns at J7 / J8 (Rev 2: 0.006 to 0.017 ns). |
+| 2 | GP11 edge to the camera trigger at J1-J6 pin 4 | Mean of J1-J6, rise, min / typ / max: 6.40 / 10.46 / 18.68 ns at `+VCAM` 1.8 V and 5.23 / 7.84 / 10.71 ns at 3.3 V. Largest J1-J6 spread 0.24 ns. |
+| 3 | GP9 edge to J12 | New die, rise, min / typ / max: 9.95 / 21.19 / 32.47 ns (50 ohm mode), 10.48 / 21.92 / 33.23 ns (Hi-Z mode). Older die, 50 ohm mode: 9.91 / 17.29 / 28.52 ns. |
+| 4 | J12 minus camera trigger with shift 0, the best shift and the residual | Offsets from -9.37 ns to +27.56 ns (both `+VCAM` settings, both dies, both J21 modes, both edges). New die, 50 ohm mode, 1.8 V, rise: -8.24 / 10.74 / 25.67 ns. 150 MHz: shifts -4 to +1 cycles, residual 3.32 ns or less. 300 MHz: shifts -8 to +3 cycles, residual 1.62 ns or less. +/- 8 cycles covers every offset at both clocks. At 300 MHz the largest offset uses all 8 cycles. With the GPIO on the Table 1683 floor (not one of these corners) the largest offset is 30.78 ns, which needs -9 cycles at 300 MHz. |
+| 5 | Overshoot and ring-back at U5.2, U19.2 and the GP9 / GP11 pads | 4 mA slow: pads -0.34 V to 3.53 V (limit 3.8 V), U5.2 -0.46 V to 3.72 V, U19.2 -0.88 V to 3.81 V. No ring-back enters a threshold band. No limit is exceeded. 8 mA fast and 12 mA fast exceed 3.8 V at the pads. |
+| 6 | Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` (4.0 mm parallel on F.Cu, 0.50 mm centre to centre) | Hand estimate, not a simulation: 35 mV or less at U8.2 and 31 ps or less on a CH2 edge (4 mA slow). |
+
+**Offsets.** Case 4 pairs the corners as the offset table of `results.md` does: the two paths share
+the GPIO corner, and the device corners are independent (min = J12 fast with cameras slow). One
+board has one offset. Measure it and set `EXTSYNCOFFSET`. One shift moves both edges; the rise and
+fall offsets differ by 1.5 ns or less.
+
+**Crosstalk.** The model has no coupled lines. Case 6 uses the rule k = 1 / (1 + (D / H)^2) (H. Johnson,
+High-Speed Digital Design, chapter 5) with the stackup of `geometry_rev3.json`, the track positions
+of the board file (`rev3.xtalk` in `devices.json`) and the simulated GP9 pad waveform. It is an upper
+estimate, not checked by a field solve or a measurement.
+
+**Estimates.** `rev3_sim.py` adds no device estimates. R77 (10 kohm) is the value on the board. The
+3.3 V camera gate values are the estimates of `rev2.gates_3v3`.
