@@ -201,8 +201,9 @@ only while ARMED). It is built like a laser output, so the levels are the same:
   output of the J12 driver. The cables are not in the measurement. If the cable on J12 and the
   camera cables have different delays, add the difference by hand with `:OUTP:EXTS:OFFS`
   (RG-58: approximately 5.05 ns for each metre).
-- The accuracy of the calibration is a design estimate. It is not yet measured on a board. If
-  your instrument needs an accuracy of a few nanoseconds, compare with an oscilloscope
+- The accuracy of the calibration is a design estimate from a simulation: approximately
+  ±6 ns at 150 MHz (±7 ns with J21 in Hi-Z mode). It is not yet measured on a board. If
+  your instrument needs a better accuracy, compare with an oscilloscope
   (check 4 of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
 - Calibrate again after a change of J21 or J22. You can always set a value of your own with
   `:OUTP:EXTS:OFFS`; details are in the

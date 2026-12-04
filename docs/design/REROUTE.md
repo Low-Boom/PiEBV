@@ -45,8 +45,9 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   erratum E9 (stepping A2; RP2350 datasheet, appendix D.5.1): a pin with its input buffer on can
   source approximately 120 µA and stay near 2.2 V. The datasheet gives an external pull-down of
   8.2 kΩ or less as a remedy. Stepping A3 and later do not have this fault. Each resistor loads its
-  GPIO with 0.70 mA while the pin is high. The board has 175 footprints; 165 are placed parts.
-- **`PWM_Trig`** (GP11 to U5 pin 2): 58.8 mm on F.Cu, no via, above the GND plane In1. The track
+  GPIO with 0.70 mA while the pin is high. With these changes the board had 175 footprints, and 165 were placed parts (185 and 175 with the
+  [J12 self-calibration](#rev-3-j12-self-calibration-2026-12-04)).
+- **`PWM_Trig`** (GP11 to U5 pin 2): 60.7 mm on F.Cu, no via, above the GND plane In1. The track
   goes between the two pins of J20.
 - **`EXT_SYNC_GPIO`** (GP9 to U19 pin 2): 119.3 mm on F.Cu, no via, above the GND plane In1. It
   goes along the Pico socket pad row (0.215 mm above pads 13 to 16), between the pads of
@@ -59,16 +60,16 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   The two lanes keep equal lengths.
 - **Simulation** (`tools/signal_sim/rev3_sim.py`, results in `results_rev3.md`; 4 mA GPIO drive):
   - CH1 minus CH2 at U7/U8: -0.026 to -0.017 ns (Rev 2 with J10 on 2-3: -0.021 to -0.001 ns).
-  - GP11 to the camera trigger pins at +VCAM 1.8 V, rising edge: 6.40 / 10.46 / 18.68 ns
+  - GP11 to the camera trigger pins at +VCAM 1.8 V, rising edge: 6.41 / 10.48 / 18.71 ns
     (min / typ / max).
-  - GP9 to J12, 50 ohm mode, rising edge: 9.96 / 21.20 / 32.51 ns.
-  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`: -9.38 to +27.59 ns over both +VCAM
+  - GP9 to J12, 50 ohm mode, rising edge: 9.95 / 21.24 / 32.55 ns.
+  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`: -9.40 to +27.62 ns over both +VCAM
     settings, both driver dies, both J21 modes and both edges.
   - Each offset in this range rounds to a setting of 8 cycles or less. The largest remaining
-    offset is 3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the +27.59 ns case uses all
-    8 cycles: the limit is 28.33 ns (8.5 cycles), so the margin is 0.74 ns. With both GPIO pads
-    at the datasheet floor (not part of the paired corners) the offset can be -10.05 to
-    +30.87 ns, which needs 9 cycles at 300 MHz.
+    offset is 3.33 ns at 150 MHz and 1.64 ns at 300 MHz. At 300 MHz the +27.62 ns case uses all
+    8 cycles: the limit is 28.33 ns (8.5 cycles), so the margin is 0.71 ns. With both GPIO pads
+    at the datasheet floor (not part of the paired corners) the offset can be -10.10 to
+    +30.90 ns, which needs 9 cycles at 300 MHz.
   - Crosstalk from `EXT_SYNC_GPIO` to the laser lines is a hand estimate, not a simulation.
     For the 4.0 mm parallel run: at most 35 mV at U8 pin 2 and 31 ps of edge shift at 4 mA
     drive. With the passes beside the J14.16 pad and the U8 pin 2 pad, the sum of the bounds on
@@ -80,7 +81,7 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   short B.Cu section to cross `LASER_PWR_OK`), `Net-(U15-SW)` (7.13 to 8.62 mm), `+5V_PD`
   (around R77), and the Pico end of `PWM_1MHz` (approximately +0.2 mm; this net is common to
   all cameras, so the camera-to-camera timing does not change). Some jumper nets have one via
-  more or less. The via total is 238, as before, but some via positions are different. DRC
+  more or less. The via total was 238, as before, but some via positions are different. DRC
   passes. The effect of the longer feedback and switch nodes on U17 and U15 was not analysed.
 - **`CLK_SEL`** is on F.Cu below J20 (32.7 mm). A B.Cu track beside J20 pin 2 closed the thermal
   spokes of that pin.
@@ -95,8 +96,39 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
 - **Tools.** `tools/reroute/prune_pcb.py` removes J10, R19 and their texts from the start board.
   `route_rest.py` routes `PWM_Trig`, `EXT_SYNC_GPIO` and `CLK_SEL` on F.Cu first.
 
+## Rev 3: J12 self-calibration (2026-12-04)
+
+A phase detector lets the firmware measure the offset between J12 and the camera trigger
+(`:OUTP:EXTS:CAL?`). The circuit and the simulation results are in
+[SIGNALS.md](SIGNALS.md#j12-self-calibration); the method is in
+[FIRMWARE_HW.md](FIRMWARE_HW.md#self-calibration-of-the-offset).
+
+- **Parts (10 new).** U26 (SN74LVC1G86DBVR, SOT-23-5), R78 (750 Ω), R79 and R81 (10 kΩ), R80
+  (4.7 kΩ), R82 (47 Ω), C43 and C46 (0.1 µF), C44 and C45 (12 pF). The board has 185
+  footprints; 175 are placed parts (156 SMD, 19 through-hole).
+- **Placement.** U26, R78, C43 and R81 are at U6. The divider R79/R80/C44/C45 and R82 are
+  above U19. C46 is below J15 pad 10. The silkscreen texts of R20 and C22 moved to make space.
+- **`Trigger6`.** R78 pad 1 is on the track, 5.9 mm from U6 pin 12. `route_rest.py` cuts the
+  track at the pad, so the camera line keeps its length (58.616 mm, spread 0.0000 mm in the
+  group).
+- **`CAL_SYNC`** (R82 to U26 pin 2): 45.8 mm, 21.2 mm on F.Cu and 24.6 mm on B.Cu, 2 vias.
+  **`CAL_TRIG`**: 2.2 mm. **`CAL_ADC`** goes to GP26 (J15 pad 10).
+- **Other nets that the router changed.** `PWM_Trig` 58.80 to 60.66 mm (still F.Cu, no via).
+  `PWM_1MHz` 69.09 mm with 1 via to 71.93 mm with 2 vias (this net is common to all cameras).
+  `EXT_SYNC_DRIVE_RAW` 12.3 to 20.3 mm (it has the branch to R79 now). The via total is 249.
+- **Simulation.** `rev3_sim.py` has the tap and the detector load. The tap makes trigger
+  line 6 later by 10 to 97 ps. The largest J1–J6 spread over all corners is 0.226 ns (0.237 ns
+  without the tap); it comes from the `TRIG_N` fan-out to U6, not from the tap. The detector
+  load makes J12 later by 0.6 to 43.5 ps.
+- **Checks.** DRC with zones filled again: 0 violations, 0 warnings, 0 unconnected items, 0
+  parity differences. ERC: 0. Drill files against the board: equal (249 holes of 0.3 mm, 126 of
+  1.0 mm, 6 of 2.2 mm, 4 slots of 0.5 mm). BOM, JLC BOM and placement file against the board:
+  no differences.
+- **Tools.** `sch_layout.py` draws the circuit, `sync_pcb.py` places the parts, and
+  `route_rest.py` routes `CAL_SYNC` on F.Cu first where it can.
+
 The sections below describe the Rev 2 state of the re-routed board. Where they name J10, R19 or
-`PWM_TRIG_TAP`, this section replaces them.
+`PWM_TRIG_TAP`, or give part and via counts, the two Rev 3 sections replace them.
 
 ## What changed
 

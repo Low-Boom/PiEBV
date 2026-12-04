@@ -57,7 +57,8 @@ constexpr unsigned kPinCalAdc = 26;
 // value: D at the connectors = D at the detector + this. The detector takes the camera
 // trigger at the output of the buffer of line 6 and J12 at the output of its driver;
 // the paths from there to the detector inputs and to the connectors are not equal.
-// Set it from the simulation of the board (tools/signal_sim). 0 = no correction.
-constexpr int64_t kExtSyncCalBiasFs = 0;
+// From the simulation of the board (tools/signal_sim/results_cal.md): typical value for
+// J21 on 1-2, mean of +VCAM 1.8 V (3.60 ns) and 3.3 V (3.31 ns). Not measured on hardware.
+constexpr int64_t kExtSyncCalBiasFs = 3460000;
 
 constexpr unsigned kLaserPinMask = (1u << kPinCh1) | (1u << kPinCh2);

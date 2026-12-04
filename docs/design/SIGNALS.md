@@ -229,12 +229,13 @@ the camera trigger line.)
   the marker as the source, J12 keeps pulsing while the lasers are disarmed, as the camera
   triggers do. With `CH1` as the source, J12 and the camera triggers pulse only while the firmware
   is ARMED, also with J11 open.
-- **Timing: measure the offset to the cameras on each board, and store the correction.** J12
+- **Timing: the board measures the offset to the cameras and stores the correction.** J12
   follows GP9 through U19, and the camera trigger lines follow GP11 through U5 and U6, so the two
   are offset by a fixed delay that the datasheets don't pin down. `:OUTP:EXTS:OFFS` moves the GP9
   pulse against the GP11 pulse in whole clock cycles (6.667 ns; 3.333 ns at 300 MHz; range
-  ±8 cycles) to correct it, and the firmware keeps the value in flash. After the correction the
-  rest is at most half a cycle.
+  ±8 cycles) to correct it, and the firmware keeps the value in flash. `:OUTP:EXTS:CAL?` measures the
+  offset with the phase detector U26 and sets this value
+  ([J12 self-calibration](#j12-self-calibration)).
 
   The table gives the simulation of the Rev 3 routes (`tools/signal_sim/rev3_sim.py`,
   `results_rev3.md`; 4 mA default drive, `+VCAM` 1.8 V, J21 on 1-2, J12 into 50 Ω, offset
@@ -242,9 +243,9 @@ the camera trigger line.)
 
   | Path | Rising edge | Falling edge |
   |---|---|---|
-  | GP9 → J12 (U19 + R30/J21 + the GP9 edge to U19's threshold) | 9.96 / 21.20 / 32.51 ns | 9.40 / 20.51 / 31.77 ns |
-  | GP11 → Trigger1–6 at J1–J6 pin 4 (U5 + U6, mean of the six) | 6.40 / 10.46 / 18.68 ns | 6.79 / 10.72 / 18.95 ns |
-  | **J12 minus camera trigger** | **−8.24 / +10.74 / +25.71 ns** | **−8.91 / +9.79 / +24.41 ns** |
+  | GP9 → J12 (U19 + R30/J21 + the GP9 edge to U19's threshold) | 9.95 / 21.24 / 32.55 ns | 9.40 / 20.54 / 31.81 ns |
+  | GP11 → Trigger1–6 at J1–J6 pin 4 (U5 + U6, mean of the six) | 6.41 / 10.48 / 18.71 ns | 6.81 / 10.74 / 18.98 ns |
+  | **J12 minus camera trigger** | **−8.27 / +10.76 / +25.73 ns** | **−8.95 / +9.80 / +24.43 ns** |
 
   The offset limits are not the difference of the rows above: the two pads share the GPIO corner,
   and the extremes pair a fast U19 with slow U5/U6 or the reverse. The range is wide because U19
@@ -252,19 +253,20 @@ the camera trigger line.)
   independently. The typical value uses U19's 17 ns, which TI specifies at TJ = 125 °C; TI's 25 °C
   curves read 16–16.5 ns rising and 18–19 ns falling, so the typical offset may be about 1 ns less
   on the rising edge and up to 2 ns more on the falling edge. With an older-die U19 (13 ns typical)
-  the typical offset is +6.8 ns rising, +5.7 ns falling. With `+VCAM` at 3.3 V (J22) the camera
+  the typical offset is +6.9 ns rising, +5.7 ns falling. With `+VCAM` at 3.3 V (J22) the camera
   edge is about 2.6 ns earlier (typical). Over both camera levels, both dies, both J21 settings
-  and both edges the offset is −9.38 to +27.59 ns. The ±8 cycle range covers this: the rest after
-  the best setting is at most 3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the
-  +27.59 ns case uses all 8 cycles, with a margin of 0.74 ns to the limit of 8.5 cycles
+  and both edges the offset is −9.40 to +27.62 ns. The ±8 cycle range covers this: the rest after
+  the best setting is at most 3.33 ns at 150 MHz and 1.64 ns at 300 MHz. At 300 MHz the
+  +27.62 ns case uses all 8 cycles, with a margin of 0.71 ns to the limit of 8.5 cycles
   (28.33 ns). If both GPIO pads sit at the datasheet VOH/VOL limit, the
-  offset can be −10.05 to +30.87 ns, which needs 9 cycles at 300 MHz. On one board the offset is fixed: measured once ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)),
-  it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates). It depends on J21: Hi-Z
+  offset can be −10.10 to +30.90 ns, which needs 9 cycles at 300 MHz. On one board the offset is fixed: it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates). It depends on J21: Hi-Z
   mode adds 0.5–0.8 ns. It depends also on the
-  camera level (J22). So measure with the settings you use. The six trigger lines are length-matched from U6's outputs to the series
+  camera level (J22). So calibrate with the settings you use. The six trigger lines are length-matched from U6's outputs to the series
   resistors R58–R63 (43.584 mm each, then 9.77 mm from each resistor to its header pin; the
-  `TRIG_N` fan-out to U6's inputs is not matched) and arrive within
-  0.04–0.06 ns of each other in the simulation (up to 0.3 ns on the 126 mm layout).
+  `TRIG_N` fan-out to U6's inputs is not matched). In the simulation they arrive within
+  0.05–0.13 ns of each other at 15 of the 16 corners, and within 0.23 ns at the fast corner
+  with `+VCAM` at 3.3 V (up to 0.3 ns on the 126 mm layout). Line 6 has the tap of the
+  phase detector, which makes it later by 10 to 97 ps.
 
 - **Duty and loads.** J12 is high at most 50 % of the time: the firmware's MARKERWIDTH limit, or
   with `:OUTP:TRIG:SOUR CH1` the pulse-pair rule, also with `:OUTP:COMB ON` (see [Board output rating](POWER.md#board-output-rating)); don't short it. One load per output, no BNC tee,
@@ -275,6 +277,62 @@ the camera trigger line.)
   (`LASER_PWR_OK` has 88.2 mm of track on B.Cu). The silkscreen reads `EXT SYNC OUT`, with `50Ω` and
   `HiZ` beside J21. Rev 3 has no write-in field for the J12 offset on the silkscreen: the
   firmware stores the correction ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+
+### J12 self-calibration
+
+```
+Trigger6 (U6.12, 5.9 mm) ── R78 750 Ω ── CAL_TRIG ──► U26.1 ┐
+                                                            XOR ─ U26.4 ─ CAL_PD ─ R81 10 k ─ CAL_ADC ─► GP26 (ADC0)
+EXT_SYNC_DRIVE_RAW (U19.7) ─ R79 10 k ‖ C44 12 pF ─ CAL_DIV ─ R82 47 Ω ─ CAL_SYNC ──► U26.2 ┘       C46 0.1 µF to GND
+                                   R80 4.7 k ‖ C45 12 pF to GND
+```
+
+U26 is an SN74LVC1G86 on `+VCAM` (C43, 0.1 µF). Its output is high while the two inputs are
+different, so the average of the output is in proportion to the time between the edges of the
+camera trigger and of J12. R81 and C46 make this average for the Pico ADC. The firmware moves
+the J12 pulse from −8 to +8 clock cycles, reads the voltage at each step, and calculates the
+offset at which the voltage is lowest (method: [FIRMWARE_HW.md](FIRMWARE_HW.md#self-calibration-of-the-offset)).
+
+- **Divider.** R79/R80 bring the 12 V pulse of U19 to 3.77 V (at +12V = 11.79 V). The inputs
+  of U26 accept up to 5.5 V with a supply of 1.8 V or 3.3 V. C44/C45 compensate the divider
+  for the input capacitance of U26, so the edge stays fast.
+- **R82** is at the divider, at the start of the 45.8 mm track `CAL_SYNC` (21.2 mm F.Cu,
+  24.6 mm B.Cu, 2 vias). Without it the track rings at approximately 440 MHz after a fast
+  U19 edge, and the gate input crosses its threshold more than one time (simulated: 49 to 60
+  of 108 part combinations). With R82 no combination does this.
+- **R78** is on the `Trigger6` track, 5.9 mm from U6 pin 12. The track is cut at its pad, so
+  the tap adds no length. `CAL_TRIG` is 2.2 mm long.
+- **Placement.** The divider and R82 are above U19. U26, R78, C43 and R81 are at U6. C46 is
+  below J15 pad 10.
+
+Simulation of the detector (`tools/signal_sim/cal_sim.py`, `results_cal.md`; 490 ngspice runs).
+All values are model results, not measurements:
+
+| Item | Result |
+|---|---|
+| True offset minus measured value, typical, J21 on 1-2 | 3.60 ns (`+VCAM` 1.8 V), 3.31 ns (3.3 V) |
+| The same over the part tolerances, J21 on 1-2 | 1.46 to 6.19 ns (1.8 V), 1.04 to 6.32 ns (3.3 V) |
+| The same in Hi-Z mode | 0.68 ns more (to 7.03 ns) |
+| Board constant in the firmware (`kExtSyncCalBiasFs`) | 3.46 ns |
+| Error of the constant | −2.42 / +2.86 ns (J21 on 1-2), −2.42 / +3.58 ns (both modes) |
+| Remaining error after the calibration (constant plus half a cycle) | ±6.2 ns at 150 MHz, ±4.5 ns at 300 MHz (J21 on 1-2); ±6.9 / ±5.2 ns over both modes |
+| Without calibration | 9.1 ± 18.5 ns |
+| Effect of the tap on trigger line 6 | later by 10 to 97 ps (typical 30 ps at 1.8 V, 17 ps at 3.3 V) |
+| Effect of the detector load on J12 | later by 0.6 to 43.5 ps |
+
+- The largest part of the tolerance is the input capacitance of U26 pin 1 (0.54 ns for each
+  pF through R78). The model uses 6 pF typical (TI SCES222) and 3 to 8 pF as limits; the
+  data sheet gives no limits.
+- The edge time of the U19 output (1 / 2 / 4 ns) is an estimate.
+- **300 MHz:** the measuring range is ±20 ns. With a slow new-die U19 and fast camera
+  buffers the measured value is 21.6 ns (1.8 V) or 23.7 ns (3.3 V), and the calibration
+  stops with `out of range`. At 150 MHz (±40 ns) all cases are in the range.
+- **Voltage at U26 pin 2.** Typical parts: peak 3.84 V at +12V = 11.79 V, 4.93 V at 13.3 V
+  with a fast edge. With C44 high and C45 low (5 % each) and a fast edge: 5.27 V at 11.79 V,
+  5.94 V for 0.62 ns at 13.3 V. That last case is above the recommended 5.5 V and below the
+  absolute maximum of 6.5 V. In the same case the input goes to −1.57 V; R82 limits the
+  current in the input clamp to approximately 24 mA (estimate; limit 50 mA). The model has no
+  clamp diode.
 
 ---
 

@@ -188,7 +188,7 @@ code, d, off, rem = cal_fields(got[0])
 check("calibrate: D within 0.3 ns of the simulated 10.7 ns", abs(d - 10.7e-9) <= 0.3e-9, True)
 check("calibrate: remaining = D + offset, at most half a cycle", abs(rem - (d + off)) < 1e-15 and abs(rem) <= 3.3334e-9, True)
 for delay, clock_args, cycle in [(-9.9, (), 1 / 150e6), (0.0, (), 1 / 150e6), (31.0, (), 1 / 150e6), (39.0, (), 1 / 150e6),
-                                 (-39.0, (), 1 / 150e6), (10.7, ("--overclock",), 1 / 300e6),
+                                 (-36.0, (), 1 / 150e6), (10.7, ("--overclock",), 1 / 300e6),
                                  (-14.0, ("--overclock",), 1 / 300e6), (19.5, ("--overclock",), 1 / 300e6)]:
     got = run("OUTP:EXTS:CAL?", "OUTP:EXTS:OFFS?", args=("--j12-delay", str(delay)) + clock_args)
     code, d, off, rem = cal_fields(got[0])

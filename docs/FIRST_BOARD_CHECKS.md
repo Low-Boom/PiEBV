@@ -96,9 +96,9 @@ Ordered by what would bite hardest.
      falling edges in the same way. Then send `:OUTP:EXTS:CAL?` and compare:
      - The measured value of the calibration is the mean for the rising and the falling edges,
        at the output of the buffer of line 6 and at the output of the J12 driver. The scope
-       measures at the connectors. A constant difference between the two results is the board
-       constant `kExtSyncCalBiasFs` in `src/board.h` (default 0): record it, so that it can be
-       set in the firmware.
+       measures at the connectors. The firmware adds the board constant `kExtSyncCalBiasFs`
+       (`src/board.h`, 3.46 ns from the simulation) for this difference. If the two results
+       still differ by a constant value, record it, so that the constant can be corrected.
      - To set a value by hand, send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the scope value
        and the opposite sign, while DISARMED and at 150 MHz. Send the value with its decimals:
        the firmware rounds it one time, to the nearest step. Example: J12 measured 11.4 ns late

@@ -25,7 +25,8 @@
 //
 // Options:
 //   --overclock        the clock jumper fitted (clk_sys 300 MHz, clock_mode.h)
-//   --j12-delay <ns>   J12 minus the camera trigger at offset 0 (default 10.7; may be negative)
+//   --j12-delay <ns>   J12 minus the camera trigger at offset 0, at the connectors (default 10.7;
+//                      may be negative)
 //   --no-12v           no 15 V supply: J12 does not pulse
 //
 // Build (any C++17 compiler), from this directory:
@@ -314,6 +315,9 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
+    // --j12-delay is the delay at the connectors. The detector of the board sees it less the
+    // board constant, and the firmware adds the constant again.
+    g_phase.dNs -= (double)kExtSyncCalBiasFs * 1e-6;
 #ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);

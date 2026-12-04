@@ -20,8 +20,10 @@ the re-routed board. Where this section and a later section disagree, this secti
   and C42 (at U10).
 - **Rev 3:** J10 and R19 are removed, and R77 is new. The firmware selects the camera trigger
   source and drives External Sync Out (J12) from GP9 (`docs/design/REROUTE.md`, section Rev 3).
-- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 165 part rows.
-  `tools/jlc_cpl` read JLC's footprint of all 165 parts on this board.
+- **Rev 3, J12 self-calibration:** U26, R78–R82 and C43–C46 are new (10 parts, one new BOM
+  line: U26). See `Hardware.md`, section J12 self-calibration.
+- **Files:** JLC BOM 60 lines (the header line and 59 part lines), placement file 175 part rows.
+  `tools/jlc_cpl` read JLC's footprint of all 175 parts on this board.
 
 **New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
 
@@ -34,8 +36,10 @@ the re-routed board. Where this section and a later section disagree, this secti
 | R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 440 579 | |
 | R75 | 330 kΩ 1 % 0805 | C17629 | extended, preferred | 185 283 | |
 | R76, C39–C42 | on the lines of the same values | C149504, C28323, C49678 | basic | – | 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
+| U26 | TI SN74LVC1G86DBVR, SOT-23-5 | C402161 | **not checked** | **not checked** | XOR gate of the J12 self-calibration. The LCSC shop showed stock on 2026-12-04. The JLCPCB class and assembly stock were not read: check them before the order. `tools/jlc_cpl` set its rotation (correction 180°, pad fit 0.060 mm). |
+| R78–R82, C43–C46 | on the lines of the same values | C17818, C17414, C17673, C17714, C49678, C1792 | – | – | 750 Ω, 10 kΩ (R79, R81), 4.7 kΩ (R80), 47 Ω (R82), 0.1 µF 50 V (C43, C46), 12 pF (C44, C45). Two-pad parts: no rotation check. |
 
-**Stock of all 58 lines (JLCPCB parts library, 2026-12-04).** Each line was found and each line
+**Stock of 58 of the 59 lines (JLCPCB parts library, 2026-12-04; the U26 line was not read).** Each of the 58 lines was found and each
 has stock. 25 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
 C17629) and 29 are extended parts. The lines with the smallest stock:
 
@@ -118,8 +122,8 @@ order.
 | Step | File |
 |---|---|
 | PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 59 lines (the header line and 58 part lines), every part line with an LCSC part number |
-| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 165 part rows, all 165 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC part number |
+| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 175 part rows, all 175 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 ## PCB options
 

@@ -417,11 +417,11 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 - **Levels:** the same circuit as a laser output (U19 channel A, R30 68 Ω, R31 47 Ω, R32 82 Ω, J21). J21 on 1-2 gives 4.53–5.14 V into 50 Ω. J21 on 2-3 gives 4.55–5.08 V open circuit from a 47–50 Ω source. Ship with J21 on 1-2.
 - **Power:** J12 is live only with a 15 V PD charger on J17. On the Pico's USB alone it stays at 0 V.
 - **Not gated by the laser interlock.** Arming and J11 act only on the laser pulses (U7/U8). With the marker as the source, J12 keeps pulsing while the lasers are disarmed, as the camera triggers do. With `CH1` as the source, J12 and the camera triggers pulse only while the firmware is ARMED, also with J11 open.
-- **Timing: measure the offset to the cameras on each board, and store the correction.**
-  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`, simulated (min / typ / max): **−8.2 / +10.7 / +25.7 ns** rising, **−8.9 / +9.8 / +24.4 ns** falling. Conditions: 4 mA default drive, `+VCAM` 1.8 V, J21 on 1-2, J12 into 50 Ω. Over both camera levels, both U19 dies and both J21 settings the range is −9.4 to +27.6 ns (`tools/signal_sim/results_rev3.md`).
-  - On one board the offset is fixed: measured once, it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates).
-  - `:OUTP:EXTS:OFFS` moves the J12 pulse against the camera trigger in whole clock cycles (6.667 ns; range ±8 cycles) to correct the offset. The firmware keeps the value in flash. After the correction the rest is at most half a cycle.
-  - The offset depends on J21 and on the camera level (J22), so measure with the settings you use ([first-board check 4](docs/FIRST_BOARD_CHECKS.md#first-board-checks)).
+- **Timing: the board measures the offset to the cameras and stores the correction** ([J12 self-calibration](#j12-self-calibration)).
+  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`, simulated (min / typ / max): **−8.3 / +10.8 / +25.7 ns** rising, **−9.0 / +9.8 / +24.4 ns** falling. Conditions: 4 mA default drive, `+VCAM` 1.8 V, J21 on 1-2, J12 into 50 Ω. Over both camera levels, both U19 dies and both J21 settings the range is −9.4 to +27.6 ns (`tools/signal_sim/results_rev3.md`).
+  - `:OUTP:EXTS:OFFS` moves the J12 pulse against the camera trigger in whole clock cycles (6.667 ns; range ±8 cycles). `:OUTP:EXTS:CAL?` measures the offset and sets this value. The firmware keeps it in flash.
+  - Remaining error after the calibration, from the simulation (not measured): ±6.2 ns at 150 MHz and ±4.5 ns at 300 MHz with J21 on 1-2 (±6.9 ns and ±5.2 ns in Hi-Z mode). Without calibration the offset is 9.1 ± 18.5 ns. The remaining error is half a clock cycle plus the tolerance of the detector circuit (−2.4 to +2.9 ns).
+  - The offset depends on J21 and on the camera level (J22). Calibrate again after a change of J21 or J22.
 - **Duty and loads.** J12 is high at most 50 % of the time, with both trigger sources. Don't short it. One load per output, no BNC tee, as for the laser outputs.
 - Timing table and layout: [External Sync Out](docs/design/SIGNALS.md#external-sync-out-j12).
 
@@ -432,7 +432,11 @@ Rev 3 has a phase detector that lets the firmware measure the offset between J12
 
 - **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each, and the series resistor R82, 47 Ω, at the start of the 46 mm track to U26). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
 - **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate J12" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s.
-- **Normal operation:** the circuit has no function. R78 isolates the gate input from trigger line 6.
+- **Normal operation:** the circuit does not change the function. R78 isolates the gate input from trigger line 6. In the simulation, the tap makes trigger line 6 later than lines 1 to 5 by 10 to 97 ps (typical 30 ps at 1.8 V, 17 ps at 3.3 V), and the detector load makes J12 later by less than 0.05 ns.
+- **Board constant:** the detector inputs and the connectors are not at the same points, so the measured value has a fixed difference to the value at the connectors. The firmware adds `kExtSyncCalBiasFs` = 3.46 ns (`src/board.h`). This value is the typical result of the simulation for J21 on 1-2 (`tools/signal_sim/results_cal.md`). Over the part tolerances the difference is 1.0 to 6.3 ns (to 7.0 ns in Hi-Z mode); the largest part is the input capacitance of U26.
+- **Limits:**
+  - At 300 MHz the measuring range is ±20 ns. A board with a slow U19 and fast camera buffers can be outside this range (simulated: 21.6 to 23.7 ns), and the command then gives `out of range`. Calibrate at 150 MHz (range ±40 ns) in that case.
+  - Voltage at the U26 input from the J12 driver, simulated: at most 5.3 V at the usual +12V (11.8 V). With +12V at 13.3 V (the upper limit of the power-good window), a fast U19 edge and C44/C45 at opposite tolerance limits, the peak is 5.9 V for 0.6 ns. This is above the recommended 5.5 V and below the absolute maximum of 6.5 V.
 - **Rev 2 board:** the circuit is not there, and the command gives an error.
 - Not tested on hardware. The method and its limits are in [FIRMWARE_HW.md](docs/design/FIRMWARE_HW.md#self-calibration-of-the-offset).
 

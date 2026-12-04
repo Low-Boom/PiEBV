@@ -311,7 +311,15 @@ low. The XOR output is then the trigger pulse for all offsets (37.5 % of VCAM): 
 - The detector compares the signals on the board, at the buffer output and at the driver output.
   The connectors and the cables are not in the measurement. `kExtSyncCalBiasFs` in `src/board.h`
   is the fixed difference between the detector inputs and the connectors. It is added to the
-  measured value. Its default is 0: set it from the simulation of the board.
+  measured value. Its value is 3 460 000 fs (3.46 ns): the typical result of the simulation
+  of the board for J21 on 1-2, the mean of `+VCAM` 1.8 V (3.60 ns) and 3.3 V (3.31 ns)
+  (`tools/signal_sim/results_cal.md`). Over the part tolerances the simulated difference is
+  1.04 to 6.32 ns (to 7.03 ns in Hi-Z mode), so the error of the constant is −2.42 to
+  +2.86 ns (+3.58 ns in Hi-Z mode). It is not measured on a board.
+- The measuring range (±6 cycles) applies to the detector value. At 300 MHz (±20 ns) a board
+  with a slow new-die U19 and fast camera buffers has a detector value of 21.6 to 23.7 ns in
+  the simulation, and the calibration stops with `out of range`. At 150 MHz all simulated
+  cases are in the range.
 - A fixed difference between pio0 and pio1 (see above) is in the measured value, as it must be.
 - The offset has steps of one cycle. After the calibration, up to half a cycle stays (3.333 ns;
   1.667 ns at 300 MHz). The reply gives this remaining value.

@@ -202,7 +202,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
 - **Reference planes (F9).** F.Cu signals run over In1 GND and B.Cu signals over the In2 islands, both
   0.21 mm away. In Rev 2 every B.Cu camera track is over the +VCAM island,
   and `PWM_1MHz` crosses one island gap (+5V to +VCAM); see
-  [Power islands](#power-islands-in2cu). On Rev 3 the trigger line `PWM_Trig` (58.8 mm) and the
+  [Power islands](#power-islands-in2cu). On Rev 3 the trigger line `PWM_Trig` (60.7 mm) and the
   External Sync Out line `EXT_SYNC_GPIO` (119.3 mm) are on F.Cu above the GND plane In1, with no
   via, so they cross no island gap. The rest of this item is the Rev 1 analysis (In2 = one +5 V plane, Rev 1 camera copper). On B.Cu: Sync 413.9 mm, Trigger 15.9 mm (Trigger6), TDRSTN 249.8 mm, `PWM_1MHz`
   79.6 mm, the trigger net of Rev 1 and Rev 2 (`PWM_TRIG_TAP`) 70.2 mm, `PIXRST_GATE` 39.2 mm. Their return current flows in the +5 V

@@ -24,7 +24,7 @@ Expected output:
 measurement set: period 64, width 24 cycles, offsets -8..+8 realize at 150 and 300 MHz
 sweep: 54792 cases Ok, 8712 outside the measuring range; tolerance 0.300 ns
 worst |error| of D: 0.060 ns at 150 MHz, 0.026 ns at 300 MHz
-board constant kExtSyncCalBiasFs = 0 fs
+board constant kExtSyncCalBiasFs = 3460000 fs
 extsync_cal_check: all checks passed
 ```
 
@@ -68,7 +68,7 @@ A failed check prints its line, and the exit code is 1. Run it after any change 
   the rising edge is different by half of the difference.
 - The detector measures on the board (buffer output and driver output). The connectors and the
   cables are not in the model. The board constant `kExtSyncCalBiasFs` (`src/board.h`) corrects
-  the fixed part; its default is 0.
+  the fixed part; its value (3.46 ns) is from the simulation of the board, not from a measurement.
 - The sequence in `src/main.cpp` (the PIO loads, the ADC, the times) is not in this check. The
   simulator runs the protocol part ([`scpi_check.py`](../piebv_sim/README.md)); the rest is in
   check 4 of the [first-board checks](../../docs/FIRST_BOARD_CHECKS.md#first-board-checks).

@@ -627,12 +627,20 @@ The command takes approximately 0.2 s. During this time the board does not read 
   6.667 ns (3.333 ns at 300 MHz). The remaining value shows what stays.
 - **The accuracy is a design estimate.** With simulated detector data (noise, a rounded
   response near 0, different delays of the two edges), the calculation finds the value within
-  0.1 ns. This is not a measurement on a board. A fixed difference between the detector inputs
-  and the connectors is not in the result until the board constant `kExtSyncCalBiasFs`
-  (`src/board.h`, default 0) is set. For the first board, compare the result with an
-  oscilloscope (check 4 of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
-- **Measuring range:** ±6 steps, that is ±40 ns at 150 MHz and ±20 ns at 300 MHz. Outside
-  this range the command gives error -340 (`out of range: …`).
+  0.1 ns. This is not a measurement on a board.
+- **The detector is not at the connectors.** The firmware adds a board constant of 3.46 ns
+  (`kExtSyncCalBiasFs` in `src/board.h`) to the detector value; the reply gives the sum. The
+  constant is the typical result of a simulation of the board with J21 on 1-2. On one board
+  the correct value can be between 1.0 and 6.3 ns (to 7.0 ns in Hi-Z mode), because of part
+  tolerances. So the offset after the calibration can be incorrect by −2.4 to +2.9 ns
+  (to +3.6 ns in Hi-Z mode), plus the remaining value. Without calibration the offset of a
+  board is between −9.4 and +27.6 ns. These values are from the simulation, not from a
+  board. For the first board, compare the result with an oscilloscope (check 4 of the
+  [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
+- **Measuring range:** ±6 steps at the detector, that is ±40 ns at 150 MHz and ±20 ns at
+  300 MHz. Outside this range the command gives error -340 (`out of range: …`). At 300 MHz a
+  board with a slow J12 driver can be outside the range (simulated: up to 23.7 ns). Then
+  remove the clock jumper J20 and calibrate at 150 MHz.
 - The value depends on the camera voltage (J22) and on the J12 level (J21). Do the calibration
   again after a change of J22 or J21.
 
