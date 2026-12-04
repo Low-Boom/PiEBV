@@ -569,7 +569,7 @@
    "vih_min": 2.5,
    "vil_max": 2.0,
    "i_at_3v3_mA": 5.4,
-   "src": "Prophesee EVK4 HD camera manual v1.1 / v1.2, as reported by a web search (the manual itself could not be opened from the build machine): Sync In / Trigger In are opto-coupled, input low 0-2 V, input high 2.5-5.5 V (3.3 V typ), input high current 2.7 mA, 5.4 mA at 3.3 V. Model: series resistor + LED fitted to 2.7 mA at 2.5 V and 5.4 mA at 3.3 V (296 ohm, Vf about 1.7 V). The split into resistor and LED is an estimate."
+   "src": "Prophesee EVK4 HD camera manual Revision 1.1 (6 Jan 2023), section Electrical Specifications (values compared with the manual text; the manual gives no negative input limit): Sync In / Trigger In are opto-coupled, input low 0-2 V, input high 2.5-5.5 V (3.3 V typ), input high current 2.7 mA, 5.4 mA at 3.3 V. Model: series resistor + LED fitted to 2.7 mA at 2.5 V and 5.4 mA at 3.3 V (296 ohm, Vf about 1.7 V). The split into resistor and LED is an estimate."
   },
   "ids_input": {
    "est": true,

@@ -4,7 +4,7 @@
   python3 sch_layout.py IN.kicad_sch BASE.net OUT.kicad_sch
 
 BASE.net is the netlist of IN.kicad_sch (kicad-cli sch export netlist --format kicadsexpr).
-The result has the same connections as BASE.net, plus the VBUS gate (Q3, U25, R71-R75, C39) and the capacitors C40-C42:
+The result has the same connections as BASE.net, plus the VBUS gate (Q3, U25, R71-R76, C39) and the capacitors C40-C42:
 U17 and U24 move from VBUS_PD to the switched net VBUS_SW.
 """
 import re
@@ -56,6 +56,7 @@ s.new_part('R72', 'R10', 'Device:R_Small', '2.32k', R08, 'VBUS gate threshold di
 s.new_part('R73', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate to source: holds Q3 off', {'1': 'VBUS_PD', '2': GATE})
 s.new_part('R74', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate drive: limits Vgs to half of VBUS', {'1': GATE, '2': KA})
 s.new_part('R75', 'R10', 'Device:R_Small', '330k', R08, 'VBUS gate hysteresis (about 0.4 V)', {'1': REF, '2': 'VBUS_SW'})
+s.new_part('R76', 'R10', 'Device:R_Small', '100k', R08, 'Pulls VBUS_SW to GND while Q3 is off', {'1': 'VBUS_SW', '2': 'GND'})
 s.new_part('C40', 'C11', 'Device:C', '1uF', C08, 'U16 input capacitor, at the pin', {'1': '+5V_PD', '2': 'GND'})
 s.new_part('C41', 'C11', 'Device:C', '1uF', C08, 'U16 output capacitor, at the pin', {'1': '+5V', '2': 'GND'})
 s.new_part('C42', 'C4', 'Device:C', '0.1uF', C08, 'U10 supply capacitor', {'1': '+5V', '2': 'GND'})
@@ -314,6 +315,7 @@ s.wire('R71.1', (None, ry))
 s.wire('R71.2', 'R72.1')
 s.place('R75', qx - 13 * U, ry + 7 * U, 180)
 s.wire('R75.1', (None, ry + 9 * U), (qx - 10 * U, ry + 9 * U))
+s.place('R76', qx - 16 * U, ry + 7 * U)
 s.place('C39', qx - 8 * U, ry + 2.5 * U)
 s.wire('C39.1', (None, ry))
 s.place('R73', qx - 4 * U, ry + 3 * U)

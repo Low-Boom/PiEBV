@@ -18,7 +18,7 @@ exception of the VBUS gate below.
 |---|---|
 | DRC, unconnected items | 0 |
 | DRC, schematic parity | 0 differences |
-| DRC, rule violations | 0 (the only messages are 167 `lib_footprint_issues` warnings: the footprint libraries are not installed on the build machine) |
+| DRC, rule violations | 0 (the only messages are 168 `lib_footprint_issues` warnings: the footprint libraries are not installed on the build machine) |
 | ERC | 0 errors (only library warnings, same cause) |
 | Camera length check (`tools/reroute/lencheck.py`) | spread 0.0000 mm in each group |
 
@@ -29,7 +29,7 @@ made again after the next review.
 ## What changed
 
 1. **Schematic.** One A2 sheet, drawn again in framed blocks. The netlist is the same as before,
-   with these exceptions: the VBUS gate (7 pins moved from `VBUS_PD` to `VBUS_SW`, 8 new parts) and
+   with these exceptions: the VBUS gate (7 pins moved from `VBUS_PD` to `VBUS_SW`, 9 new parts) and
    three new capacitors (C40, C41 at U16; C42 at U10).
 2. **VBUS gate.** See [VBUS gate](#vbus-gate-q3-u25).
 3. **Placement.** Camera headers J1–J6 at 15 mm pitch from x = 143. The power input group (J17,
@@ -49,39 +49,69 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
 | U25 | TL431B (0.5 % grade) | comparator: its cathode pulls the gate of Q3 down through R74 |
 | R71, R72 | 10 kΩ, 2.32 kΩ (1 %) | divider from `VBUS_PD` to the reference pin of U25 |
 | R75 | 330 kΩ | from `VBUS_SW` to the reference pin: hysteresis |
+| R76 | 100 kΩ | from `VBUS_SW` to GND: pulls the rail down while Q3 is off |
 | R73 | 6.8 kΩ | gate to source of Q3 (keeps Q3 off) |
 | R74 | 6.8 kΩ | cathode of U25 to the gate of Q3 |
 | C39 | 1 µF 50 V X7R, 0805 (LCSC C28323, the same part as C37) | gate to source of Q3 (slow turn-on, time constant approximately 3.4 ms) |
 
-- **Thresholds (calculated).** While Q3 is off, `VBUS_SW` is at 0 V and R75 is in parallel with
-  R72: Q3 goes on at 2.495 V × (1 + 10 / 2.304) = 13.33 V. While Q3 is on, R75 is in parallel with
-  R71: Q3 goes off at 2.495 V × (1 + 9.706 / 2.32) = 12.93 V. The hysteresis is 0.4 V. The
-  reference pin current adds approximately 0.02 V (2 µA through 1.9 kΩ).
-- **Tolerance (calculated, 0.5 % reference, 1 % resistors, no temperature drift):** ±2.1 %. Q3 goes
-  on between 13.07 V and 13.63 V. A 12 V supply at +5 % (12.6 V) does not switch the rail on. A
-  15 V supply at −5 % (14.25 V) has a margin of approximately 0.6 V less the cable voltage drop.
+- **Thresholds (calculated, nominal values).** While Q3 is off, R75 and R76 in series (430 kΩ)
+  are in parallel with R72: Q3 goes on at 2.495 V × (1 + 10 / 2.3075) = 13.31 V. The input
+  resistance of U17 and U24 is in parallel with R76, thus the value is between 13.31 V and
+  13.33 V. While Q3 is on, R75 is in parallel with R71: Q3 goes off at
+  2.495 V × (1 + 9.706 / 2.32) = 12.93 V. The hysteresis is approximately 0.4 V. The reference pin
+  current adds 0.02 V typical and 0.04 V maximum (2 µA and 4 µA through R71).
+- **`VBUS_SW` while Q3 is off.** R76 holds `VBUS_SW` below approximately 0.6 V. The value is not
+  0 V because R75 supplies current from the reference pin (2.5 V × 100 / 430 = 0.58 V at the
+  threshold, 0.2 V at `VBUS_PD` = 5 V). Without R76, the voltage was not defined. R76 takes
+  0.15 mA at 15 V.
+- **Tolerance (calculated worst case).** The inputs are: reference 2.483 V to 2.507 V at 25 °C,
+  the reference deviation across the temperature range (16 mV maximum for the C grade, 34 mV for
+  the I and Q grades), 1 % resistors, and 4 µA maximum reference pin current. All values are from
+  the TI data sheet SLVS543S.
+
+  | | Lowest | Highest |
+  |---|---|---|
+  | On threshold at 25 °C | 13.03 V | 13.65 V |
+  | On threshold with the temperature deviation, C grade | 12.95 V | 13.74 V |
+  | On threshold with the temperature deviation, I and Q grades | 12.85 V | 13.83 V |
+
+- **Margin on the high side.** USB PD Revision 3.0, Table 7-19, gives 14.25 V to 15.75 V for a
+  15 V source (`vSrcNew`, ±5 %) and an additional ±0.5 V for load changes (`vSrcValid`). The USB
+  Type-C specification Release 2.0, section 4.4.1, permits a cable voltage drop of 0.5 V on VBUS
+  and 0.25 V on GND at the maximum cable current. For a source at 14.25 V and a cable at its
+  limit with a board current of 1 A (drop 0.25 V), the board gets 14.0 V. The margin to the
+  highest on threshold is then approximately 0.2 V to 0.3 V. The first issue of this page gave
+  0.6 V; that value did not include the temperature deviation, the cable and the reference pin
+  current. A load step (`vSrcValid`) can take the voltage below the on threshold for a short
+  time. After Q3 is on, only the off threshold (12.93 V nominal) is important.
+- **Margin on the low side.** A 12 V source at +5 % (12.6 V) is below the lowest on threshold
+  (12.85 V). With the additional +0.5 V of `vSrcValid` (13.1 V), a 12 V source can be above the
+  lowest on threshold for the time of a load step. A 15 V contract is necessary for this board
+  (R10 = 56 kΩ at U14 requests 15 V), thus a 12 V contract is not an expected condition.
+- **Possible improvement (not done).** With 0.1 % resistors for R71 and R72, the highest on
+  threshold is approximately 13.6 V with the temperature deviation of the I and Q grades.
 - **Why the values changed.** The first values (R71 100 kΩ, R72 24 kΩ, a 2 % reference, no
   hysteresis) gave a range of approximately 12.4 V to 13.8 V, and Q3 could be partially on near
   the threshold.
-- **On `VBUS_SW`:** U17 (the +12 V regulator) with C16, U24 (the fan supply) with C37 and D7, R75.
+- **On `VBUS_SW`:** U17 (the +12 V regulator) with C16, U24 (the fan supply) with C37 and D7, R75, R76.
 - **On `VBUS_PD` (not gated):** U14 (CH224A), C11, the buck U15 with C12, and the gate parts. The
   buck stays on `VBUS_PD` because it makes +5V_PD from 5 V before the contract.
 - **Cathode current of U25:** approximately 1 mA when Q3 is on at 15 V ((15 V − 2 V) / 13.6 kΩ).
   The gate-source voltage of Q3 is approximately −6.5 V (limit ±12 V). The divider R71, R72 takes
   1.2 mA at 15 V.
 - **To check on the first board:** measure the two thresholds and the gate voltage of Q3.
-- The gate parts (Q3, U25, R71–R75) are not in `fab/PiEBV_Pico_BOM.csv` at this time.
+- The gate parts (Q3, U25, R71–R76, C39) are not in `fab/PiEBV_Pico_BOM.csv` at this time.
 
 ## Layers
 
 | Layer | Contents |
 |---|---|
-| F.Cu | tracks (1951 mm), GND fill |
+| F.Cu | tracks (1954 mm), GND fill |
 | In1.Cu | GND plane, no tracks |
 | In2.Cu | power islands in a GND fill, no tracks |
 | B.Cu | tracks (1158 mm), GND fill |
 
-236 vias, all 0.6 mm pad with 0.3 mm hole; 110 of them are GND vias. All vias are tented. Track
+238 vias, all 0.6 mm pad with 0.3 mm hole; 111 of them are GND vias. All vias are tented. Track
 widths: 0.2 mm (fine-pitch escapes), 0.25 mm (signals), 0.3 mm (camera lines, laser lines, plane
 taps), 0.5 mm to 1.0 mm (power tracks).
 
@@ -150,8 +180,8 @@ The map is made by `tools/reroute/island_map.py`. The copper of the layer:
 | +3V3 | 1169 mm² | 18 |
 | +VCAM | 864 mm² | 15 |
 | +12V | 620 mm² | 15 |
-| VBUS_SW | 459 mm² | 10 |
-| GND (the remaining area) | 7826 mm² | 110 GND vias go to In1 and to the GND fills |
+| VBUS_SW | 459 mm² | 11 |
+| GND (the remaining area) | 7826 mm² | 111 GND vias go to In1 and to the GND fills |
 
 - Each SMD pad of a plane net has its own via through a short 0.3 mm track. Through-hole pins
   connect directly. Two vias of one net are 1.25 mm or more apart. The exception is the three
@@ -197,9 +227,12 @@ contain the return path at a via.
 
 - **Overshoot and undershoot at the camera** are the same as on the old board, to 0.04 V. With
   0.2 mm camera lines (the first routing of this branch) the EVK4 undershoot was −1.04 V.
-- **The negative input limit of the EVK4 is not known here.** The −0.9 V undershoot is a property
-  of the 47 Ω series resistor with the ribbon cable, not of the routing. Compare it with the
-  camera data sheet before the board is used with an EVK4.
+- **The negative input limit of the EVK4 is not published.** The Prophesee EVK4 HD manual
+  (Revision 1.1, 6 January 2023) gives the input levels and currents only. It gives no absolute
+  maximum values, no reverse voltage limit and no optocoupler part number. The CenturyArks
+  SilkyEvCam HD specification (Rev 1.0.0) has the same connector pin assignment and also gives no
+  such limit. Thus the −0.9 V undershoot cannot be compared with a limit. It is a property of
+  the 47 Ω series resistor with the cable, not of the routing. See `docs/EVK4_HARNESS.md`.
 - **Reference planes** (`tools/reroute/plane_check.py`, results in `tools/reroute/plane.json`): no
   camera line, pulse lane, `PWM_Trig`, `PWM_TRIG_TAP`, `PWM_1MHz` or `PIXRST_GATE` track crosses
   an island gap. The B.Cu tracks that change island carry static signals (`LASER_EN_JMP`,

@@ -23,6 +23,7 @@ NEW = {
     'R71': (252.1, 105.2, 90, 101.4),
     'R72': (250.0, 105.2, 90, 102.5),
     'R75': (247.9, 105.2, 90, 101.4),        # hysteresis: pad 1 (REF) is beside R72 pad 1
+    'R76': (245.8, 105.2, 270, 102.5),       # VBUS_SW to GND: pad 1 (VBUS_SW) is beside R75 pad 2
     'C40': (228.0, 95.0875, 270, 97.5),      # U16 input: pad 1 is 2.7 mm from U16 pin 1
     'C41': (221.6, 92.6125, 90, 90.3),       # U16 output: pad 1 is on the line of U16 pin 6
     'C42': (211.6, 66.9375, 270, 69.9),      # U10 supply: beside pin 5, above the LASER_EN track

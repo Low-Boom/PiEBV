@@ -35,9 +35,12 @@ board ground and the camera ground. The harness contains wires only: it has no r
 
 ## Electrical data
 
-The EVK4 data below is from the Prophesee EVK4 HD camera manual (v1.1 and v1.2) as a web search
-reported it. The manual could not be opened from the machine that made this design
-(see [Open items](#open-items)).
+The EVK4 data below is from the Prophesee EVK4 HD camera manual, Revision 1.1 (6 January 2023),
+section "Electrical Specifications" and section "Synchronization signals". The values and the pin
+table in this document were compared with the text of that manual:
+<https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf>.
+The CenturyArks SilkyEvCam HD specification (Rev 1.0.0) shows the same pin assignment:
+<https://centuryarks.com/en/wp-content/uploads/2023/08/SilkyEvCam-HD_Spec_Rev100.pdf>.
 
 | Parameter | EVK4 (manual) | PiEBV Rev 2 at J1–J6, J22 fitted |
 |---|---|---|
@@ -45,6 +48,11 @@ reported it. The manual could not be opened from the machine that made this desi
 | Input low level | 0 V to 2 V | below 0.1 V |
 | Input current when high | 2.7 mA; 5.4 mA at 3.3 V | 3.7–4.6 mA with the on-board 47 Ω resistors (simulation) |
 | Sync clock | 1 MHz pulse train (camera in slave mode) | 1 MHz, 50 % duty |
+| Negative input voltage (reverse voltage of the input) | not given | lowest level after a falling edge: −0.91 V for a short time (simulation) |
+
+The manual gives no absolute maximum values and no part number for the optocoupler. The
+CenturyArks specification also gives no such value. Thus the −0.91 V undershoot cannot be compared
+with a limit (see [Open items](#open-items)).
 
 The simulation is `tools/signal_sim/rev2_sim.py`, case 2 and case 3
 (`tools/signal_sim/results_rev2.md`). The EVK4 input is modelled as a 296 Ω resistor in series with
@@ -127,11 +135,16 @@ pulse. Connect the camera after that.
 
 ## Open items
 
-1. **Pin numbers of the EVK4 connector.** Pins 1–6 and "7–9 not used" are from web-search
-   summaries of the EVK4 HD manual. Pin 10 was not reported. Compare the full pin table in your
-   copy of the manual with the table above before you build a harness.
-2. **Plug part number.** Confirm the mating plug and its termination type in the manual and in
-   the Hirose ix Industrial data sheet.
+1. **Negative input voltage.** The limit is not published (see [Electrical data](#electrical-data)).
+   Ask the camera supplier for the reverse voltage limit of the Sync In and Trigger In inputs, or
+   measure the level between P2.3 and P2.4 on the first harness with an oscilloscope. If a limit
+   is necessary, a small-signal Schottky diode across each input at the camera end (cathode to
+   the P pin, anode to the N pin) keeps the negative level to approximately −0.3 V. This diode is
+   not in the harness design at this time.
+2. **Plug termination type.** The manual gives the plug part numbers `IX30G-B-10S-CV(7.0)` and
+   `IX31G-B-10S-CV(7.0)`. The pin table of the manual agrees with the table above (pins 7–10 are
+   "No Use"). Confirm the termination type and the cable diameter in the Hirose ix Industrial
+   data sheet. That data sheet was not examined for this document.
 3. **Input model.** The 296 Ω + LED model is an estimate. On the first harness, measure the level
    between P2.3 and P2.4 with the camera connected: it must be 2.5 V or more when high. If it is
    lower, the remedy is a lower value for R52–R63 on the board. The harness has no part to change.
