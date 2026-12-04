@@ -19,9 +19,10 @@ Output files land in `.pio/build/<env>/`, including `firmware.uf2` for drag-and-
 the image that matches the fitted module. The first build takes longer because PlatformIO downloads
 the platform and compiler.
 
-**Pin map** (`src/board.h`): GP13 = CH1 → J7, GP12 = CH2 → J8, GP11 = marker → J10 pin 3,
-GP15 = sync → cameras and TP3, GP16 = pixel-reset gate. The laser, marker and gate outputs are
-driven by the RP2350's PIO (a small block of timing hardware beside the processor), and the sync
+**Pin map** (`src/board.h`): GP13 = CH1 → J7, GP12 = CH2 → J8, GP11 = camera trigger (the marker,
+or a copy of the CH1 pulse) → cameras, GP9 = External Sync Out → J12 (board Rev 3),
+GP15 = sync → cameras and TP3, GP16 = pixel-reset gate. The laser, trigger, External Sync Out and
+gate outputs are driven by the RP2350's PIO (a small block of timing hardware beside the processor), and the sync
 clock by its clock generator, so none of the timing depends on the software.
 
 ## Timing checks
@@ -38,6 +39,7 @@ python check_marker_lock.py
 python check_sync.py
 python check_combined.py
 python check_pixgate.py
+python check_extsync.py
 ```
 
 The expected output is listed in [its README](../tools/timing_check/README.md). These checks don't
@@ -90,10 +92,12 @@ Its last line is `lwip_check: all checks passed`. The two checks do not replace 
 ## Signal simulation
 
 `tools/signal_sim/` is a transmission-line simulation of the trigger, laser and External Sync Out
-nets, built from the routed board and datasheet values, run through the ngspice in KiCad 10. It
-gives the CH1-to-CH2 skew for each J10 setting, J12's delay and its offset to the camera triggers,
-and the output levels. `rev2_sim.py` adds the Rev 2 cases: the camera lines at 1.8 V and 3.3 V, the
+nets, built from the routed board and datasheet values, run through the ngspice in KiCad 10.
+`signal_sim.py` models the Rev 2 board, which has the trigger jumper J10: it gives the
+CH1-to-CH2 skew for each J10 setting, J12's delay and its offset to the camera triggers,
+and the output levels. `rev3_sim.py` does the trigger, laser and External Sync Out cases for the
+Rev 3 board (no J10; J12 on GP9). `rev2_sim.py` adds the Rev 2 cases: the camera lines at 1.8 V and 3.3 V, the
 camera cable with IDS and EVK4 inputs and the on-board 47 Ω series resistors, the supply budget of the camera buffers, the activity-LED
-sense dividers and the gaps between the power islands. Run both after changing the routing or a
+sense dividers and the gaps between the power islands. Run them after changing the routing or a
 part in these chains; see [its README](../tools/signal_sim/README.md). It runs with KiCad's ngspice
 on Windows and with libngspice on Linux.

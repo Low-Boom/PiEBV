@@ -1,7 +1,9 @@
 # PiEBV — JLCPCB order checklist (full assembly)
 
-**Board revision 2 (2026-11-12).** The Rev 2 items are marked. Before an order, do the three
-Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
+**Board revision 3 (2026-12-04).** Rev 3 is the re-routed Rev 2 board without the trigger jumper
+J10 and the resistor R19, and with the new resistor R77 (10 kΩ 0805, on the BOM line of R9). The
+silkscreen shows `PiEBV Rev 3`. The items that came with Rev 2 are marked "Rev 2". Before an
+order, do the three Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
 
 ## Re-routed board (2026-12-04): read this first
 
@@ -16,8 +18,10 @@ the re-routed board. Where this section and a later section disagree, this secti
   Pico sockets, TP3, the BNCs, the LEDs and all parts at the top did not move.
 - **New parts (12):** the VBUS gate Q3, U25, R71–R76, C39, and the capacitors C40, C41 (at U16)
   and C42 (at U10).
-- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 166 rows.
-  `tools/jlc_cpl` read JLC's footprint of all 166 parts on this board.
+- **Rev 3:** J10 and R19 are removed, and R77 is new. The firmware selects the camera trigger
+  source and drives External Sync Out (J12) from GP9 (`docs/design/REROUTE.md`, section Rev 3).
+- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 165 part rows.
+  `tools/jlc_cpl` read JLC's footprint of all 165 parts on this board.
 
 **New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
 
@@ -115,7 +119,7 @@ order.
 |---|---|
 | PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
 | BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 59 lines (the header line and 58 part lines), every part line with an LCSC part number |
-| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 166 rows, all 166 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
+| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 165 part rows, all 165 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 ## PCB options
 
@@ -244,13 +248,14 @@ JLC doesn't supply these:
    and plug it in, components up, USB toward the left edge (see the outline on the board). JLC's
    Pico 2 W (C42394205) comes without headers.
 2. **Load the firmware** (see the top-level README, Quick start).
-3. **Jumpers:** fit a shunt on **J10 2-3** (LCSC C100114, or any 2.54 mm shunt), and on **J18**,
+3. **Jumpers:** fit a shunt (LCSC C100114, or any 2.54 mm shunt) on **J18**,
    **J19** and **J21 1-2** (50 Ω outputs: Laser 1, Laser 2 and External Sync Out; 2-3 for a
-   high-impedance load). On **J11**, wire the normally-closed E-stop switch across pins 1-2, or fit
+   high-impedance load). The camera trigger source has no jumper on Rev 3: it is the firmware
+   setting `:OUTP:TRIG:SOUR`. On **J11**, wire the normally-closed E-stop switch across pins 1-2, or fit
    a shunt on 1-2 for bench work. Leave **J20** (clock jumper, right of the Pico) **open** (150 MHz)
    unless that Pico has passed the soak test in `Hardware.md` ("Clock jumper (J20)"); keep the
-   sixth shunt loose for it. Leave **J22** (camera signal level, top centre) **open** for IDS cameras
-   (1.8 V). Fit a seventh shunt on J22 only for Prophesee EVK4 cameras (3.3 V), and never with an
+   fifth shunt loose for it. Leave **J22** (camera signal level, top centre) **open** for IDS cameras
+   (1.8 V). Fit the sixth shunt on J22 only for Prophesee EVK4 cameras (3.3 V), and never with an
    IDS camera connected.
 4. **Before the first power-up on J17:** the solder-bridge checks in the README (First-board
    checks).
@@ -296,7 +301,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
 - **Inside the enclosure, reached from above:**
   - The six camera IDC headers stand upright in one row along the bottom of the board (12 mm
     pitch), not on an edge, so the ribbons leave upward.
-  - J10, J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
+  - J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
     resistors and the BNCs).
   - J20 (clock jumper): vertical 2-pin header right of the Pico's GPIO end, below the J14 row.
   - J23 (fan header, 12 V, 0.2 A maximum): vertical 2-pin header at the bottom right, right of J6

@@ -59,10 +59,11 @@ overview and the list of all pages are in the [README](../README.md).
   and never join pin 1 or 8 to a ground wire. Pin 6 is undocumented: don't assume it is a ground.
 - **Set every camera to sync slave.** PiEBV drives the sync pin, so a camera set as sync master would
   fight it.
-- **Never fit a shunt across all three pins of J10.**
 - **Don't short J12.** External Sync Out can be high for up to half the period (the marker width,
-  `:MARK:WIDT`, is limited to 50 % for this reason); into a short its 2 W, 68 Ω resistor then takes
-  up to 1.1 W on average (1.45 W with J10 on 1-2 and `:OUTP:COMB ON`).
+  `:MARK:WIDT`, is limited to 50 % for this reason, and with `:OUTP:TRIG:SOUR CH1` the pulse width
+  is at most 50 %); into a short its 2 W, 68 Ω resistor then takes up to 1.1 W on average.
+- **Rev 2 board only: never fit a shunt across all three pins of J10.** (A Rev 3 board has no
+  J10.)
 
 More detail: [Hardware.md](../Hardware.md), sections Boot and arming, Laser
 interlock and Connectors.

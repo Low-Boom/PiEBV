@@ -332,13 +332,14 @@ carry any duty the firmware accepts (up to 50 % per output, 67 % with `:OUTP:COM
 
 Hi-Z mode loads everything less (see [Output mode](SIGNALS.md#output-mode)).
 
-**External Sync Out (J12) follows the camera trigger,** so its duty is the marker's, at most 50 %
-(`2 × MARKERWIDTH ≤ 1/FREQ`), or with J10 on 1-2 the CH1 duty (50 %, 67 % with `:OUTP:COMB ON`, as
-for the laser outputs). Into 50 Ω that is the same ~96 mA (at most 103 mA) and at most 0.71 W in R30
-while high. Into a shorted BNC at those duties R30 averages at most 1.08 W (marker) or 1.45 W
-(`:OUTP:COMB ON`, J10 on 1-2), the same as the laser outputs. The firmware never holds the marker high,
-so 1.5–2.16 W (the stuck-high fault case of R6/R7) needs a firmware or GP11 fault as well as a
-short. Still, don't short J12. All three outputs high into 50 Ω draw
+**External Sync Out (J12) carries the same pulse as the camera trigger,** so its duty is the
+marker's, at most 50 % (`2 × MARKERWIDTH ≤ 1/FREQ`), or with `:OUTP:TRIG:SOUR CH1` the duty of one
+CH1 pulse per pair, at most 50 % also with `:OUTP:COMB ON` (the pulse-pair rule,
+`DELAY ≤ 1/FREQ − 2 × WIDTH`). Into 50 Ω that is the same ~96 mA (at most 103 mA) and at most
+0.71 W in R30 while high. Into a shorted BNC at that duty R30 averages at most 1.08 W. (On a
+Rev 2 board, J10 on 1-2 with `:OUTP:COMB ON` put both pulses on J12: 67 % duty and 1.45 W.) The
+firmware never holds J12 high, so 1.5–2.16 W (the stuck-high fault case of R6/R7) needs a firmware
+or GP9 fault as well as a short. Still, don't short J12. All three outputs high into 50 Ω draw
 at most ~310 mA, under U17's 360 mA minimum limit. Shorts on several outputs at once can exceed it:
 U17 then limits, +12V sags below U18's undervoltage threshold and `LASER_PWR_OK` turns all three
 drivers off, which can repeat while the short lasts.

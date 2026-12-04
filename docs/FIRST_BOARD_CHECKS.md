@@ -60,13 +60,13 @@ Ordered by what would bite hardest.
      and the opposite sign, while DISARMED and at 150 MHz (clock jumper open). Example: J12
      measured 10 ns late → `:OUTP:EXTS:OFFS -10 NS` → `OK :OUTP:EXTS:OFFS -1.333333333E-08
      (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns (3.333 ns at 300 MHz) and the range is
-     ±8 cycles. Measure again: the rest must be within half a step. Write the set value and the
-     rest in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen (RISE, FALL, and the J21
-     setting it applies to).
+     ±8 cycles. Measure again: the rest must be within half a step. Record the set value, the
+     rest (rising and falling edge) and the J21 setting in your notes for this board: the
+     silkscreen has no field for them.
    - Power-cycle and check that `:OUTP:EXTS:OFFS?` gives the set value, and that `*RST` does not
      change it.
    - These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
-     and the camera edge is about 2.5 ns earlier (typical; `rev2_sim.py`, case 1). Measure the
+     and the camera edge is about 2.6 ns earlier (typical; `tools/signal_sim/rev3_sim.py`). Measure the
      offset again after a change of J22 or J21.
    - **CH1 copy.** Send `:OUTP:TRIG:SOUR CH1`: Trigger1 and J12 must be at 0 V while DISARMED.
      With J11 open, send `:OUTP ON`: both must carry one pulse of WIDTH with every period, with

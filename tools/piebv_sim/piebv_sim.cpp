@@ -15,6 +15,10 @@
 // shows a joined network with a made-up address at once. Keep netInfo() in step with
 // net::netInfo() in src/net_link.cpp.
 //
+// Board Rev 3: OUTPut:TRIGger:SOURce and OUTPut:EXTSync:OFFSet run as on the board, with
+// the same limits (pulse_timing.h). There is no flash: the External Sync Out offset
+// starts at 0 on every run, and a new offset is in use but not stored (error 101).
+//
 // Option: --overclock simulates the clock jumper fitted (clk_sys 300 MHz, clock_mode.h).
 //
 // Build (any C++17 compiler), from this directory:
@@ -143,7 +147,17 @@ const char *applyPulseParams(const PulseParams &p, RealizedTiming *realized) {
     return nullptr;
 }
 
-// net::netInfo(), with a radio that joins at once.
+// main.cpp setExtSyncOffset(), without the flash.
+const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, const char **notSaved) {
+    *notSaved = nullptr;
+    if (g_armed || g_startPending) {
+        return "DISARM first: the flash write stops the command loop for a moment";
+    }
+    if (const char *why = applyPulseParams(p, realized)) return why;
+    *notSaved = "simulator: nothing is stored";
+    return nullptr;
+}
+
 // net::netInfo(), with a radio that joins at once.
 void netInfo(NetInfo *n) {
     n->state = g_wifi.enabled ? "CONNECTED" : "OFF";
@@ -204,7 +218,7 @@ void setup() {
     g_lastLaserPeriodCycles = clkHz();  // worst case (1 s), as on the board
     const char *why = g_protocol.begin(
         &g_params, ProtocolHooks{applyPulseParams, setArmed, isArmed, startPendingUs, systemInfo, identity, wifiGet,
-                                 wifiSet, netInfo});
+                                 wifiSet, netInfo, setExtSyncOffset});
     if (why) snprintf(g_hwWhy, sizeof(g_hwWhy), "outputs not started: %s", why);
     // No greeting, as on the board: a boot-time problem goes to the error queue.
     if (g_hwWhy[0]) g_protocol.reportError(g_link, -240, g_hwWhy);

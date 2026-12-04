@@ -11,6 +11,7 @@ The firmware uses SCPI commands with the IEEE 488.2 syntax. The commands of earl
 **Contents:** [Rules](#rules) · [Commands](#commands) · [Examples](#examples) ·
 [Arming and DISARM](#arming-and-disarm) · [Echo for terminals](#echo-for-terminals) ·
 [Wi-Fi set-up](#wi-fi-set-up) · [Combined mode](#combined-mode) ·
+[Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out) ·
 [Pixel-reset gate](#pixel-reset-gate) · [Timing](#timing) ·
 [Status registers](#status-registers) · [Errors](#errors) ·
 [Old commands and STATUS keys](#old-commands-and-status-keys)
@@ -81,7 +82,8 @@ The second and later commands of a line can use the current path, as SCPI specif
 - A frequency is rounded to a whole number of hertz, and a time to a whole number of
   nanoseconds. Then the firmware rounds the value to whole steps of the clock (see
   [Timing](#timing)).
-- A time or frequency can be from 0 to 4294967295 ns (4.29 s) or Hz.
+- A time or frequency can be from 0 to 4294967295 ns (4.29 s) or Hz. Only the External Sync Out
+  offset (`:OUTP:EXTS:OFFS`) can be negative.
 - Boolean values: `ON`, `OFF`, `1` or `0`. A number is rounded, and any value that is not 0 is
   `ON`.
 - Text values (the Wi-Fi name and passphrase) must be in double quotes or single quotes:
@@ -117,7 +119,7 @@ The second and later commands of a line can use the current path, as SCPI specif
 | `[:SOURce]:PULSe:WIDTh <t>`, `...?` | s | 100 ns | Length of both laser pulses |
 | `[:SOURce]:PULSe:DOUBle:DELay <t>`, `...?` | s | 10 µs | Time from the start of the Laser 1 pulse to the start of the Laser 2 pulse. `0` makes them start together. |
 | `[:SOURce]:PULSe:DOUBle[:STATe]?` | – | 1 | Always `1`: every period has a pulse pair. Query only. |
-| `[:SOURce]:MARKer:WIDTh <t>`, `...?` | s | 2 µs | Length of the camera marker pulse. It starts with every Laser 1 pulse. |
+| `[:SOURce]:MARKer:WIDTh <t>`, `...?` | s | 2 µs | Length of the camera marker pulse. It starts with every Laser 1 pulse. Not used while the trigger source is `CH1`. |
 | `[:SOURce]:SYNC:FREQuency?` | Hz | 1 MHz | The camera sync clock, read from the clock generator. Query only: the sync clock is fixed. |
 
 The limits of these values are in [Timing](#timing).
@@ -131,6 +133,16 @@ The limits of these values are in [Timing](#timing).
 | `:OUTPut:PENDing?` | – | Time in seconds until the laser pulses start after an arming (the hold-off). `0.000000000E+00` = no start is pending. |
 | `:OUTPut:COMBine ON`, `OFF`, `?` | `OFF` | `OFF`: Laser 1 gets the CH1 pulse, Laser 2 the CH2 pulse. `ON`: **both** outputs get **both** pulses. Change it only while disarmed. See [Combined mode](#combined-mode). |
 | `DISARM` | – | Not SCPI. Disarms at once, anywhere in the input. See [Arming and DISARM](#arming-and-disarm). |
+
+### Camera trigger commands
+
+| Command | Unit | Default | What it sets or returns |
+|---|---|---|---|
+| `:OUTPut:TRIGger:SOURce MARKer`, `CH1`, `?` | – | `MARK` | What the camera trigger lines and External Sync Out (J12) carry: `MARKer` the marker, `CH1` a copy of the Laser 1 pulse (only while armed). The query returns `MARK` or `CH1`. Not stored: each start and `*RST` set `MARK`. |
+| `:OUTPut:EXTSync:OFFSet <t>`, `...?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Range ±8 steps (±53.333 ns). Change it only while disarmed. Stored in flash: a restart and `*RST` do not change it. |
+
+See [Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out). These two
+commands replace the jumper J10 of the Rev 2 board.
 
 ### Pixel-reset gate commands
 
@@ -148,7 +160,7 @@ See [Pixel-reset gate](#pixel-reset-gate).
 | Command | What it does |
 |---|---|
 | `*IDN?` | Identification: `PiEBV,<board>,<board ID>,<firmware version>`. `<board>` is `Pico 2 W` or `Pico 2`. `<board ID>` is the unique ID of the Pico's flash chip, in hexadecimal. The firmware version is `git describe --always --dirty` of the git checkout that the firmware was built in: `-dirty` means that tracked files had changes that were not committed (new files that were never added to git do not count); `unknown` means that it was built without git. |
-| `*RST` | Disarms and sets all pulse settings to their defaults. It does not change the Wi-Fi set-up, the error queue, the status registers or the echo switch. |
+| `*RST` | Disarms and sets all pulse settings to their defaults (the trigger source to `MARK`). It does not change the External Sync Out offset (`:OUTP:EXTS:OFFS`), the Wi-Fi set-up, the error queue, the status registers or the echo switch. |
 | `*CLS` | Clears the error queue and the standard event status register of this link |
 | `*ESE <n>`, `*ESE?` | The standard event status enable register (0 to 255) |
 | `*ESR?` | Reads the standard event status register, then clears it |
@@ -177,7 +189,7 @@ All are queries only.
 
 | Command | Returns |
 |---|---|
-| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; or `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it) |
+| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it); `"J12 (External Sync Out) off: pio1 unavailable …"` if only the J12 output did not start; or `"the stored EXTSYNCOFFSET …"` if the stored offset is not in use (see [Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out)) |
 | `:DIAGnostic:CLOCk[:FREQuency]?` | The processor clock in Hz: `150000000`, or `300000000` with the clock jumper |
 | `:DIAGnostic:CLOCk:MODE?` | `"STANDARD"` (150 MHz); `"OVERCLOCK (jumper fitted)"`; or `"STANDARD (jumper fitted, overclock off: …)"` with the reason, for example a watchdog restart since power-up |
 | `:DIAGnostic:VREG?` | The core voltage setting in volts: `1.100000000E+00` at 150 MHz, `1.300000000E+00` at 300 MHz |
@@ -260,8 +272,8 @@ DISARM
   hold-off, so cameras that are triggered by the marker miss triggers in that time. When the
   pulses start, the CH1, CH2 and marker timing starts again together, and the first pulse has
   its full width. `:OUTP:PEND?` gives the time that is left.
-- A change of the frequency, the pulse width, the delay or the marker width while armed goes
-  through the same hold-off, and the outputs stay armed. A change that gives the same step counts
+- A change of the frequency, the pulse width, the delay, the marker width or the trigger source
+  while armed goes through the same hold-off, and the outputs stay armed. A change that gives the same step counts
   (for example `:PULS:WIDT 100 NS` to `:PULS:WIDT 101 NS`) restarts nothing.
 - **`:OUTP OFF`** and **`:ABORt`** disarm. They are never refused.
 - **`DISARM`** (not SCPI, a safety extension). The six letters D-I-S-A-R-M, in any case and
@@ -280,7 +292,8 @@ DISARM
   links, USB and network, are slow). These times are from tests on a computer. They were not
   measured on a board. A radio fault can add more: see [the network limits](CONNECTING.md#limits).
 - While disarmed, **the sync clock and the marker keep running**, so the cameras stay
-  synchronized. The laser outputs are held at 0 V.
+  synchronized. The laser outputs are held at 0 V. (With `:OUTP:TRIG:SOUR CH1` the camera
+  trigger and J12 carry no pulses while disarmed.)
 - `*RST` also disarms.
 
 ## Echo for terminals
@@ -303,6 +316,9 @@ in a terminal:
 :PULS:WIDT 101 NS          ->  OK :PULS:WIDT 1.000000000E-07 (100.000 ns, 15 cyc)
 :FREQ 15                   ->  OK :FREQ 1.500000000E+01 (15.000 Hz, period 10000000 cyc)
 :OUTP:COMB ON              ->  OK :OUTP:COMB 1 (CH1 + CH2 on LASER 1 and LASER 2)
+:OUTP:TRIG:SOUR CH1        ->  OK :OUTP:TRIG:SOUR CH1 (camera trigger and J12: a copy of the CH1 pulse, only while armed)
+:OUTP:TRIG:SOUR MARK       ->  OK :OUTP:TRIG:SOUR MARK (camera trigger and J12: the marker, also while disarmed)
+:OUTP:EXTS:OFFS -10 NS     ->  OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)
 :PIX:GATE ARM              ->  OK :PIX:GATE ARM (pixels reset between pulse pairs while armed)
 :OUTP ON                   ->  OK :OUTP 1 (laser pulses start after a 999871 us hold-off)
 DISARM                     ->  OK :OUTP 0 (DISARM)
@@ -416,8 +432,93 @@ still drives one laser driver.
   - Each driver now gets two pulses per period: check its own spacing and duty ratings. The
     firmware does not set limits for them.
 - The timing is exactly as precise as in the normal mode.
-- The monitor point follows: J10 pin 1 shows the double pulse, and with J10 on 1-2 the cameras are
-  triggered on both pulses.
+- The monitor points follow: Pico pin 17 (GP13) and pin 16 (GP12) both show the double pulse.
+- The camera trigger does not change: also with `:OUTP:TRIG:SOUR CH1`, the cameras and J12 get
+  one pulse for each pair (the CH1 pulse). (On a Rev 2 board, J10 on 1-2 gave the cameras both
+  pulses.)
+
+## Camera trigger and External Sync Out
+
+A Rev 3 board has no trigger jumper. The firmware drives the camera trigger lines (GP11) and
+External Sync Out, J12 (GP9), and two commands set what they carry. **J12 always carries the same
+pulse as the camera trigger:** the same source, the same width, and it runs and stops at the same
+times.
+
+### Trigger source
+
+`:OUTP:TRIG:SOUR` sets what the camera trigger lines and J12 carry:
+
+| Setting | Default | The camera trigger and J12 carry | While disarmed | Rev 2 board |
+|---|---|---|---|---|
+| `:OUTP:TRIG:SOUR MARKer` | ✓ | The marker: one pulse of MARKERWIDTH for each pulse pair. It starts with the Laser 1 pulse. | The marker runs | J10 on 2-3 |
+| `:OUTP:TRIG:SOUR CH1` | | A copy of the Laser 1 pulse: the same start, the same width (WIDTH), one pulse for each pulse pair | 0 V | J10 on 1-2 |
+
+```
+:OUTP:TRIG:SOUR?          ->  MARK
+:OUTP:TRIG:SOUR CH1;SOUR? ->  CH1
+*RST
+:OUTP:TRIG:SOUR?          ->  MARK
+```
+
+- **The setting is not stored.** Each start and `*RST` set `MARK`.
+- With `CH1`, the pulses run only while the laser outputs carry pulses: armed, and after the
+  hold-off. `DISARM` stops them.
+- With `CH1`, the cameras get a pulse of WIDTH. The Prophesee sensors need a trigger pulse of
+  500 ns or more. The firmware does not check this: set a WIDTH of 500 ns or more.
+- With `CH1`, MARKERWIDTH is not used and its limits are not checked. A change back to `MARK` is
+  checked against MARKERWIDTH and can be rejected with a `MARKERWIDTH` reason.
+- With `CH1`, the pulse on J12 is at most 50 % of the period, from the rule
+  DELAY ≤ 1/FREQ − 2 × WIDTH. This is also true in [combined mode](#combined-mode).
+- You can change the source while armed. The change goes through the
+  [hold-off](#arming-and-disarm).
+- A value that is not `MARKer`, `CH1` or `DEFault` gives error -224 (`use MARKer or CH1`).
+
+### External Sync Out offset
+
+The J12 driver and the camera buffers have different delays, so the edge at J12 and the edge at
+the cameras are some nanoseconds apart. `:OUTP:EXTS:OFFS` moves the J12 pulse to correct this.
+Measure the difference one time on each board and store the correction: the procedure is check 4
+of the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
+
+```
+:OUTP:EXTS:OFFS -10 NS
+:OUTP:EXTS:OFFS?          ->  -1.333333333E-08
+:OUTP:EXTS:OFFS 60 NS
+:SYST:ERR?                ->  -221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)"
+```
+
+- **The value has a sign.** A positive value makes the J12 pulse later than the camera trigger
+  pulse, and a negative value makes it earlier. The value is the time between the two edges at
+  the Pico pins (GP9 minus GP11).
+- The firmware rounds the value to the nearest step (6.667 ns; 3.333 ns at 300 MHz). The query
+  returns the realized value with its sign. `-10 NS` becomes −13.333 ns (−2 steps).
+- **Range:** ±8 steps (±53.333 ns; ±26.667 ns at 300 MHz). A value outside the range gives error
+  -221.
+- A number without a suffix is in seconds, as for all times: write `-10 NS` or `-1E-8`. A value
+  of more than 2.147 s (for example `-10`) gives error -222
+  (`the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS`).
+- **The value is stored in flash.** It is a calibration of the board, not a setting of the
+  measurement. A restart and `*RST` do not change it. A board that never got a value has the
+  offset 0. `:OUTP:EXTS:OFFS DEF` sets 0.
+- **Change it only while disarmed.** While armed, or while a laser start is pending, the setting
+  gives error -221 with
+  `DISARM first: the flash write stops the command loop for a moment`.
+- **Store it at 150 MHz.** With the clock jumper fitted (300 MHz) the firmware does not write
+  the flash: the new value is in use until power-off, and the setting gives error 101
+  (`Set-up not stored;flash is written only at the 150 MHz clock; remove the clock jumper to
+  store it`). With the echo on, the `OK` line then ends in `not stored)`.
+- A stored value can be outside the range of the present clock (for example 40 ns stored at
+  150 MHz, then a start at 300 MHz). The firmware then uses the offset 0. The error queue of
+  the USB link gets error -222 (`the stored EXTSYNCOFFSET is outside +-8 cycles at this clock:
+  0 is used`), and `:DIAG:HARD?` gives the same text until you set a value.
+- If the stored record is damaged, the firmware uses the offset 0. The error queue of the USB
+  link gets error -314 (`the stored EXTSYNCOFFSET cannot be read: 0 is used; send
+  :OUTP:EXTS:OFFS again`), and `:DIAG:HARD?` gives the same text until you set a value.
+- A positive offset takes its steps from the longest trigger pulse that fits in the period:
+  MARKERWIDTH ≤ 1/FREQ − 13 steps − offset (with `:OUTP:TRIG:SOUR CH1`: WIDTH). This limit
+  applies only to very short periods (see [Timing](#timing)).
+- On a Rev 2 board the command has no effect: J12 is a hardware copy of the camera trigger line
+  there.
 
 ## Pixel-reset gate
 
@@ -443,7 +544,7 @@ TDRSTN  ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|___________
 | `:PIX:GATE OFF` | ✓ | Off: the pixels are never held in reset |
 | `:PIX:GATE ARMed` | | Reset between pulse pairs **while armed**; off while disarmed |
 | `:PIX:GATE ALWays` | | Reset between pulse pairs **always**, also while disarmed (for bench tests without lasers) |
-| `:PIX:LEAD <t>` | 10 µs | The pixels are released this long before each Laser 1 pulse starts (at least 5 steps, 33.333 ns, while the gate is on) |
+| `:PIX:LEAD <t>` | 10 µs | The pixels are released this long before each Laser 1 pulse starts (at least 13 steps, 86.667 ns, while the gate is on) |
 | `:PIX:LAG <t>` | 100 µs | The pixels are reset again this long after the last laser pulse ends |
 
 ```
@@ -460,7 +561,7 @@ TDRSTN  ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|___________
   with long times (the defaults), look at the event stream, then make them shorter. The window
   must fit in the period: lead + delay + width + lag ≤ 1/frequency − 3 steps. The error text
   gives the longest lag that fits.
-- The lead time minimum (5 steps) is checked only while the gate is `ARMed` or `ALWays`.
+- The lead time minimum (13 steps) is checked only while the gate is `ARMed` or `ALWays`.
 - **The first pulse pair after a start has no reset before it.** Every later pair has one. The
   gate is timed from the same start as CH1 and CH2, to the exact step.
 - `:PIX:WIND?` gives the result: the reset time per period, its start after the Laser 1 pulse
@@ -500,6 +601,8 @@ The error texts and the other pages of this documentation use short names for th
 | `PIXGATE` | `:PIXel:GATE` |
 | `PIXLEAD` | `:PIXel:LEAD` |
 | `PIXLAG` | `:PIXel:LAG` |
+| `TRIGSOURCE` | `:OUTPut:TRIGger:SOURce` |
+| `EXTSYNCOFFSET` | `:OUTPut:EXTSync:OFFSet` |
 
 - **Rounding:** the firmware rounds a time to whole nanoseconds, then to the nearest step. It
   rounds a frequency to whole hertz, then to the nearest whole number of steps per period. All
@@ -509,7 +612,9 @@ The error texts and the other pages of this documentation use short names for th
   rate, so it can never drift away from the pulse that it marks. Each camera records it as a
   timestamp, which gives every pulse pair its own reference time. MARKERWIDTH can be at most half
   the period, so with the default 2 µs the frequency can go up to 250 kHz. Make MARKERWIDTH
-  shorter to go higher.
+  shorter to go higher. The marker is the default camera trigger; `:OUTP:TRIG:SOUR CH1` sends a
+  copy of the Laser 1 pulse to the cameras and to J12 instead
+  ([Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out)).
 - **The sync clock** is fixed at **1 MHz** and cannot be changed: the RP2350 clock generator
   divides the 150 MHz system clock by exactly 150 (300 MHz: by exactly 300). `:SOUR:SYNC:FREQ?`
   reads it. It does not depend on the laser timing. The IDS uEye EVS cameras (Prophesee IMX636
@@ -524,12 +629,19 @@ The error texts and the other pages of this documentation use short names for th
   - **pulse pairs stay apart** (the rule of the firmware): DELAY ≤ 1/FREQ − 2 × WIDTH, so the
     Laser 2 pulse ends at least one WIDTH before the next Laser 1 pulse (this also limits WIDTH
     to half the period);
-  - **the pulse program:** DELAY ≤ 1/FREQ − WIDTH − 5 steps. This is the tighter limit only for
-    a WIDTH of 3 or 4 steps (20.000 or 26.667 ns). The error text names the limit that applies;
+  - **the pulse program:** DELAY ≤ 1/FREQ − WIDTH − 13 steps (86.667 ns). This is the tighter
+    limit only for a WIDTH of less than 13 steps (80.000 ns or less). The error text names the
+    limit that applies. The 13 steps are 5 steps that the pulse program needs and 8 steps that
+    let the J12 pulse start before the camera trigger pulse (the firmware for the Rev 2 board
+    had only the 5 steps);
   - **shortest pulse:** 3 steps (20.000 ns) for WIDTH and MARKERWIDTH. A value of 16 ns or less
     is rejected, not made longer;
-  - **marker duty:** 2 × MARKERWIDTH ≤ 1/FREQ (MARKERWIDTH ≤ 1/FREQ − 5 steps for periods under
-    10 steps);
+  - **marker duty:** 2 × MARKERWIDTH ≤ 1/FREQ (MARKERWIDTH ≤ 1/FREQ − 13 steps for periods
+    under 26 steps). A positive `:OUTP:EXTS:OFFS` adds its steps to the 13. With
+    `:OUTP:TRIG:SOUR CH1`, MARKERWIDTH is not checked, and WIDTH ≤ 1/FREQ − 13 steps − a
+    positive offset;
+  - **External Sync Out offset:** at most ±8 steps
+    ([Camera trigger and External Sync Out](#camera-trigger-and-external-sync-out));
   - with `:OUTP:COMB ON`, DELAY > WIDTH ([Combined mode](#combined-mode));
   - with the pixel-reset gate on, the rules in [Pixel-reset gate](#pixel-reset-gate).
 - **Slowest rate:** the frequency goes down to 1 Hz.
@@ -617,14 +729,15 @@ FOO
 | -151 | `Invalid string data` | A text without its closing quote, or with a quote inside that is not doubled |
 | -200 | `Execution error` | A Wi-Fi `WLAN ON`, `OFF` or `CLEar` that was refused (see [Wi-Fi set-up](#wi-fi-set-up)); `*RST` when the defaults did not load |
 | -203 | `Command protected` | A Wi-Fi setting sent over the network link |
-| -221 | `Settings conflict` | A setting that does not fit together with the other settings (the reasons are below); `:OUTP:COMB` changed while armed; `WLAN ON` without a network name |
-| -222 | `Data out of range` | A negative time; a time longer than 4.29 s or a frequency above 4.29 GHz; a number too large; `*ESE` or `*SRE` outside 0 to 255; a Wi-Fi name or passphrase that does not obey the [text rules](#wi-fi-set-up) |
-| -224 | `Illegal parameter value` | `MIN` or `MAX`; a boolean that is not `ON`, `OFF` or a number; a pixel gate that is not `OFF`, `ARMed` or `ALWays` |
-| -240 | `Hardware error` | `:OUTP ON` refused because the pulse hardware did not start or did not load a setting; a problem of the pulse hardware at start (USB link) |
+| -221 | `Settings conflict` | A setting that does not fit together with the other settings (the reasons are below); `:OUTP:COMB` or `:OUTP:EXTS:OFFS` changed while armed; `WLAN ON` without a network name |
+| -222 | `Data out of range` | A negative time (only `:OUTP:EXTS:OFFS` accepts one); a time longer than 4.29 s or a frequency above 4.29 GHz; a number too large; `:OUTP:EXTS:OFFS` of more than 2.147 s; `*ESE` or `*SRE` outside 0 to 255; a Wi-Fi name or passphrase that does not obey the [text rules](#wi-fi-set-up); at start (USB link), a stored External Sync Out offset that is outside the range of the present clock |
+| -224 | `Illegal parameter value` | `MIN` or `MAX`; a boolean that is not `ON`, `OFF` or a number; a pixel gate that is not `OFF`, `ARMed` or `ALWays`; a trigger source that is not `MARKer` or `CH1` |
+| -240 | `Hardware error` | `:OUTP ON` refused because the pulse hardware did not start or did not load a setting; a problem of the pulse hardware or of the J12 output at start (USB link) |
 | -241 | `Hardware missing` | A Wi-Fi setting in the `pico2` image (no radio) |
+| -314 | `Save/recall memory lost` | At start (USB link): the stored External Sync Out offset cannot be read. The offset 0 is used. |
 | -350 | `Queue overflow` | The error queue was full |
 | -363 | `Input buffer overrun` | A line longer than 255 characters. The whole line is discarded. |
-| 101 | `Set-up not stored` | Not an error: the new Wi-Fi set-up is in use, but it is not in flash. The detail gives the reason. |
+| 101 | `Set-up not stored` | Not an error: the new Wi-Fi set-up or the new External Sync Out offset is in use, but it is not in flash. The detail gives the reason. |
 
 **Reasons of error -221 for the pulse settings.** The detail names the limit with the short
 names of [Timing](#timing). The setting that you changed is not always the one named in the
@@ -637,13 +750,16 @@ gives a `MARKERWIDTH` reason for the `:FREQ` setting.
 | `WIDTH realizes below the 3-cycle minimum (20.000 ns)` | WIDTH of 16 ns or less (the same text with `MARKERWIDTH` for the marker width) |
 | `DELAY must leave >= WIDTH before the next pulse pair (DELAY <= 1/FREQ - 2 x WIDTH); max DELAY … ns` | DELAY too long for the period at this WIDTH |
 | `WIDTH too long for the period: 2 x WIDTH must fit in 1/FREQ` | WIDTH longer than half the period |
-| `DELAY + WIDTH must fit in the period (DELAY <= 1/FREQ - WIDTH - 5 cycles); max DELAY … ns` | The same as the `DELAY must leave` reason, for a WIDTH of 3 or 4 steps, where the limit of the pulse program is the tighter one |
-| `WIDTH does not fit in the period (WIDTH <= 1/FREQ - 5 cycles)` | The period is too short for a WIDTH of 3 or 4 steps |
+| `DELAY + WIDTH must fit in the period (DELAY <= 1/FREQ - WIDTH - 13 cycles); max DELAY … ns` | The same as the `DELAY must leave` reason, for a WIDTH of less than 13 steps, where the limit of the pulse program is the tighter one |
+| `WIDTH does not fit in the period (WIDTH <= 1/FREQ - 13 cycles)` | The period is too short for a WIDTH of less than 13 steps |
 | `COMBINE needs DELAY > WIDTH so the two pulses stay separate (min DELAY … ns)` | In combined mode, DELAY not longer than WIDTH |
 | `DISARM first: OUTPut:COMBine changes what both laser outputs carry` | `:OUTP:COMB` changed while armed |
 | `MARKERWIDTH must be <= half the period (2 x MARKERWIDTH <= 1/FREQ); max MARKERWIDTH … ns` | MARKERWIDTH longer than half the period, for example after a higher frequency. The 50 % limit protects J12 against a shorted cable. |
-| `MARKERWIDTH must fit in the period (MARKERWIDTH <= 1/FREQ - 5 cycles); max MARKERWIDTH … ns` | The same, for periods under 10 steps, where the limit of the pulse program is the tighter one |
-| `PIXLEAD realizes below the 5-cycle minimum (33.333 ns)` | With the pixel-reset gate on, PIXLEAD too short |
+| `MARKERWIDTH must fit in the period (MARKERWIDTH <= 1/FREQ - 13 cycles); max MARKERWIDTH … ns` | The same, for periods under 26 steps, where the limit of the pulse program is the tighter one. With a positive External Sync Out offset the number is 13 + the offset in steps, and the text has `cycles with this EXTSYNCOFFSET`. |
+| `WIDTH must fit in the period with this EXTSYNCOFFSET (WIDTH <= 1/FREQ - … cycles); max WIDTH … ns` | With `:OUTP:TRIG:SOUR CH1` and a positive External Sync Out offset, the J12 pulse does not fit in the period. The number is 13 + the offset in steps. |
+| `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)` | `:OUTP:EXTS:OFFS` outside ±8 steps (at 300 MHz the text has `+-26.667 ns`) |
+| `DISARM first: the flash write stops the command loop for a moment` | `:OUTP:EXTS:OFFS` sent while armed or while a laser start is pending |
+| `PIXLEAD realizes below the 13-cycle minimum (86.667 ns)` | With the pixel-reset gate on, PIXLEAD too short |
 | `PIXLEAD + DELAY + WIDTH + PIXLAG must leave >= 3 cycles of pixel reset in 1/FREQ; max PIXLAG … ns` | With the pixel-reset gate on, the window does not fit in the period |
 | `PIXLEAD + DELAY + WIDTH leave no time to reset the pixels in 1/FREQ: lower PIXLEAD or FREQ` | The same, when no PIXLAG fits |
 | `FREQ out of range` | The frequency is so high that the period rounds to 0 steps (above 300 MHz at the 150 MHz clock) |

@@ -53,6 +53,10 @@ messages to a new simulator for each check and compares the replies with the exp
 - the realized values in NR3 form, the suffixes, `DEFault`, and the steps at 150 MHz and 300 MHz;
 - long and short headers, lower case, optional words and the current path;
 - arming, the hold-off, `:ABORt`, and `DISARM` anywhere in the input;
+- the camera trigger source (`:OUTP:TRIG:SOUR`) and the External Sync Out offset
+  (`:OUTP:EXTS:OFFS`): the values, the ±8 step range at 150 MHz and 300 MHz, `*RST`, and the
+  refusal while armed;
+- the 13-step limits of the pulse program for DELAY, WIDTH, MARKERWIDTH and PIXLEAD;
 - the error queue: the order, the overflow, each error number, and which errors end the rest of a
   line;
 - the echo switch (`:SYST:ECHO`);
@@ -77,12 +81,14 @@ expected reply, and the exit code is 1. Run it after any change to `src/protocol
 | Arming, with the real start hold-off: `:OUTP:PEND?` counts it down, and the echo of `:OUTP ON` gives it | The J11 interlock, the 12 V laser-rail gate and the hardware check; `:DIAG:HARD?` always gives `"OK"` |
 | The realized cycles and values from `pulse_timing.h` | The reset reason and the watchdog registers (`:DIAG:RES:CAUS?` always gives `POWER_ON`), which are placeholders |
 | The Wi-Fi settings (`:SYST:COMM:WLAN`) as on the USB port of the board, with their checks and errors | The radio, the network link and the flash: `:SYST:COMM:WLAN ON` shows a joined network with a made-up address at once, and nothing is stored (error 101 and `:SYST:COMM:WLAN:SAV?` = 0 after a change) |
+| The camera trigger source (`:OUTP:TRIG:SOUR`) and the External Sync Out offset (`:OUTP:EXTS:OFFS`), with their limits and the refusal while armed | The flash record of the offset: the offset is 0 at each start, and a new offset is in use but not stored (error 101) |
 | One link: stdin and stdout are the USB link | The network link (see [`tools/net_check`](../net_check)) |
 
 `piebv_sim.cpp` emulates the hooks that `src/main.cpp` installs, with the hardware calls removed:
 - arming;
 - the restart hold-off;
 - applying a parameter set;
+- setting the External Sync Out offset (refused while armed; nothing is stored);
 - the read-outs for `*IDN?` and the `:DIAG` queries;
 - the Wi-Fi set-up (`net::netInfo()` in `src/net_link.cpp` is the model for the `:SYST:COMM:WLAN`
   queries).

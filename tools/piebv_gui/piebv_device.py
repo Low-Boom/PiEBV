@@ -283,18 +283,24 @@ def wifi_check(ssid, passphrase):
 
 # ---------------------------------------------------------------- settings of the page
 # name -> (SCPI header, kind). kind: "s" = time (the page sends whole ns), "hz" =
-# frequency (whole Hz), "bool" = 0/1, "gate" = 0/1/2 for OFF/ARM/ALW.
+# frequency (whole Hz), "bool" = 0/1, "gate" = 0/1/2 for OFF/ARM/ALW, "trig" = 0/1 for
+# MARK/CH1, "ss" = signed time (whole ns, can be negative).
 SETTINGS = {
     "FREQ": (":FREQ", "hz"),
     "WIDTH": (":PULS:WIDT", "s"),
     "DELAY": (":PULS:DOUB:DEL", "s"),
     "MARKERWIDTH": (":MARK:WIDT", "s"),
+    "TRIGSOURCE": (":OUTP:TRIG:SOUR", "trig"),
+    "EXTSYNCOFFSET": (":OUTP:EXTS:OFFS", "ss"),
     "COMBINE": (":OUTP:COMB", "bool"),
     "PIXGATE": (":PIX:GATE", "gate"),
     "PIXLEAD": (":PIX:LEAD", "s"),
     "PIXLAG": (":PIX:LAG", "s"),
 }
 GATE_NAMES = ["OFF", "ARM", "ALW"]
+TRIG_NAMES = ["MARK", "CH1"]
+_TRIG_TEXT = ["camera trigger and J12: the marker, also while disarmed",
+              "camera trigger and J12: a copy of the CH1 pulse, only while armed"]
 _COMBINE_TEXT = ["CH1 on LASER 1, CH2 on LASER 2", "CH1 + CH2 on LASER 1 and LASER 2"]
 _GATE_TEXT = ["off: no pixel reset", "pixels reset between pulse pairs while armed",
               "pixels reset between pulse pairs, also while disarmed"]
@@ -329,6 +335,7 @@ def note_uptime(board, uptime):
 _STATUS_MESSAGES = [
     (":FREQ?;:PULS:PER?;:PULS:WIDT?;:PULS:DOUB:DEL?;:MARK:WIDT?;:OUTP:COMB?;:PIX:GATE?;:PIX:LEAD?;:PIX:LAG?",
      ["FREQ", "PERIOD", "WIDTH", "DELAY", "MARKERWIDTH", "COMBINE", "PIXGATE", "PIXLEAD", "PIXLAG"]),
+    (":OUTP:TRIG:SOUR?;:OUTP:EXTS:OFFS?", ["TRIGSOURCE", "EXTSYNCOFFSET"]),  # firmware for board Rev 3
     (":PIX:WIND?;:SOUR:SYNC:FREQ?;:OUTP?;:OUTP:PEND?", ["PIXWIN", "SYNC", "ARMED", "PENDING"]),
     (":DIAG:CLOC?;:DIAG:VREG?;:DIAG:RES:CAUS?;:DIAG:WATC:RES?;:DIAG:WATC:PER?;:DIAG:TXDR?;:DIAG:UPT?",
      ["CLK", "VREG", "RESET", "WDT_RESETS", "WDT_PER", "TX_DROPPED", "UPTIME"]),
@@ -345,12 +352,12 @@ def build_status(r):
 
     fields[name]: value (the realized value in the page's unit: ns, Hz, 0/1, 0/1/2),
     actual (ns or Hz), cycles (PIO cycles; for FREQ the period), unit, mode (a text for
-    COMBINE and PIXGATE). system: the board's state under the key names of the page."""
+    COMBINE, PIXGATE and TRIGSOURCE). system: the board's state under the key names of the page."""
     clk = int(r["CLK"])
     fields, order = {}, []
     for name, (header, kind) in SETTINGS.items():
         raw = r[name]
-        if kind == "s":
+        if kind in ("s", "ss"):
             sec = float(raw)
             fields[name] = {"value": round(sec * 1e9, 3), "actual": sec * 1e9, "cycles": round(sec * clk),
                             "unit": "ns", "text": raw}
@@ -361,6 +368,9 @@ def build_status(r):
         elif kind == "bool":
             v = int(raw)
             fields[name] = {"value": v, "mode": _COMBINE_TEXT[1 if v else 0], "text": raw}
+        elif kind == "trig":
+            v = TRIG_NAMES.index(raw) if raw in TRIG_NAMES else 0
+            fields[name] = {"value": v, "mode": _TRIG_TEXT[v], "text": raw}
         else:
             v = GATE_NAMES.index(raw) if raw in GATE_NAMES else 0
             fields[name] = {"value": v, "mode": _GATE_TEXT[v], "text": raw}
@@ -583,7 +593,8 @@ class PiEBV:
 
     def set(self, name, value):
         """One setting of the page. Returns (ok, reply): reply is the board's error-queue
-        entry (<code>,"<text>"), 0,"No error" when it took the value."""
+        entry (<code>,"<text>"), 0,"No error" when it took the value. Entry 101 is a
+        warning, not a refusal: the value is in use, but it is not stored in flash."""
         name = name.upper()
         if name not in SETTINGS:
             return False, 'the page has no setting %s' % name
@@ -591,6 +602,12 @@ class PiEBV:
         value = int(value)
         if kind == "s":
             arg = "%dNS" % value
+        elif kind == "ss":
+            arg = "%dNS" % value  # with its sign
+        elif kind == "trig":
+            if not 0 <= value <= 1:
+                return False, "use 0 (the marker) or 1 (a copy of the CH1 pulse)"
+            arg = TRIG_NAMES[value]
         elif kind == "hz":
             arg = "%dHZ" % value
         elif kind == "bool":
@@ -600,7 +617,7 @@ class PiEBV:
                 return False, "use 0 (off), 1 (while armed) or 2 (always)"
             arg = GATE_NAMES[value]
         code, text = self._set_message("%s %s" % (header, arg))
-        return code == 0, "%d,%s" % (code, quote(text))
+        return code in (0, 101), "%d,%s" % (code, quote(text))
 
     def apply(self, settings):
         """Apply several settings; rejected ones are retried after the others, until a

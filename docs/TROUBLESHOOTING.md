@@ -21,11 +21,13 @@ documentation. The overview and the list of all pages are in the [README](../REA
 | About 12 V pulses on the scope | J18/J19 on 1-2 (50 Ω mode) into a 1 MΩ scope input | Set the scope to 50 Ω (the laser driver has its own 50 Ω), or move the shunt to 2-3 for a high-impedance load |
 | About 2.5 V pulses at the laser driver | J18/J19 on 2-3 (Hi-Z mode) into the driver's 50 Ω input | Move the shunt to 1-2 |
 | One output gives ~3.5 V into 50 Ω, or ~12 V open | No shunt on that output's J18/J19 | Fit the shunt: 1-2 for 50 Ω, 2-3 for Hi-Z |
-| About 3 V pulses at the laser driver | Two 50 Ω loads on one output (e.g. a tee into both a 50 Ω scope input and the driver) | Watch with a high-impedance scope probe instead, or on J10 pin 1 (CH1, through 100 Ω) / R18 pin 1 (CH2) |
-| Cameras get no trigger | J10 on 1-2 while DISARMED, or no shunt on J10 | J10 on 2-3 |
+| About 3 V pulses at the laser driver | Two 50 Ω loads on one output (e.g. a tee into both a 50 Ω scope input and the driver) | Watch with a high-impedance scope probe instead, or on R17 pin 1 (CH1; the same net as Pico pin 17) / R18 pin 1 (CH2; Pico pin 16) |
+| Cameras get no trigger | The trigger source is `CH1` (`:OUTP:TRIG:SOUR?`) and the board is DISARMED: with `CH1` the trigger runs only while ARMED. On a Rev 2 board: J10 not on 2-3 | Send `:OUTP:TRIG:SOUR MARK` (the default after each restart). Rev 2 board: J10 on 2-3 |
 | Cameras don't synchronise | A camera set as sync master | Set every camera to sync slave |
 | All cameras stuck in pixel reset | `:PIX:GATE ARMed` or `ALWays` with a window that leaves little free time (`:PIX:WIND?`) | Check `:PIX:LEAD` and `:PIX:LAG`, or send `:PIX:GATE OFF` |
-| No pulses on J12 (External Sync Out) | J17 unplugged or the charger isn't giving 15 V; no camera trigger (J10 empty, or on 1-2 while DISARMED); no shunt on J21 gives ~3.5 V into 50 Ω | Check J17 and +12V, set J10 to 2-3, fit J21 |
+| No pulses on J12 (External Sync Out) | J17 unplugged or the charger isn't giving 15 V; the trigger source is `CH1` while DISARMED; firmware for the Rev 2 board on a Rev 3 board (it does not drive GP9); `:DIAG:HARD?` gives `"J12 (External Sync Out) off: …"`; no shunt on J21 gives ~3.5 V into 50 Ω | Check J17 and +12V, send `:OUTP:TRIG:SOUR MARK`, load the current firmware, fit J21 |
+| The J12 pulse is some nanoseconds earlier or later than the camera trigger | The J12 driver and the camera buffers have different delays | Measure the offset once and store the correction with `:OUTP:EXTS:OFFS` ([first-board check 4](FIRST_BOARD_CHECKS.md#first-board-checks)) |
+| `101,"Set-up not stored;…"` after `:OUTP:EXTS:OFFS` | The clock jumper J20 is fitted (300 MHz): the firmware writes the flash only at 150 MHz | The offset is in use until power-off. To store it, remove the shunt from J20, restart and send the command again |
 | Cameras see no events around the laser pulses with the pixel-reset gate on | The lead time too short for the sensor to settle, or the lag time shorter than the event delay of the sensor | Increase `:PIX:LEAD` and `:PIX:LAG`, or send `:PIX:GATE OFF` to compare |
 | `:DIAG:RES:CAUS?` gives `WATCHDOG` | The firmware stopped and the watchdog restarted it, DISARMED | Note what you were doing and report it; arm again deliberately |
 | `:DIAG:TXDR?` keeps rising | The host is not reading the replies | Read every reply line |

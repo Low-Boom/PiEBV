@@ -19,9 +19,10 @@ with 50 Ω inputs (or 50 Ω feed-through terminators).
    the firmware. (Later updates can use `pio run -t upload`; see
    [Building from source](FIRMWARE_BUILD.md#building-from-source).)
 2. **Seat the Pico,** components up, USB toward the left edge ([details](#seating-the-pico)).
-3. **Set the jumpers:** J10 on **2-3** (cameras triggered by the marker), and J18 and J19 on
-   **1-2** (50 Ω outputs, for the LDP-V). Leave **J11 empty** for now, so the lasers stay off, and
-   **J20 empty** (the rated 150 MHz clock).
+3. **Set the jumpers:** J18 and J19 on **1-2** (50 Ω outputs, for the LDP-V). Leave **J11 empty**
+   for now, so the lasers stay off, and **J20 empty** (the rated 150 MHz clock). The camera
+   trigger has no jumper: after each start the cameras are triggered by the marker
+   ([camera trigger source](#jumpers)).
 4. **Power up:** the charger into J17, and the Pico's micro-USB into your computer.
 5. **Open a serial terminal** on the Pico's port ([how](CONNECTING.md#usb-serial)) and turn on local echo,
    because the firmware does not echo what you type. (Or use the [web GUI](CONNECTING.md#web-gui): its console
@@ -56,8 +57,10 @@ with 50 Ω inputs (or 50 Ω feed-through terminators).
    `DISARM` when you're done.
 
 Settings are **not saved**. Every restart brings back the defaults (frequency 1000 Hz, pulse width
-100 ns, delay 10 µs and marker width 2 µs); `*RST` does the same without a restart. The 1 MHz sync
-clock is fixed. The lasers start DISARMED.
+100 ns, delay 10 µs, marker width 2 µs and the marker as the camera trigger source); `*RST` does
+the same without a restart. The only stored pulse setting is the offset of J12
+(`:OUTP:EXTS:OFFS`): it is a calibration of the board, and `*RST` does not change it. The 1 MHz
+sync clock is fixed. The lasers start DISARMED.
 
 ## First-board checks
 
@@ -84,9 +87,10 @@ list, with exact test points, is under
    - then J18/J19 on 2-3 with the scope at 1 MΩ: 0 V to 4.55–5.08 V, with at most ~5 % overshoot at
      the end of the longest cable you will use. Put the shunts back on the mode you need afterwards.
    - **External Sync Out (J12),** J21 on 1-2, same 50 Ω scope: a 0 V to 4.53–5.14 V pulse of
-     the marker width (`:MARK:WIDT`) with every period, also while DISARMED (J10 on 2-3); J21 on
-     2-3 at 1 MΩ:
-     4.55–5.08 V.
+     the marker width (`:MARK:WIDT`) with every period, also while DISARMED (with the default
+     trigger source, `:OUTP:TRIG:SOUR MARK`); J21 on 2-3 at 1 MΩ: 4.55–5.08 V. Then measure the
+     offset of J12 to the camera trigger and store the correction
+     ([check 4](FIRST_BOARD_CHECKS.md#first-board-checks)).
 4. **Camera signal level, before any camera is connected:** with J22 open, measure the test pad
    `VCAM` (TP8) with a meter. It must be 1.76–1.84 V and the white `3V3` LED dark. With a shunt on
    J22 it must be about 3.3 V and the LED lit. Take the shunt off again for IDS cameras. Do not
@@ -100,14 +104,13 @@ list, with exact test points, is under
 
 ## Jumpers
 
-J10 and J11 are numbered 1-2-3 from **left to right**. J18, J19 and J21 stand upright between the
+J11 is numbered 1-2-3 from **left to right**. J18, J19 and J21 stand upright between the
 large resistors and the BNCs: J18's and J21's pin 1 is at the top, J19's at the bottom. Pin 1 always
 has the square pad.
 
 | Jumper | Board label | Shunt on 1-2 | Shunt on 2-3 | No shunt |
 |---|---|---|---|---|
 | **J11** laser enable | `ON` … `OFF` | **Lasers enabled** (the firmware must also be ARMED) | Lasers off | Lasers off (fail-safe) |
-| **J10** camera trigger | `CH1 TRG MKR` | Cameras triggered by every Laser 1 pulse (only while ARMED) | **Cameras triggered by the marker** (normal) | No camera triggers |
 | **J18** Laser 1 output mode | `50Ω` by pins 1-2, `HiZ` by 2-3 | **50 Ω mode** (normal, for the LDP-V) | Hi-Z mode | Wrong for everything: always fit a shunt |
 | **J19** Laser 2 output mode | as J18 | as J18 | as J18 | as J18 |
 | **J21** External Sync Out mode | as J18 | **50 Ω mode** (normal) | Hi-Z mode | as J18 |
@@ -130,15 +133,18 @@ with a meter: it must be 1.8 V with J22 open. Change J22 with the power off. An 
 [EVK4 harness](EVK4_HARNESS.md); it has no pixel-reset input, so `:PIX:GATE` has no effect on it.
 The harness has no resistors: the series resistors are on the board.
 
-**J10 — camera trigger source.** Labelled `CH1 TRG MKR` under the pins and
-`CAMERA TRIGGER: TRG-MKR = MARKER / TRG-CH1 = LASER 1` beside them. The middle pin (`TRG`) feeds the
-trigger input of all six cameras and External Sync Out (J12).
-- `TRG` to `MKR` (2-3, normal): the marker. It rises with every Laser 1 pulse, has its own width
-  (`:MARK:WIDT`, 2 µs by default) and keeps running while DISARMED.
-- `TRG` to `CH1` (1-2): the Laser 1 pulse itself, so only while ARMED. The cameras need a trigger
-  pulse of at least 500 ns, so this is only dependable with a pulse width (`:PULS:WIDT`) of
-  500 ns or more.
-- Never join all three pins.
+**Camera trigger source — a command, not a jumper.** A Rev 3 board has no trigger jumper. The
+command `:OUTP:TRIG:SOUR` sets what the trigger input of all six cameras and External Sync Out
+(J12) carry ([command reference](COMMANDS.md#camera-trigger-and-external-sync-out)):
+- `:OUTP:TRIG:SOUR MARK` (the default after each start and after `*RST`): the marker. It rises
+  with every Laser 1 pulse, has its own width (`:MARK:WIDT`, 2 µs by default) and keeps running
+  while DISARMED.
+- `:OUTP:TRIG:SOUR CH1`: a copy of the Laser 1 pulse, so only while ARMED. The cameras need a
+  trigger pulse of at least 500 ns, so this is only dependable with a pulse width
+  (`:PULS:WIDT`) of 500 ns or more. The firmware does not check this.
+- The setting is not stored: send it again after each restart.
+- A Rev 2 board has the jumper J10 for this: 2-3 is the marker, 1-2 is the Laser 1 pulse. Keep
+  J10 on 2-3 with this firmware (see the [README](../README.md)).
 
 **J18 / J19 — laser output mode.** Labelled `LASER 1 OUT` / `LASER 2 OUT`, with `50Ω` and `HiZ`
 next to the pin pairs.
@@ -165,18 +171,22 @@ rated 150 MHz. After any watchdog restart the Pico stays at 150 MHz until it is 
 
 ## J12 — External Sync Out
 
-**A copy of the camera trigger, for other equipment.** J12 pulses whenever the cameras' trigger
-lines do: with every marker (J10 on 2-3, also while DISARMED), or with every Laser 1 pulse (J10 on
-1-2, only while ARMED). It is built like a laser output, so the levels are the same:
+**The same pulse as the camera trigger, for other equipment.** The firmware drives J12 from its
+own Pico pin (GP9) with the pulse of the camera trigger: with every marker
+(`:OUTP:TRIG:SOUR MARK`, also while DISARMED), or with every Laser 1 pulse (`:OUTP:TRIG:SOUR CH1`,
+only while ARMED). It is built like a laser output, so the levels are the same:
 
 - **J21 on 1-2 (50 Ω mode):** about 4.8 V (4.53–5.14 V) into a 50 Ω input.
 - **J21 on 2-3 (Hi-Z mode):** about 4.8 V (4.55–5.08 V) into a high-impedance input, from a ~50 Ω
   source, so long cables don't overshoot.
 - It needs the 15 V charger on J17; on the Pico's USB alone J12 stays at 0 V.
 - J12 and the cameras' trigger are offset by a fixed delay: J12 passes a 12 V driver, the camera
-  trigger lines pass the camera buffers. It is typically about +10 ns (J12 later), but anywhere from
-  −9 to +26 ns from part to part. **Measure it once on each board** and write it in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen (left area, below TP3), if your
-  instrument must line up with the cameras to better than ~30 ns ([First-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
+  trigger lines pass the camera buffers. The simulation gives typically about +11 ns (J12
+  later), and from −9 to +28 ns from part to part. **Measure it once on each board** and store the correction with
+  `:OUTP:EXTS:OFFS` (signed, steps of 6.667 ns, range ±53.333 ns), if your instrument must line
+  up with the cameras to better than ~30 ns. After the correction the rest is at most half a
+  step. The board keeps the value in flash. The procedure is check 4 of the
+  [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 - One device per output, no BNC tee, and don't short it (see [Safety](SAFETY.md#safety)).
 
 The board has no pixel-reset input any more: PiEBV alone controls the camera pixel reset

@@ -15,6 +15,10 @@ const META = {
   COMBINE: { group: "timing", label: "Outputs", kind: "select", scpi: ":OUTP:COMB",
     options: [[0, "Split"], [1, "Combined"]] },  // the realized line spells out the routing
   MARKERWIDTH: { group: "timing", label: "Marker width", kind: "ns", scpi: ":MARK:WIDT", help: "camera trigger marker" },
+  TRIGSOURCE: { group: "timing", label: "Camera trigger and J12", kind: "select", scpi: ":OUTP:TRIG:SOUR",
+    options: [[0, "Marker"], [1, "Copy of CH1"]] },
+  // A calibration of the board: the board stores it in flash and refuses it while ARMED.
+  EXTSYNCOFFSET: { group: "timing", label: "J12 offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
   PIXGATE: { group: "pix", label: "Gate", kind: "select", scpi: ":PIX:GATE",
     options: [[0, "Off"], [1, "While ARMED"], [2, "Always"]] },
   PIXLEAD: { group: "pix", label: "Release before CH1", kind: "ns", scpi: ":PIX:LEAD" },
@@ -33,6 +37,11 @@ function parseWithUnits(text, kind) {
   if (kind === "count" || kind === "select") {
     if (!/^\d+$/.test(s)) throw new Error("whole number");
     return parseInt(s, 10);
+  }
+  if (kind === "sns") {  // a signed time of a few clock cycles, in ns
+    const sm = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))(?:ns)?$/i.exec(s);
+    if (!sm) throw new Error("e.g. -10, 13.3 ns");
+    return Math.round(parseFloat(sm[1]));
   }
   const m = /^(\d+(?:\.\d*)?|\.\d+)([a-zA-Zµ]*)$/.exec(s);
   if (!m) throw new Error(kind === "ns" ? "e.g. 10000, 10us, 2.5 ms" : "e.g. 1000, 20k, 1 MHz");
@@ -255,10 +264,10 @@ function fieldRow(name) {
     dirty[name] = input.value;
     row.classList.add("dirty");
     err.textContent = "";
-    if (meta.kind === "ns" || meta.kind === "hz") {
+    if (meta.kind === "ns" || meta.kind === "hz" || meta.kind === "sns") {
       try {
         const v = parseWithUnits(input.value, meta.kind);
-        realized.textContent = "→ " + v.toLocaleString("en-US") + (meta.kind === "ns" ? " ns" : " Hz") + " (press Enter or Apply)";
+        realized.textContent = "→ " + v.toLocaleString("en-US") + (meta.kind === "hz" ? " Hz" : " ns") + " (press Enter or Apply)";
       } catch (e) { realized.textContent = e.message; }
     }
   };
@@ -305,7 +314,8 @@ async function applyNames(names) {
       if (res.ok) {
         delete dirty[res.name];
         row.classList.remove("dirty");
-        row.querySelector(".error").textContent = "";
+        // Error 101 is a warning: the value is in use, but the board did not store it.
+        row.querySelector(".error").textContent = /^0,/.test(res.reply) ? "" : fmtErr(res.reply);
       } else {
         row.querySelector(".error").textContent = fmtErr(res.reply);
       }
@@ -582,18 +592,20 @@ function timingModel(st, clk) {
   const c = (k) => (f[k] && f[k].cycles !== undefined ? f[k].cycles : 0);
   const m = {
     clk, P: c("FREQ"), W: c("WIDTH"), D: c("DELAY"), MW: c("MARKERWIDTH"),
+    trigCh1: !!(f.TRIGSOURCE && f.TRIGSOURCE.value),  // the camera trigger is a copy of the CH1 pulse
     combine: f.COMBINE ? f.COMBINE.value : 0,
     gate: f.PIXGATE ? f.PIXGATE.value : null,
     L: c("PIXLEAD"), G: c("PIXLAG"),
     armed: !!sys.ARMED,
   };
+  m.TW = m.trigCh1 ? m.W : m.MW;  // width of the camera trigger pulse
   m.s = (cyc) => cyc / clk;  // cycles -> seconds
   return m;
 }
 
 // The rows of the diagram for pairs k0..k1 (pair k starts at k x period).
 function buildRows(m, k0, k1) {
-  const P = m.s(m.P), W = m.s(m.W), D = m.s(m.D), MW = m.s(m.MW), L = m.s(m.L), G = m.s(m.G);
+  const P = m.s(m.P), W = m.s(m.W), D = m.s(m.D), MW = m.s(m.TW), L = m.s(m.L), G = m.s(m.G);
   const ch1 = [], ch2 = [], mk = [], free = [];
   for (let k = k0; k <= k1; k++) {
     const t = k * P;
@@ -608,7 +620,10 @@ function buildRows(m, k0, k1) {
   const rows = [
     { name: "Laser 1", sub: "J7" + (m.combine ? " · both pulses" : " · CH1"), color: 1, highs: l1, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
     { name: "Laser 2", sub: "J8" + (m.combine ? " · both pulses" : " · CH2"), color: 2, highs: l2, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
-    { name: "Marker", sub: "J10 MKR", color: 3, highs: mk, state: ["LOW", "HIGH"] },
+    m.trigCh1
+      ? { name: "Trigger", sub: "copy of CH1", color: 3, highs: mk, inactive: !m.armed, state: ["LOW", "HIGH"],
+          note: m.armed ? "" : "The camera trigger (:OUTP:TRIG:SOUR CH1) runs only while ARMED (drawn faint)." }
+      : { name: "Marker", sub: "camera trigger", color: 3, highs: mk, state: ["LOW", "HIGH"] },
   ];
   if (m.gate !== null) {
     const on = m.gate > 0;
@@ -835,7 +850,7 @@ function renderEdges(m) {
     [2, "Laser 2", "rise", m.D], [2, "Laser 2", "fall", m.D + m.W],
   ];
   if (m.combine) rows.push([1, "Laser 1", "rise (CH2)", m.D], [1, "Laser 1", "fall (CH2)", m.D + m.W], [2, "Laser 2", "rise (CH1)", 0], [2, "Laser 2", "fall (CH1)", m.W]);
-  rows.push([3, "Marker", "rise", 0], [3, "Marker", "fall", m.MW]);
+  rows.push([3, m.trigCh1 ? "Trigger" : "Marker", "rise", 0], [3, m.trigCh1 ? "Trigger" : "Marker", "fall", m.TW]);
   if (m.gate) rows.push([4, "Pixel reset", "released (TDRSTN high)", -m.L], [4, "Pixel reset", "asserted (TDRSTN low)", Math.max(m.W, m.D + m.W) + m.G]);
   rows.push([1, "Next pair", "CH1 rise", m.P]);
   rows.sort((a, b) => a[3] - b[3]);

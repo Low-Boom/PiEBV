@@ -75,6 +75,77 @@ check("pixel gate", run("PIX:GATE ARMED", "PIX:GATE?", "PIX:GATE ALW;GATE?", "PI
 check("combine", run("OUTP:COMB ON", "OUTP:COMB?", "OUTP:COMB 0;COMB?"), ["1", "0"])
 check("pixel window", run("FREQ 2000;:PIX:GATE ALW", "PIX:WIND?"), [re.compile(NR3 + "," + NR3 + "," + NR3)])
 
+# --- camera trigger source (board Rev 3: replaces jumper J10)
+check("trigger source: default, CH1, long form, lower case, DEFault",
+      run("OUTP:TRIG:SOUR?", "OUTP:TRIG:SOUR CH1;SOUR?", ":OUTPut:TRIGger:SOURce MARKer;SOURce?", "outp:trig:sour ch1;sour?",
+          "OUTP:TRIG:SOUR DEF;SOUR?"), ["MARK", "CH1", "MARK", "CH1", "MARK"])
+check("trigger source: bad value", run("OUTP:TRIG:SOUR CH2", "SYST:ERR?", "OUTP:TRIG:SOUR?"),
+      ['-224,"Illegal parameter value;use MARKer or CH1"', "MARK"])
+check("*RST sets the trigger source to MARK", run("OUTP:TRIG:SOUR CH1", "*RST", "OUTP:TRIG:SOUR?"), ["MARK"])
+check("trigger source can change while armed", run("OUTP ON", "OUTP:TRIG:SOUR CH1;SOUR?;:OUTP?", "SYST:ERR?"),
+      ["CH1;1", '0,"No error"'])
+check("MARKERWIDTH is checked with the marker as the source",
+      run("PULS:DOUB:DEL 500 NS;:FREQ 400 KHZ", "SYST:ERR?", "FREQ?"),
+      [re.compile(r'-221,"Settings conflict;MARKERWIDTH must be <= half the period .*max MARKERWIDTH 1246\.667 ns"'),
+       "1.000000000E+03"])
+check("MARKERWIDTH is not checked with CH1 as the source",
+      run("PULS:DOUB:DEL 500 NS;:OUTP:TRIG:SOUR CH1;:FREQ 400 KHZ", "FREQ?;:SYST:ERR?", "OUTP:TRIG:SOUR MARK", "SYST:ERR?",
+          "OUTP:TRIG:SOUR?"),
+      ['4.000000000E+05;0,"No error"',
+       re.compile(r'-221,"Settings conflict;MARKERWIDTH must be <= half the period .*"'), "CH1"])
+
+# --- External Sync Out offset (board Rev 3: J12 on GP9). The simulator has no flash.
+check("offset: default 0, signed, realized", run("OUTP:EXTS:OFFS?", "OUTP:EXTS:OFFS -10 NS;OFFS?", ":OUTPut:EXTSync:OFFSet 2E-8;OFFSet?"),
+      ["0.000000000E+00", "-1.333333333E-08", "2.000000000E-08"])
+check("offset: +-8 cycles", run("OUTP:EXTS:OFFS 53 NS;OFFS?", "OUTP:EXTS:OFFS -53 NS;OFFS?", "*CLS", "OUTP:EXTS:OFFS 57 NS",
+                                 "SYST:ERR?", "OUTP:EXTS:OFFS -57 NS", "SYST:ERR?", "OUTP:EXTS:OFFS?"),
+      ["5.333333333E-08", "-5.333333333E-08"] +
+      ['-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)"'] * 2 + ["-5.333333333E-08"])
+check("offset: +-8 cycles at 300 MHz", run("OUTP:EXTS:OFFS 27 NS;OFFS?", "*CLS", "OUTP:EXTS:OFFS 29 NS", "SYST:ERR?",
+                                            args=("--overclock",)),
+      ["2.666666667E-08", '-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-26.667 ns)"'])
+check("*RST keeps the offset", run("OUTP:EXTS:OFFS 20 NS", "*RST", "OUTP:EXTS:OFFS?"), ["2.000000000E-08"])
+check("offset: DEFault", run("OUTP:EXTS:OFFS 20 NS", "OUTP:EXTS:OFFS DEF;OFFS?"), ["0.000000000E+00"])
+check("offset: refused while armed", run("OUTP ON", "OUTP:EXTS:OFFS 20 NS", "SYST:ERR?", "OUTP:EXTS:OFFS?;:OUTP?"),
+      ['-221,"Settings conflict;DISARM first: the flash write stops the command loop for a moment"', "0.000000000E+00;1"])
+check("offset: not stored (simulator)", run("OUTP:EXTS:OFFS 20 NS", "SYST:ERR?;ERR?"),
+      ['101,"Set-up not stored;simulator: nothing is stored";0,"No error"'])
+check("offset: MIN, a word, too large, wrong suffix",
+      run("OUTP:EXTS:OFFS MIN", "OUTP:EXTS:OFFS abc", "OUTP:EXTS:OFFS 1", "OUTP:EXTS:OFFS 100", "OUTP:EXTS:OFFS 5 HZ",
+          "SYST:ERR?;ERR?;ERR?;ERR?;ERR?;ERR?"),
+      ['-224,"Illegal parameter value;MINimum and MAXimum are not supported: give a value";'
+       '-104,"Data type error;a number is needed here";'
+       '-221,"Settings conflict;EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)";'
+       '-222,"Data out of range;the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS";'
+       '-131,"Invalid suffix;use S, MS, US, NS or PS";0,"No error"'])
+
+# --- limits of the pulse program: 13 cycles (5 fixed low cycles + the common lead of 8)
+SHORT = "PULS:WIDT 20 NS;:MARK:WIDT 20 NS;:PULS:DOUB:DEL 0"
+check("DELAY <= 1/FREQ - WIDTH - 13 cycles", run(SHORT + ";:FREQ 5 MHZ;:PULS:DOUB:DEL 100 NS", "SYST:ERR?",
+                                                 "PULS:DOUB:DEL 93 NS;DEL?;:SYST:ERR?"),
+      ['-221,"Settings conflict;DELAY + WIDTH must fit in the period (DELAY <= 1/FREQ - WIDTH - 13 cycles); max DELAY 93.333 ns"',
+       '9.333333333E-08;0,"No error"'])
+check("MARKERWIDTH <= 1/FREQ - 13 cycles", run(SHORT + ";:FREQ 7.5 MHZ;:MARK:WIDT 60 NS", "SYST:ERR?",
+                                               "MARK:WIDT 47 NS;WIDT?;:SYST:ERR?"),
+      ['-221,"Settings conflict;MARKERWIDTH must fit in the period (MARKERWIDTH <= 1/FREQ - 13 cycles); max MARKERWIDTH 46.667 ns"',
+       '4.666666667E-08;0,"No error"'])
+check("WIDTH <= 1/FREQ - 13 cycles", run(SHORT + ";:FREQ 10 MHZ", "SYST:ERR?"),
+      ['-221,"Settings conflict;WIDTH does not fit in the period (WIDTH <= 1/FREQ - 13 cycles)"'])
+check("a positive offset takes its cycles from MARKERWIDTH",
+      run(SHORT + ";:FREQ 7.5 MHZ;:MARK:WIDT 47 NS", "OUTP:EXTS:OFFS 13 NS", "SYST:ERR?", "OUTP:EXTS:OFFS -13 NS;OFFS?"),
+      ['-221,"Settings conflict;MARKERWIDTH must fit in the period (MARKERWIDTH <= 1/FREQ - 15 cycles with this EXTSYNCOFFSET); '
+       'max MARKERWIDTH 33.333 ns"', "-1.333333333E-08"])
+check("a positive offset takes its cycles from WIDTH with CH1 as the source",
+      run(SHORT + ";:OUTP:TRIG:SOUR CH1;:FREQ 7.5 MHZ", "OUTP:EXTS:OFFS 40 NS", "SYST:ERR?"),
+      ['-221,"Settings conflict;WIDTH must fit in the period with this EXTSYNCOFFSET (WIDTH <= 1/FREQ - 19 cycles); '
+       'max WIDTH 6.667 ns"'])
+check("PIXLEAD >= 13 cycles", run("PIX:GATE ALW;:PIX:LEAD 80 NS", "SYST:ERR?", "PIX:LEAD 87 NS;LEAD?"),
+      ['-221,"Settings conflict;PIXLEAD realizes below the 13-cycle minimum (86.667 ns)"', "8.666666667E-08"])
+check("PIXLEAD >= 13 cycles at 300 MHz", run("PIX:GATE ALW;:PIX:LEAD 40 NS", "SYST:ERR?", "PIX:LEAD 43 NS;LEAD?",
+                                             args=("--overclock",)),
+      ['-221,"Settings conflict;PIXLEAD realizes below the 13-cycle minimum (43.333 ns)"', "4.333333333E-08"])
+check("PIXLEAD is not checked with the gate off", run("PIX:LEAD 20 NS;LEAD?;:SYST:ERR?"), ['2.000000000E-08;0,"No error"'])
+
 # --- headers: long and short forms, any case, optional nodes, current path
 check("long forms", run(":SOURce:PULSe:WIDTh?"), ["1.000000000E-07"])
 check("lower case", run("source:frequency:cw?"), ["1.000000000E+03"])
@@ -119,6 +190,12 @@ check("unterminated string", run('SYST:COMM:WLAN:SSID "abc', "SYST:ERR?"), [re.c
 check("echo", run("SYST:ECHO ON", "PULS:DOUB:DEL 1003NS", "FOO", "SYST:ECHO OFF", "FREQ 2000"),
       ["OK :SYST:ECHO 1", "OK :PULS:DOUB:DEL 1.000000000E-06 (1000.000 ns, 150 cyc)",
        'ERR -113,"Undefined header;FOO"'])
+check("echo of the trigger source and the offset",
+      run("SYST:ECHO ON", "OUTP:TRIG:SOUR CH1", "OUTP:TRIG:SOUR MARK", "OUTP:EXTS:OFFS -10 NS"),
+      ["OK :SYST:ECHO 1", "OK :OUTP:TRIG:SOUR CH1 (camera trigger and J12: a copy of the CH1 pulse, only while armed)",
+       "OK :OUTP:TRIG:SOUR MARK (camera trigger and J12: the marker, also while disarmed)",
+       "OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, not stored)",
+       'ERR 101,"Set-up not stored;simulator: nothing is stored"'])
 check("echo query", run("SYST:ECHO?", "SYST:ECHO 1;ECHO?"), ["0", "OK :SYST:ECHO 1", "1"])
 
 # --- network link (the simulator is the USB link and has a radio that joins at once)
@@ -161,7 +238,8 @@ if m:
     nd = int(m.group(1))
     length = int(help_raw[2:2 + nd])
     block = help_raw[2 + nd:2 + nd + length]
-    ok = help_raw[2 + nd + length:] == b"\r\n" and b":SYSTem:ERRor[:NEXT]/qonly/\r\n" in block
+    ok = (help_raw[2 + nd + length:] == b"\r\n" and b":SYSTem:ERRor[:NEXT]/qonly/\r\n" in block and
+          b":OUTPut:TRIGger:SOURce\r\n" in block and b":OUTPut:EXTSync:OFFSet\r\n" in block)
 check("help block length", ok, True)
 
 if failures:
