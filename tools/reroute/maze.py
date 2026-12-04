@@ -28,6 +28,8 @@ def pos(ix, iy):
     return (round(X0 + ix * RES, 4), round(Y0 + iy * RES, 4))
 
 
+HOLE_KEEP = 0.15 + 0.25 + 0.01   # via centre to the edge of a pad hole: via hole radius + hole-to-hole distance
+
 class Grid:
     def __init__(self, brd, width, via_keep=0.2):
         """width: track width to route. via_keep: extra distance from tracks to vias of other nets."""
@@ -136,6 +138,11 @@ class Grid:
         self._rect(self.V, r, net if th else -1, self.iv)
         if not th:
             self._rect(self.V, r, -1, VIA_R + 0.1)          # no via in an SMD pad of its own net
+        else:                                               # via hole to pad hole or slot: 0.25 mm, also for the same net
+            hx, hy = TOMM(p.GetDrillSize().x) / 2, TOMM(p.GetDrillSize().y) / 2
+            if round(p.GetOrientationDegrees()) % 180 == 90:
+                hx, hy = hy, hx
+            self._rect(self.V, (c[0] - hx, c[1] - hy, c[0] + hx, c[1] + hy), -1, HOLE_KEEP)
         if net > 0:
             self.pads.append((net, layers, r))
 

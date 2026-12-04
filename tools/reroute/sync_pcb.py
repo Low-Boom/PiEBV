@@ -61,7 +61,7 @@ for ref, (x, y, rot, ty) in NEW.items():
     t = f.Reference()                      # small horizontal reference above the part
     t.SetTextAngleDegrees(0)
     t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
-    t.SetTextThickness(MM(0.12))
+    t.SetTextThickness(MM(0.15))
     t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(ty)))
     fps[ref] = f
 for ref, (x, y) in REFMOVE.items():

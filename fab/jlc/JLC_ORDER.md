@@ -3,6 +3,80 @@
 **Board revision 2 (2026-11-12).** The Rev 2 items are marked. Before an order, do the three
 Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
 
+## Re-routed board (2026-12-04): read this first
+
+The board was placed and routed again (`docs/design/REROUTE.md`). All files in `fab/` are those of
+the re-routed board. Where this section and a later section disagree, this section is correct.
+
+**What is different for an order**
+
+- **Positions.** The power input group is now at the bottom right: J17 (USB-C) is on the right
+  board edge below the BNC J12, with U14, the buck (U15, L1) and the fan supply (U24, D7, J23)
+  near it. The camera headers J1–J6 are at 15 mm pitch from the bottom left. 49 parts moved. The
+  Pico sockets, TP3, the BNCs, the LEDs and all parts at the top did not move.
+- **New parts (12):** the VBUS gate Q3, U25, R71–R76, C39, and the capacitors C40, C41 (at U16)
+  and C42 (at U10).
+- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 166 rows.
+  `tools/jlc_cpl` read JLC's footprint of all 166 parts on this board.
+
+**New BOM lines** (part class and stock from the LCSC part data on 2026-12-04; check them in
+JLC's library on the day of the order)
+
+| Ref | Part | LCSC | Class | Stock | Notes |
+|---|---|---|---|---|---|
+| Q3 | AOS AO3401A, SOT-23 | C15127 | basic | 823 585 | Switch of the VBUS gate. |
+| U25 | TI TL431BIDBZR, SOT-23 | C41283 | extended | 67 920 | Threshold of the VBUS gate. TI part in the DBZ package only: pin 1 = cathode, pin 2 = reference, pin 3 = anode. Parts of other makers can have another pin assignment. |
+| R72 | 2.32 kΩ 1 % 0805 | C17522 | extended | 19 800 | |
+| R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 159 600 | |
+| R75 | 330 kΩ 1 % 0805 | C17629 | extended | 56 700 | |
+| R71, R76, C39–C42 | on the lines of the same values | C17414, C149504, C28323, C49678 | basic | – | 10 kΩ, 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
+
+Of the 58 part lines, 22 are basic parts and 35 are extended parts. The class of C7209419
+(47 Ω 2 W) was not given. The three new extended lines add three loading fees.
+
+**Stock problems found on 2026-12-04** (LCSC part data; JLC's assembly stock can be different)
+
+| Ref | Part | LCSC | Stock |
+|---|---|---|---|
+| C10, C12, C17, C22 | 10 µF 50 V X7R 1206, CL31B106KBHNNNE | C89632 | 0 |
+| R6, R7, R30 | 68 Ω 1 % 2 W 2512, PS122WF680JT4E | C2793964 | 0 |
+| U14 | WCH CH224A | C42459160 | 0 |
+| U17 | LT3065EMSE#PBF | C670156 | 17 |
+| U9 | NCP718BSN180T1G | C892792 | 152 |
+| U2, U4, U6 | SN74LVC04ADR | C485074 | 220 |
+| L1 | CKCS4030-4.7uH/M | C354587 | 360 |
+
+No replacement part was selected for the three lines with zero stock. Check JLC's library first.
+
+**Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
+
+- Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. `tools/jlc_cpl` flags
+  its pad fit (0.28 mm, above its 0.2 mm limit): JLC's footprint for this part has another land
+  pattern. The rotation is the same as for Q1, Q2 and U25.
+- U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
+- D7: the cathode mark now points **down**, toward the bottom board edge (the earlier text below
+  says "up"). The cathode is on `VBUS_SW`, the input of U24.
+- U24: the tab points left, toward J23; the two leads point right, toward D7, C37 and C38.
+- J17: the opening points toward the **right** board edge.
+- U14, U15, U16, L1: these parts turned by 180° with the power group. Check pin 1 of each.
+
+**Order remark:** use the text below. It replaces "left board edge" with "right board edge" and
+adds U25.
+
+> J17 (USB-C) is flush with the right board edge, at the bottom, by design. J7, J8, J12 (BNC, KH-BNC50-3511 50 ohm
+> only, do not substitute KH-BNC75-3511) overhang the right edge by about 21 mm, by design — please
+> hand-solder these, no wave fixture. J14/J15 are sockets for a plug-in module: seat them flat and
+> perpendicular. Do not substitute U3 (74LVC1G00), U9, U13/U19,
+> U14 (CH224A only, not CH224K), U15, U17 (adjustable LT3065 only), U18,
+> U7/U8/U10, U25 (TI TL431BIDBZR only), R6/R7/R30 (68 ohm 2 W 2512), R25-R28, R31, R32 (47 / 82 ohm 2 W 2512) or R12/R13 (0.1 %).
+> D1 must be the blue LED C2293. U20 is TPS2116DRLR in SOT-583 (0.5 mm pitch): check for solder bridges.
+
+**Fabrication check of 2026-12-04** (`docs/design/REROUTE.md`, section "Fabrication check")
+
+**Not updated:** the position text in `README.md`, `Hardware.md`, `docs/SETUP.md` and in the
+sections below (for example "J17 at the left edge", "J23 at the bottom left") is that of the
+board before the re-route.
+
 Goal: boards that arrive fully assembled, with every surface-mount (SMD) **and** through-hole part
 fitted by JLCPCB, so nothing needs soldering on delivery. Part numbers and stock were checked
 against JLC's parts library on 2026-09-25 (R25–R28 on 2026-10-01). Check stock again on the day you
@@ -12,9 +86,9 @@ order.
 
 | Step | File |
 |---|---|
-| PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/rev2/fab.sh` from the Rev 2 board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 54 lines (the header line and 53 part lines), every part line with an LCSC part number |
-| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 154 rows, all 154 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the final Rev 2 board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
+| PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 59 lines (the header line and 58 part lines), every part line with an LCSC part number |
+| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 166 rows, all 166 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 ## PCB options
 
@@ -40,14 +114,7 @@ order.
 | Edge rails | None requested (see the remarks below) |
 | Confirm parts placement | Yes |
 
-**Paste into the order remarks:**
-
-> J17 (USB-C) is flush with the left board edge, at the bottom, by design. J7, J8, J12 (BNC, KH-BNC50-3511 50 ohm
-> only, do not substitute KH-BNC75-3511) overhang the right edge by about 21 mm, by design — please
-> hand-solder these, no wave fixture. J14/J15 are sockets for a plug-in module: seat them flat and
-> perpendicular. Do not substitute U3 (74LVC1G00), U9, U13/U19,
-> U14 (CH224A only, not CH224K), U15, U17 (adjustable LT3065 only), U18,
-> U7/U8/U10, R6/R7/R30 (68 ohm 2 W 2512), R25-R28, R31, R32 (47 / 82 ohm 2 W 2512) or R12/R13 (0.1 %).
+**Order remarks:** use the text in [Re-routed board](#re-routed-board-2026-12-04-read-this-first).
 
 ## Rev 2: do before ordering
 

@@ -23,8 +23,9 @@ exception of the VBUS gate below.
 | Camera length check (`tools/reroute/lencheck.py`) | spread 0.0000 mm in each group |
 
 The board is not built. The signal simulation was run on this routing; see [Simulation](#simulation).
-The files in `fab/` (Gerbers, BOM, placement) are those of the board before the re-route. They are
-made again after the next review.
+The files in `fab/` (Gerbers, drill files, BOM, JLC BOM, placement) are those of this board
+(made on 2026-12-04 with `tools/reroute/fab.sh`, `tools/rev2/cpl.py` and `tools/jlc_cpl`). See
+[Fabrication check](#fabrication-check).
 
 ## What changed
 
@@ -100,7 +101,8 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
   The gate-source voltage of Q3 is approximately −6.5 V (limit ±12 V). The divider R71, R72 takes
   1.2 mA at 15 V.
 - **To check on the first board:** measure the two thresholds and the gate voltage of Q3.
-- The gate parts (Q3, U25, R71–R76, C39) are not in `fab/PiEBV_Pico_BOM.csv` at this time.
+- The gate parts are in the two BOM files: Q3 = AO3401A (LCSC C15127), U25 = TI TL431BIDBZR
+  (C41283, the I grade), R72 = C17522, R73 and R74 = C17772, R75 = C17629.
 
 ## Layers
 
@@ -244,6 +246,45 @@ contain the return path at a via.
   Sync, Trigger or TDRSTN line runs beside a line of a different group. Inside one group the six
   lines carry the same signal (237 mm of parallel runs, smallest gap 0.20 mm); the outer and inner
   lines of a group then have a small difference in delay, which the model does not calculate.
+
+## Fabrication check
+
+Done on 2026-12-04 on the files in `fab/`.
+
+| Check | Result |
+|---|---|
+| DRC with zones filled again, schematic parity | 0 violations, 0 unconnected, 0 parity differences (168 library warnings) |
+| Layers in the Gerber job file | 4 copper layers, 2 mask, 2 paste, 2 silkscreen, outline; board 160 × 100 mm, 1.6 mm |
+| Drill files against the board | equal: 238 holes of 0.3 mm (vias), 129 of 1.0 mm, 6 of 2.2 mm, 4 slots of 0.5 mm (J17), 4 unplated holes of 3.2 mm; all positions equal |
+| Smallest track / clearance | 0.2 mm / 0.2 mm |
+| Vias | all 0.6 mm pad, 0.3 mm hole (ring 0.15 mm); smallest ring of a through-hole pad 0.25 mm |
+| Smallest distance between two holes (edge to edge) | 0.5 mm |
+| Track and via copper to the board edge | 0.9 mm minimum (zone copper: 0.5 mm) |
+| Parts | all 176 footprints on the top side; 166 placed parts; 4 mounting holes and 6 test pads are not placed |
+| BOM, JLC BOM and placement file against the board | each of the 176 references is in the BOM one time; quantities correct; JLC BOM and placement file have the same 166 references; LCSC numbers equal in the two BOM files |
+| Placement rotations | `tools/jlc_cpl` read JLC's footprint of all 166 parts; see `fab/jlc/JLC_ORDER.md` for the parts to check in the preview |
+| Paste and mask openings of the new parts | present |
+| Timing geometry after the correction below | not changed (camera lengths and extracted geometry equal) |
+
+**Found and corrected**
+
+- Two GND vias were 0.12 mm (hole edge to slot edge) from the milled shell slots of J17. The DRC
+  of KiCad did not show this. The router now keeps each via hole 0.25 mm or more from each pad
+  hole and slot (`HOLE_KEEP` in `tools/reroute/maze.py`), also for the same net. The board was
+  routed again.
+- The reference texts of the 12 new parts had a line width of 0.12 mm. They now have 0.15 mm.
+
+**Found and not corrected**
+
+- 16 reference texts are 0.8 mm high (the 12 new parts and C6, C7, U9, U24, which were 0.8 mm
+  before). JLCPCB gives 1.0 mm as the minimum text height for good legibility. C6, C7, U9 and U24
+  also have a line width of 0.12 mm. This has an effect on the legibility of the text only.
+- Three BOM lines showed zero stock and four showed low stock on 2026-12-04
+  (`fab/jlc/JLC_ORDER.md`).
+- `README.md`, `Hardware.md` and `docs/SETUP.md` give the part positions of the board before the
+  re-route (for example J17 at the left edge). J17 is now at the right edge.
+- The Gerber files were not examined in a Gerber viewer. Examine them in the viewer of the
+  manufacturer before the order.
 
 ## Known limits
 
