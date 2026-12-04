@@ -9,7 +9,9 @@ This page is the bench reference for the PiEBV board: the parts, the pins, the l
 >
 > **Rev 3 (2026-12-04):** the trigger jumper J10 and the resistor R19 are removed. The firmware
 > selects the camera trigger source (`:OUTP:TRIG:SOUR`) and drives External Sync Out (J12) from
-> its own pin, GP9, with a stored offset (`:OUTP:EXTS:OFFS`). R77 is new. This page describes
+> its own pin, GP9, with a stored offset (`:OUTP:EXTS:OFFS`). R77 is new. A phase detector (U26,
+> R78–R81, C43–C46) on the Pico ADC pin GP26 lets the firmware measure and set that offset
+> (`:OUTP:EXTS:CAL?`). This page describes
 > Rev 3 in these points; it names Rev 2 where an owner of a Rev 2 board needs it.
 
 **Board revision 3** (2026-12-04; Rev 2 was 2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
@@ -125,7 +127,7 @@ The layer functions and the island layout are in [docs/design/LAYOUT.md](docs/de
 | Power | **USB-C PD input (J17, 15 V)** for the laser driver and the whole board; the Pico's own USB still powers the logic when J17 is unplugged |
 | Rails | **+VCAM** (camera signals: 1.8 V, or 3.3 V with J22 fitted) · 1.8 V (U9, to U20) · 3.3 V (Pico 3V3_OUT: R24, R34, R70, U20, U21–U23) · 5 V (logic, Pico VSYS) · **12 V** (11.8 V, output drivers U13 and U19, from J17 only) · **+12V_FAN** (12 V, fan header J23, from U24, from J17 only) |
 | Design rules | 0.2 mm clearance, 0.2 mm track, 0.6/0.3 mm via, 0.5 mm copper-to-edge |
-| Parts | 165 placed parts (146 SMD, 19 through-hole), 6 bare test pads, 4 unplated mounting holes (175 footprints) |
+| Parts | 174 placed parts (155 SMD, 19 through-hole), 6 bare test pads, 4 unplated mounting holes (184 footprints) |
 | Stackup | symmetric 1.6 mm, JLCPCB standard 4-layer `JLC04161H-7628`; see [Layers and stackup](docs/design/LAYOUT.md#layers-and-stackup) |
 | Finish | **lead-free HASL** (`HAL lead-free`) |
 | Finest pitch | 0.5 mm (U20, TPS2116, SOT-583-8), pads 0.3 mm wide. No BGA and no leadless part. |
@@ -169,6 +171,7 @@ The Pico numbers its pins like a chip: along one row from 1 to 20 (from the USB 
 | GP15 | 20 | J14.20 | `PWM_1MHz` |
 | GP16 | 21 | J15.20 | `PIXRST_GATE` |
 | GP17 | 22 | J15.19 | `ARMED_LED` |
+| GP26 (ADC0) | 31 | J15.10 | `CAL_ADC` (the phase detector of the [J12 self-calibration](#j12-self-calibration)) |
 | GP10 | 14 | J14.14 | `CLK_SEL` → R29 (1 kΩ) → J20.1 ([clock jumper](#clock-jumper-j20-300-mhz-overclock)) |
 | GND | 3, 8, 13, 18 | J14.3, .8, .13, .18 | `GND` |
 | GND | 38, 33 (AGND), 28, 23 | J15.3, .8, .13, .18 | `GND` |
@@ -192,6 +195,7 @@ All eight module grounds are connected. Every other socket pad is unconnected an
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
 | `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. Not connected on a Rev 1 board. |
+| `kPinCalAdc` | 26 (ADC0; J15 pad 10) | `CAL_ADC` | An analog input: U26 (XOR of trigger line 6 and the J12 driver output) → R81 10 k → C46 0.1 µF → GP26. No pulls, digital input buffer off. Not connected on a Rev 2 board. |
 
 - **CH1 is the higher GPIO (GP13) and CH2 the lower (GP12).** The order is deliberate; don't "tidy" them into ascending order.
 - `src/board.h` repeats this table as a comment. Keep the two in step: when the constants and the schematic once drifted apart, the whole board looked dead.
@@ -421,6 +425,17 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 - **Duty and loads.** J12 is high at most 50 % of the time, with both trigger sources. Don't short it. One load per output, no BNC tee, as for the laser outputs.
 - Timing table and layout: [External Sync Out](docs/design/SIGNALS.md#external-sync-out-j12).
 
+
+### J12 self-calibration
+
+Rev 3 has a phase detector that lets the firmware measure the offset between J12 and the camera trigger. No oscilloscope is necessary.
+
+- **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
+- **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate J12" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s.
+- **Normal operation:** the circuit has no function. R78 isolates the gate input from trigger line 6.
+- **Rev 2 board:** the circuit is not there, and the command gives an error.
+- Not tested on hardware. The method and its limits are in [FIRMWARE_HW.md](docs/design/FIRMWARE_HW.md#self-calibration-of-the-offset).
+
 ## Laser interlock
 
 ```
@@ -606,7 +621,7 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 | `PiEBV_Pico.kicad_sch` | schematic |
 | `PiEBV_Pico.kicad_pcb` | board, Rev 3. The copper fingerprint in this row is that of the Rev 2 board before the re-route: `2c12e2118b08f34c` (note 1 below) |
 | `fab/PiEBV_Pico_BOM.csv` | master parts list with the design-constraint NOTE rows (hand-maintained; KiCad's `export_bom` ignores DNP attributes). The JLC BOM in `fab/jlc/` is derived from it. |
-| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 165 placed parts, LCSC numbers) and the order checklist |
+| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 174 placed parts, LCSC numbers) and the order checklist |
 | `fab/gerbers/`, `fab/PiEBV_Pico_Gerbers.zip` | gerbers, Excellon drill files (plated and unplated), drill maps and job file of the Rev 2 board, made by `tools/rev2/fab.sh` (note 2 below) |
 | `libs/PiEBV_Local.kicad_sym` | Pico 2 W, UCC27524, LT3065 and TPS3700 symbols |
 | `libs/PiEBV_Local.pretty/` | `*_EdgeTrim` footprint variants (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)) and the J7/J8/J12 BNC footprint (see [BNCs](#bncs-50-ω)) |
@@ -630,7 +645,7 @@ Notes on the table:
    - Rev 1 text quoted `98a60c3b4332d6e9` from a tool `fp.py` that is not in the repository, and 194 vias from before the stitching lattice was removed.
 2. **Gerber package.**
    - The files come from the board's stored plot settings. The zip has 14 files (no drill maps).
-   - The committed zip has sha256 `e5f2a1bbad14a2c9f5ea0f2df799f603d2b4fbc37a303ca363a31d31f7b88f98`.
+   - The committed zip has sha256 `ee28ce17f74dd3c5ef7afb89221bed53ed67185c6f8295eceb64c88339913520`.
    - The gerber files contain their creation date, so a new run of `tools/rev2/fab.sh` gives another check sum for the same board. `fab.sh` does not write the board file.
    - Note on Rev 1: the fab package and the placement file in the repository before Rev 2 were exported before the last Rev 1 layout change (C6 moved by 2.2 mm, stitching vias removed) and did not match the Rev 1 board.
 

@@ -213,9 +213,9 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   vias beside the signal vias on this routing, with no track change; the finding is low severity
   for these 1.8 V LVC lines (edges about 1–3 ns), so the verified copper is kept. Add the option
   if EMI measurements call for it, then run the build checks again.
-- **Trigger and External Sync Out lines (Rev 3).** `PWM_Trig` (GP11 to U5 pin 2) is 58.8 mm on
+- **Trigger and External Sync Out lines (Rev 3).** `PWM_Trig` (GP11 to U5 pin 2) is 60.7 mm on
   F.Cu, with no via, above the GND plane In1. The track goes between the two pins of J20. R9
-  (10 kΩ, `PWM_Trig` to GND) is at the U5 input. `EXT_SYNC_GPIO` (GP9 to U19 pin 2) is 119.3 mm
+  (4.7 kΩ, `PWM_Trig` to GND) is at the U5 input. `EXT_SYNC_GPIO` (GP9 to U19 pin 2) is 119.3 mm
   on F.Cu, with no via, above the GND plane In1; R77 (4.7 kΩ to GND) is 4.4 mm from U19 pin 2.
   `CLK_SEL` is on F.Cu below J20 (32.7 mm). The Rev 2 copper at J10 (the `PWM_TRIG_TAP` and
   `CH1_J10` tracks and vias) does not exist on Rev 3.
