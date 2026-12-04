@@ -16,7 +16,7 @@ the re-routed board. Where this section and a later section disagree, this secti
   Pico sockets, TP3, the BNCs, the LEDs and all parts at the top did not move.
 - **New parts (12):** the VBUS gate Q3, U25, R71–R76, C39, and the capacitors C40, C41 (at U16)
   and C42 (at U10).
-- **Files:** JLC BOM 60 lines (the header line and 59 part lines), placement file 166 rows.
+- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 166 rows.
   `tools/jlc_cpl` read JLC's footprint of all 166 parts on this board.
 
 **New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
@@ -31,9 +31,9 @@ the re-routed board. Where this section and a later section disagree, this secti
 | R75 | 330 kΩ 1 % 0805 | C17629 | extended, preferred | 185 283 | |
 | R76, C39–C42 | on the lines of the same values | C149504, C28323, C49678 | basic | – | 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
 
-**Stock of all 59 lines (JLCPCB parts library, 2026-12-04).** Each line was found and each line
-has stock. 22 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
-C17629) and 33 are extended parts. The lines with the smallest stock:
+**Stock of all 58 lines (JLCPCB parts library, 2026-12-04).** Each line was found and each line
+has stock. 25 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
+C17629) and 29 are extended parts. The lines with the smallest stock:
 
 | Ref | Part | LCSC | JLCPCB stock | Other listing of the same part |
 |---|---|---|---|---|
@@ -44,23 +44,22 @@ C17629) and 33 are extended parts. The lines with the smallest stock:
 | L1 | CKCS4030-4.7uH/M | C354587 | 951 | |
 
 All other lines have a stock of more than 1 400. No replacement part is necessary at this time.
-The LCSC shop showed zero stock for C89632 (173 192 at JLCPCB), C2793964 and C42459160
+The LCSC shop showed zero stock for C2793964 and C42459160
 (CH224A, 12 439 at JLCPCB) on the same day: the LCSC stock is not the JLCPCB assembly stock.
 To do the check again, send the LCSC number as `keyword` to
 `https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`.
 
-**Possible changes to decrease the loading fees (not done; a decision is necessary)**
+**Changes that decreased the loading fees (done on 2026-12-04)**
 
-Of the 33 extended lines, 23 are SMD lines and 10 are through-hole or connector lines. The
-JLCPCB library has no basic or preferred equivalent for the ICs, the 0.1 % resistors, the 2 W
-resistors, L1 and the connectors. These four changes are possible, each one removes one line:
+Each change removed one extended line. The JLCPCB library has no basic or preferred equivalent
+for the other ICs, the 0.1 % resistors, the 2 W resistors, L1 and the connectors.
 
-| Change | Now | Possible part | Effect |
+| Ref | Before | Now | Remark |
 |---|---|---|---|
-| U3 to the part of U1 and U5 | SN74LVC1G00 (C7826) | SN74LVC1G04DBVR (C7827, stock 104 259) | Pins 1 and 2 of U3 are joined on the board and U3 operates as an inverter. Pin 1 of the 1G04 has no internal connection, thus it operates the same. BOM change only. |
-| D1 to a white LED | KT-0805B blue (C2293) | KT-0805W white (C34499, basic, 2.6 V to 3.2 V) | The BOM note for D1 permits blue or white. The documents say "blue". |
-| C7 to X5R | 2.2 µF 16 V X7R (C28234) | 2.2 µF 50 V X5R, CL21A225KBQNNNE (C377773, basic) | X5R is specified to 85 °C (X7R: 125 °C). The BOM note for C7 says X7R. |
-| C10, C12, C17, C22 to X5R | 10 µF 50 V X7R (C89632) | 10 µF 50 V X5R, CL31A106KBHNNNE (C13585, basic) | X5R is specified to 85 °C. The capacitance at 12 V to 15 V bias of the two parts was not compared (U17 needs a minimum output capacitance). |
+| U3 | SN74LVC1G00DBVR (C7826) | SN74LVC1G04DBVR (C7827), on the line of U1 and U5 | Pins 1 and 2 of U3 are joined on the board. Pin 1 of the 1G04 has no internal connection, thus U3 is an inverter as before. |
+| D1 | blue KT-0805B (C2293) | white KT-0805W (C34499, basic, 2.6 V to 3.2 V) | Dark at 1.8 V, lit at 3.3 V, as the blue LED. |
+| C7 | 2.2 µF 16 V X7R (C28234) | 2.2 µF 50 V X5R, CL21A225KBQNNNE (C377773, basic) | X5R is specified to 85 °C. |
+| C10, C12, C17, C22 | 10 µF 50 V X7R (C89632) | 10 µF 50 V X5R, CL31A106KBHNNNE (C13585, basic) | X5R is specified to 85 °C. The capacitance at 12 V to 15 V bias was not compared with that of the X7R part. |
 
 Not possible: CJ431 (C3113, basic) for U25. Its minimum cathode current is 1 mA and the gate
 supplies 0.83 mA at the threshold; its pin assignment was not examined.
@@ -88,10 +87,10 @@ adds U25.
 > J17 (USB-C) is flush with the right board edge, at the bottom, by design. J7, J8, J12 (BNC, KH-BNC50-3511 50 ohm
 > only, do not substitute KH-BNC75-3511) overhang the right edge by about 21 mm, by design — please
 > hand-solder these, no wave fixture. J14/J15 are sockets for a plug-in module: seat them flat and
-> perpendicular. Do not substitute U3 (74LVC1G00), U9, U13/U19,
+> perpendicular. Do not substitute U9, U13/U19,
 > U14 (CH224A only, not CH224K), U15, U17 (adjustable LT3065 only), U18,
 > U7/U8/U10, U25 (TI TL431BIDBZR only), R6/R7/R30 (68 ohm 2 W 2512), R25-R28, R31, R32 (47 / 82 ohm 2 W 2512) or R12/R13/R71/R72 (0.1 %).
-> D1 must be the blue LED C2293. U20 is TPS2116DRLR in SOT-583 (0.5 mm pitch): check for solder bridges.
+> D1 must be the white LED C34499 (white or blue only). U20 is TPS2116DRLR in SOT-583 (0.5 mm pitch): check for solder bridges.
 
 **Fabrication check of 2026-12-04** (`docs/design/REROUTE.md`, section "Fabrication check")
 
@@ -109,7 +108,7 @@ order.
 | Step | File |
 |---|---|
 | PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC part number |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 59 lines (the header line and 58 part lines), every part line with an LCSC part number |
 | CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 166 rows, all 166 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 ## PCB options

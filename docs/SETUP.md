@@ -88,7 +88,7 @@ list, with exact test points, is under
      2-3 at 1 MΩ:
      4.55–5.08 V.
 4. **Camera signal level, before any camera is connected:** with J22 open, measure the test pad
-   `VCAM` (TP8) with a meter. It must be 1.76–1.84 V and the blue `3V3` LED dark. With a shunt on
+   `VCAM` (TP8) with a meter. It must be 1.76–1.84 V and the white `3V3` LED dark. With a shunt on
    J22 it must be about 3.3 V and the LED lit. Take the shunt off again for IDS cameras. Do not
    connect an IDS camera if the pad is not at 1.8 V with J22 open.
 5. **Status LEDs:** `12V OK` lit with the 15 V charger; `ARMED` lit only when ARMED with J11 on 1-2
@@ -124,7 +124,7 @@ so the stop is fail-safe.
 **all six** camera ports. Open, the level is 1.8 V, which the IDS cameras need. With a shunt, the
 level is 3.3 V, which the Prophesee EVK4 needs. **3.3 V can destroy the 1.8 V inputs of an IDS
 camera:** fit the shunt only when no IDS camera is connected, and do not use IDS and EVK4 cameras
-together. The blue LED marked `3V3` next to J22 is lit when the level is 3.3 V: look at it before
+together. The white LED marked `3V3` next to J22 is lit when the level is 3.3 V: look at it before
 you connect a camera. Before you connect an IDS camera, also measure the test pad `VCAM` (TP8)
 with a meter: it must be 1.8 V with J22 open. Change J22 with the power off. An EVK4 camera needs the
 [EVK4 harness](EVK4_HARNESS.md); it has no pixel-reset input, so `:PIX:GATE` has no effect on it.

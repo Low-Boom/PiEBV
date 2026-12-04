@@ -106,6 +106,14 @@ class Sch:
         for n, net in nets.items():
             self.nets[(ref, n)] = net
 
+    def set_value(self, ref, value, description=None):
+        """Change the value (and the description) of a component that is in the schematic."""
+        for k, s in self.inst.items():
+            if k[0] == ref:
+                prop(s, 'Value')[2] = Q(value)
+                if description is not None:
+                    prop(s, 'Description')[2] = Q(description)
+
     def remove_part(self, ref):
         for k in [k for k in self.inst if k[0] == ref]:
             self.root.remove(self.inst.pop(k))

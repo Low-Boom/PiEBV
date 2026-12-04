@@ -45,6 +45,10 @@ ref = s.add_lib(SYMS + 'Reference_Voltage.kicad_sym', 'TL431DBZ', 'Reference_Vol
 R08 = 'Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder'
 C08 = 'Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder'
 GATE, REF, KA = 'Net-(Q3-G)', 'Net-(U25-REF)', 'Net-(U25-K)'
+# BOM changes that decrease the number of extended part lines at JLCPCB
+s.set_value('D1', 'White')
+s.set_value('U3', '74LVC1G04', 'Pixel-reset inverter. A 74LVC1G04 on the 74LVC1G00 symbol: pins 1 and 2 are joined '
+            'on the board, and pin 1 of the 74LVC1G04 has no internal connection')
 s.new_part('Q3', 'Q1', fet, 'AO3401A', 'Package_TO_SOT_SMD:SOT-23',
            'VBUS gate: P-MOSFET switch, on while VBUS_PD is above about 13 V',
            {'1': GATE, '2': 'VBUS_PD', '3': 'VBUS_SW'})

@@ -297,14 +297,14 @@ TP4–TP9 are bare 1.5 mm copper pads on the top side (no part). Each is marked 
 
 ### +VCAM (the camera signal supply)
 
-| J22 | +VCAM | Cameras | D1 (blue, `3V3`) |
+| J22 | +VCAM | Cameras | D1 (white, `3V3`) |
 |---|---|---|---|
 | **open (default)** | 1.8 V, from U9 | IDS uEye EVS (1.8 V sensor pins) | dark |
 | shunt fitted | 3.3 V, from the Pico's 3V3_OUT | Prophesee EVK4, with the harness of [docs/EVK4_HARNESS.md](docs/EVK4_HARNESS.md) | lit |
 
 > **3.3 V destroys the 1.8 V pins of an IDS camera.** J22 sets the level of all six camera ports together. **Do not fit J22 with an IDS camera connected.** A wrong J22 setting gives 3.20–3.40 V steady and 4.43 V peak at the 1.8 V pin (simulation).
 
-- Look at D1 before you connect a camera: D1 lit = 3.3 V. D1 is a blue LED on +VCAM through R33 (100 Ω). It is dark at 1.8 V.
+- Look at D1 before you connect a camera: D1 lit = 3.3 V. D1 is a white LED on +VCAM through R33 (100 Ω). It is dark at 1.8 V.
 - Do not replace D1 with a red, yellow or yellow-green LED (those light at 1.8 V).
 - Change J22 with the power off. The mux switches break-before-make, but the cameras see the level change.
 - Before you connect an IDS camera, measure +VCAM at TP8 with a meter. It must be 1.8 V with J22 open ([first-board check 7](docs/FIRST_BOARD_CHECKS.md#first-board-checks)).
@@ -448,7 +448,7 @@ Six LEDs on the top side, each with its name on the silkscreen. D2–D6 are in a
 |---|---|---|---|---|
 | D2 | `12V OK` | green | the +12V rail is in its window (10.6–13.3 V): the USB-C charger gave 15 V and U17 regulates | +5V → R36 (1 kΩ) → D2 → Q1. Q1 (2N7002) conducts while `LASER_PWR_OK` is high. |
 | D3 | `ARMED` | red | the firmware is ARMED **and** J11 is closed **and** the +12V rail is good | `LASER_EN` → R37 (1 kΩ) → D3 → Q2 → Q1. Q2 conducts while GP17 (`ARMED_LED`) is high; R38 (100 kΩ) holds its gate low during a reset and with no Pico fitted. |
-| D1 | `3V3` | blue | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](#vcam-the-camera-signal-supply). |
+| D1 | `3V3` | white | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](#vcam-the-camera-signal-supply). |
 | D4 | `L1` | red | a pulse leaves the Laser 1 driver (U13, to J7) | U21 (pulse stretcher) on `CH1_DRIVE_RAW` |
 | D5 | `L2` | red | a pulse leaves the Laser 2 driver (U13, to J8) | U22 on `CH2_DRIVE_RAW` |
 | D6 | `SYNC` | yellow | a pulse leaves the External Sync Out driver (U19, to J12) | U23 on `EXT_SYNC_DRIVE_RAW` |

@@ -192,7 +192,7 @@ The LEDs near the top edge show the state of the board.
 |---|---|---|
 | `12V OK` | green | The USB-C charger gave 15 V and the 12 V supply of the output drivers is good. Dark: the laser outputs and J12 cannot pulse. |
 | `ARMED` | red | The lasers can fire: the firmware is ARMED, J11 is on 1-2 (or the E-stop switch is closed) and `12V OK` is lit. |
-| `3V3` | blue | The camera ports are at 3.3 V (J22 fitted). Dark: 1.8 V. |
+| `3V3` | white | The camera ports are at 3.3 V (J22 fitted). Dark: 1.8 V. |
 | `L1`, `L2` | red | A pulse left the Laser 1 / Laser 2 output driver. One flash for each pulse; on continuously above about 70 pulses a second. |
 | `SYNC` | yellow | A pulse left the External Sync Out driver (J12). |
 
