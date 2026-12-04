@@ -151,7 +151,7 @@ static void checkRejects() {
             m.vcam = vcam;
             CHECK(fitOf(m, clk, v).status == ExtSyncCalStatus::NoPulse);
             CHECK(!extSyncCalEvaluate(v, clk, 0, &rep) && rep.code == -241 && !rep.measured);
-            CHECK(strcmp(rep.why, "no J12 pulse: 15 V supply missing?") == 0);
+            CHECK(strcmp(rep.why, "no Sync Out pulse: 15 V supply missing?") == 0);
             // The same with noise of 3 counts rms on each sample: still flat.
             m.noiseCounts = 3.0;
             CHECK(fitOf(m, clk).status == ExtSyncCalStatus::NoPulse);

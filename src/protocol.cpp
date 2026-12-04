@@ -753,8 +753,8 @@ void printFieldHint(Print &out, const FieldDesc &f, uint32_t value, const Realiz
                                    : F(" (pixels reset between pulse pairs, also while disarmed)"));
             break;
         case FieldKind::TrigSource:
-            out.print(value == 0 ? F(" (camera trigger and J12: the marker, also while disarmed)")
-                                 : F(" (camera trigger and J12: a copy of the CH1 pulse, only while armed)"));
+            out.print(value == 0 ? F(" (camera trigger and Sync Out: the marker, also while disarmed)")
+                                 : F(" (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)"));
             break;
     }
 }
@@ -1012,7 +1012,7 @@ void Protocol::cmdExtSyncCal(ScpiCtx &c) {
     ExtSyncCalReport rep;
     if (!hooks_.calibrateExtSync) {
         rep.code = -241;
-        snprintf(rep.why, sizeof(rep.why), "this build has no J12 calibration");
+        snprintf(rep.why, sizeof(rep.why), "this build has no Sync Out calibration");
     } else {
         PulseParams result = *params_;
         RealizedTiming realized = realized_;
@@ -1044,7 +1044,7 @@ void Protocol::cmdExtSyncCal(ScpiCtx &c) {
     if (!c.query && beginEcho(c)) {  // the query has its response
         g_out->print(F(":OUTP:EXTS:CAL "));
         printSignedFs(*g_out, rep.delayFs);
-        g_out->print(F(" (J12 measured "));
+        g_out->print(F(" (Sync Out measured "));
         printFsAsNs(*g_out, rep.delayFs);
         g_out->print(F(" ns after the camera trigger; offset set to "));
         printFsAsNs(*g_out, offsetFs);

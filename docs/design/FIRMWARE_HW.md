@@ -140,7 +140,7 @@ before (−) the GP11 edge.
   300 MHz) is not used: the offset is 0, and the error queue of the USB link (error -222) and
   `:DIAG:HARD?` say so.
 - If pio1 SM0 cannot be claimed at boot, J12 stays LOW and everything else works.
-  `:DIAG:HARD?` then gives `J12 (External Sync Out) off: pio1 unavailable …`.
+  `:DIAG:HARD?` then gives `Sync Out off: pio1 unavailable …`.
 - `:DIAG:HARD?` gives the J12 problem and the stored-offset problem together, with `; ` between
   them, if the board has both. Neither of the two stops the pulse outputs. They follow an
   `outputs not started: …` or `outputs stopped: …` text in the same way.
@@ -297,8 +297,8 @@ can wait. The camera trigger lines and J12 carry the measurement pulses for this
 | Check | Limit | Result if it fails |
 |---|---|---|
 | A point at the top of the ADC range | ≥ 4079 counts | -340, `… at the top of the ADC range (GP26)` |
-| Flat: maximum − minimum | < 24 counts (19 mV) | mean < 100 counts: -241, `no phase detector signal on GP26 …`. Else: -241, `no J12 pulse: 15 V supply missing?` |
-| One arm only (the lowest point is at an end of the range) | a straight arm with a slope ≥ 24 counts for each cycle | -340, `out of range: J12 is more than 6 cycles … later` (or `earlier`) |
+| Flat: maximum − minimum | < 24 counts (19 mV) | mean < 100 counts: -241, `no phase detector signal on GP26 …`. Else: -241, `no Sync Out pulse: 15 V supply missing?` |
+| One arm only (the lowest point is at an end of the range) | a straight arm with a slope ≥ 24 counts for each cycle | -340, `out of range: Sync Out is more than 6 cycles … later` (or `earlier`) |
 | Slope of the long arm | ≥ 24 counts for each cycle (design: 70 at 1.8 V, 128 at 3.3 V) | -340, `… not a V shape …` |
 | The two slopes | opposite sign; sizes equal within 10 % (25 % for an arm of 2 points) | -340, `… not a V shape …` |
 | Largest residual of a fit point | ≤ 0.10 × slope + 2 counts | -340, `… not a V shape …` |

@@ -192,7 +192,7 @@ All are queries only.
 
 | Command | Returns |
 |---|---|
-| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it); `"J12 (External Sync Out) off: pio1 unavailable …"` if only the J12 output did not start; `"the stored EXTSYNCOFFSET …"` or `"EXTSYNCOFFSET cannot be stored: …"` for a problem of the stored offset (see [External Sync Out offset](#external-sync-out-offset)). The last two kinds do not stop the pulse outputs. If the board has more than one problem, the reply gives each text, with `; ` between them |
+| `:DIAGnostic:HARDware?` | `"OK"`; `"outputs not started: …"` if the pulse hardware did not start; `"outputs stopped: …"` if it did not load a setting later (the next setting that loads clears it); `"Sync Out off: pio1 unavailable …"` if only the J12 output did not start; `"the stored EXTSYNCOFFSET …"` or `"EXTSYNCOFFSET cannot be stored: …"` for a problem of the stored offset (see [External Sync Out offset](#external-sync-out-offset)). The last two kinds do not stop the pulse outputs. If the board has more than one problem, the reply gives each text, with `; ` between them |
 | `:DIAGnostic:CLOCk[:FREQuency]?` | The processor clock in Hz: `150000000`, or `300000000` with the clock jumper |
 | `:DIAGnostic:CLOCk:MODE?` | `"STANDARD"` (150 MHz); `"OVERCLOCK (jumper fitted)"`; or `"STANDARD (jumper fitted, overclock off: …)"` with the reason, for example a watchdog restart since power-up |
 | `:DIAGnostic:VREG?` | The core voltage setting in volts: `1.100000000E+00` at 150 MHz, `1.300000000E+00` at 300 MHz |
@@ -319,8 +319,8 @@ in a terminal:
 :PULS:WIDT 101 NS          ->  OK :PULS:WIDT 1.000000000E-07 (100.000 ns, 15 cyc)
 :FREQ 15                   ->  OK :FREQ 1.500000000E+01 (15.000 Hz, period 10000000 cyc)
 :OUTP:COMB ON              ->  OK :OUTP:COMB 1 (CH1 + CH2 on LASER 1 and LASER 2)
-:OUTP:TRIG:SOUR CH1        ->  OK :OUTP:TRIG:SOUR CH1 (camera trigger and J12: a copy of the CH1 pulse, only while armed)
-:OUTP:TRIG:SOUR MARK       ->  OK :OUTP:TRIG:SOUR MARK (camera trigger and J12: the marker, also while disarmed)
+:OUTP:TRIG:SOUR CH1        ->  OK :OUTP:TRIG:SOUR CH1 (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)
+:OUTP:TRIG:SOUR MARK       ->  OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, also while disarmed)
 :OUTP:EXTS:OFFS -10 NS     ->  OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)
 :PIX:GATE ARM              ->  OK :PIX:GATE ARM (pixels reset between pulse pairs while armed)
 :OUTP ON                   ->  OK :OUTP 1 (laser pulses start after a 999871 us hold-off)
@@ -580,16 +580,16 @@ measured has the value.)
 does the same calibration and gives no reply. With the echo on, it gives one line:
 
 ```
-:OUTP:EXTS:CAL  ->  OK :OUTP:EXTS:CAL 1.070222900E-08 (J12 measured 10.702 ns after the camera trigger; offset set to -13.333 ns, -2 cyc, stored; remaining -2.631 ns)
+:OUTP:EXTS:CAL  ->  OK :OUTP:EXTS:CAL 1.070222900E-08 (Sync Out measured 10.702 ns after the camera trigger; offset set to -13.333 ns, -2 cyc, stored; remaining -2.631 ns)
 ```
 
 **Before you send it:**
 
 - Connect the 15 V USB-C PD charger to J17. Without the 12 V supply the J12 driver is off, and
-  the command gives error -241 (`no J12 pulse: 15 V supply missing?`).
+  the command gives error -241 (`no Sync Out pulse: 15 V supply missing?`).
 - Switch the camera power on (+VCAM). The phase detector uses this supply.
 - Disarm. While armed, or while a laser start is pending, the command gives error -221 with
-  `DISARM first: the calibration puts its own pulses on the camera trigger and J12`.
+  `DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out`.
 - Use the 150 MHz clock (clock jumper open). At 300 MHz the calibration works, but the board
   does not store the result (error 101), and the measuring range is smaller.
 
@@ -648,14 +648,14 @@ The command takes approximately 0.2 s. During this time the board does not read 
 
 | Code | Text after the `;` | Cause |
 |---|---|---|
-| -221 | `DISARM first: the calibration puts its own pulses on the camera trigger and J12` | The board is armed, or a laser start is pending |
+| -221 | `DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out` | The board is armed, or a laser start is pending |
 | -221 | `MARKERWIDTH must fit in the period (… with this EXTSYNCOFFSET) …` or `WIDTH must fit in the period with this EXTSYNCOFFSET …` | The board measured the value, but the new offset does not fit with your settings (only with periods of some 10 steps). The reply gives the measured value. Set a longer period or a shorter pulse, and send the command again. |
-| -240 | `outputs not started: …`, `J12 (External Sync Out) off: …`, `pulse state machines could not be loaded` | The pulse hardware or the J12 output does not run (see `:DIAG:HARD?`) |
-| -241 | `no J12 pulse: 15 V supply missing?` | The detector sees the camera trigger, but no pulse from the J12 driver. The 15 V charger is not connected, or the 12 V supply is not good, or the J12 driver has a fault. |
+| -240 | `outputs not started: …`, `Sync Out off: …`, `pulse state machines could not be loaded` | The pulse hardware or the J12 output does not run (see `:DIAG:HARD?`) |
+| -241 | `no Sync Out pulse: 15 V supply missing?` | The detector sees the camera trigger, but no pulse from the J12 driver. The 15 V charger is not connected, or the 12 V supply is not good, or the J12 driver has a fault. |
 | -241 | `no phase detector signal on GP26: a Rev 3 board with camera power (+VCAM) is needed` | The voltage on GP26 is near 0 V for all offsets: a Rev 2 board (no detector), or +VCAM is off |
-| -340 | `out of range: J12 is more than 6 cycles (40.000 ns) later than the camera trigger` (or `earlier`; `20.000 ns` at 300 MHz) | The time is outside the measuring range. Do the calibration at 150 MHz. If the error stays, the board has a fault. |
+| -340 | `out of range: Sync Out is more than 6 cycles (40.000 ns) later than the camera trigger` (or `earlier`; `20.000 ns` at 300 MHz) | The time is outside the measuring range. Do the calibration at 150 MHz. If the error stays, the board has a fault. |
 | -340 | `the phase detector voltage is at the top of the ADC range (GP26)` | The voltage on GP26 is too high: a fault of the detector circuit |
-| -340 | `the phase detector response is not a V shape (two straight arms): check the J12 driver and GP26` | The measured voltages do not agree with a detector that works: noise, an open connection, or a fault of the detector or of the J12 driver |
+| -340 | `the phase detector response is not a V shape (two straight arms): check the Sync Out driver and GP26` | The measured voltages do not agree with a detector that works: noise, an open connection, or a fault of the detector or of the J12 driver |
 | 101 | `flash is written only at the 150 MHz clock; …` and the other texts of `:OUTP:EXTS:OFFS` | Not an error: the offset is set and in use, but it is not in flash. The code in the reply is `0`. |
 
 On a Rev 2 board the command gives one of the two -241 errors (GP26 is not connected there).
@@ -902,7 +902,7 @@ gives a `MARKERWIDTH` reason for the `:FREQ` setting.
 | `WIDTH must fit in the period with this EXTSYNCOFFSET (WIDTH <= 1/FREQ - … cycles); max WIDTH … ns` | With `:OUTP:TRIG:SOUR CH1` and a positive External Sync Out offset, the J12 pulse does not fit in the period. The number is 13 + the offset in steps. |
 | `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)` | `:OUTP:EXTS:OFFS` rounds to more than 8 steps: the value is 8.5 steps or more (at 300 MHz the text has `+-26.667 ns`) |
 | `DISARM first: the flash write stops the command loop for a moment` | `:OUTP:EXTS:OFFS` sent while armed or while a laser start is pending |
-| `DISARM first: the calibration puts its own pulses on the camera trigger and J12` | `:OUTP:EXTS:CAL` sent while armed or while a laser start is pending |
+| `DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out` | `:OUTP:EXTS:CAL` sent while armed or while a laser start is pending |
 | `PIXLEAD realizes below the 13-cycle minimum (86.667 ns)` | With the pixel-reset gate on, PIXLEAD too short |
 | `PIXLEAD + DELAY + WIDTH + PIXLAG must leave >= 3 cycles of pixel reset in 1/FREQ; max PIXLAG … ns` | With the pixel-reset gate on, the window does not fit in the period |
 | `PIXLEAD + DELAY + WIDTH leave no time to reset the pixels in 1/FREQ: lower PIXLEAD or FREQ` | The same, when no PIXLAG fits |

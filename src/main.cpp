@@ -564,13 +564,13 @@ void calibrateExtSync(const PulseParams &user, PulseParams *result, RealizedTimi
         snprintf(rep->why, sizeof(rep->why), "%s", why);
     };
     if (g_armed || g_startPending) {
-        return fail(-221, "DISARM first: the calibration puts its own pulses on the camera trigger and J12");
+        return fail(-221, "DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out");
     }
     if (!g_pioReady || !g_configured) {
         return fail(-240, g_hwWhy[0] ? g_hwWhy : g_loadFailWhy ? g_loadFailWhy : "pulse outputs not running");
     }
     if (!g_extReady) {
-        return fail(-240, g_extWhy ? g_extWhy : "J12 (External Sync Out) off");
+        return fail(-240, g_extWhy ? g_extWhy : "Sync Out off");
     }
     adc_init();  // resets the ADC block and waits until it is ready; clk_adc is 48 MHz at both system clocks
     CalBench bench;
@@ -728,7 +728,7 @@ void setup() {
         // outputs run as usual.
         g_extReady = claimExtSync() && g_extSync.begin(kExtPio, kSmExtSync, kPinExtSync, true);
         if (!g_extReady) {
-            g_extWhy = "J12 (External Sync Out) off: pio1 unavailable (state machine claimed or instruction memory full)";
+            g_extWhy = "Sync Out off: pio1 unavailable (state machine claimed or instruction memory full)";
         }
     }
 

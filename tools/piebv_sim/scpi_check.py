@@ -201,7 +201,7 @@ check("calibrate: long form, lower case, relative path",
       [re.compile("0," + NR3 + ",-1.333333333E-08,-" + NR3 + ";-1.333333333E-08;0"), re.compile("0,.*")])
 check("calibrate: echo of the setting form",
       run("SYST:ECHO ON", "OUTP:EXTS:CAL")[1:],
-      [re.compile(r"OK :OUTP:EXTS:CAL 1\.0[67]\d+E-08 \(J12 measured 10\.[67]\d\d ns after the camera trigger; "
+      [re.compile(r"OK :OUTP:EXTS:CAL 1\.0[67]\d+E-08 \(Sync Out measured 10\.[67]\d\d ns after the camera trigger; "
                   r"offset set to -13\.333 ns, -2 cyc, not stored; remaining -2\.[56]\d\d ns\)"),
        'ERR 101,"Set-up not stored;simulator: nothing is stored"'])
 check("calibrate: the query has no echo line", len(run("SYST:ECHO ON", "OUTP:EXTS:CAL?")), 3)  # OK echo, the reply, ERR 101
@@ -210,11 +210,11 @@ check("calibrate: no parameter", run("OUTP:EXTS:CAL 5", "OUTP:EXTS:CAL? 5", "SYS
 check("calibrate: refused while armed, nothing changes",
       run("OUTP ON", "OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?;:OUTP?"),
       [re.compile("-221," + NAN + ",0.000000000E\\+00," + NAN),
-       '-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and J12"',
+       '-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out"',
        "0.000000000E+00;1"])
 check("calibrate: refused while a start is pending after a new setting",
       run("OUTP ON", "FREQ 2000", "OUTP:EXTS:CAL", "SYST:ERR?"),
-      ['-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and J12"'])
+      ['-221,"Settings conflict;DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out"'])
 SETTINGS = "FREQ 2 KHZ;:PULS:WIDT 200 NS;:PULS:DOUB:DEL 30 US;:MARK:WIDT 5 US;:OUTP:COMB ON;:PIX:GATE ALW;:PIX:LEAD 20 US;:PIX:LAG 50 US"
 ASK = "FREQ?;:PULS:WIDT?;:PULS:DOUB:DEL?;:MARK:WIDT?;:OUTP:COMB?;:PIX:GATE?;:PIX:LEAD?;LAG?;WIND?;:OUTP:TRIG:SOUR?;:OUTP?;:DIAG:HARD?"
 got = run(SETTINGS, ASK, "OUTP:EXTS:CAL?", ASK, "OUTP:TRIG:SOUR CH1", "OUTP:EXTS:CAL?", ASK)
@@ -225,17 +225,17 @@ for sim_args, name in [((), "150 MHz"), (("--overclock",), "300 MHz")]:
     got = run(SETTINGS, ASK, "OUTP:EXTS:CAL?", ASK, "SYST:ERR?", "OUTP:EXTS:OFFS?;STOR?", args=("--no-12v",) + sim_args)
     check("calibrate: no 15 V supply at " + name, got[1:],
           [re.compile("-241," + NAN + ",0.000000000E\\+00," + NAN), got[0],
-           '-241,"Hardware missing;no J12 pulse: 15 V supply missing?"', "0.000000000E+00;0"])
+           '-241,"Hardware missing;no Sync Out pulse: 15 V supply missing?"', "0.000000000E+00;0"])
 check("calibrate: a failure keeps the offset that was set by hand",
       run("OUTP:EXTS:OFFS 20 NS", "*CLS", "OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?", args=("--no-12v",)),
-      [re.compile("-241," + NAN + ",2.000000000E-08," + NAN), '-241,"Hardware missing;no J12 pulse: 15 V supply missing?"',
+      [re.compile("-241," + NAN + ",2.000000000E-08," + NAN), '-241,"Hardware missing;no Sync Out pulse: 15 V supply missing?"',
        "2.000000000E-08"])
 for delay, sim_args, text in [(45, (), "40.000 ns) later"), (-45, (), "40.000 ns) earlier"), (70, (), "40.000 ns) later"),
                               (25, ("--overclock",), "20.000 ns) later"), (-25, ("--overclock",), "20.000 ns) earlier")]:
     check("calibrate: out of range, D = %d ns%s" % (delay, " at 300 MHz" if sim_args else ""),
           run("OUTP:EXTS:CAL?", "SYST:ERR?", "OUTP:EXTS:OFFS?;:DIAG:HARD?", args=("--j12-delay", str(delay)) + sim_args),
           [re.compile("-340," + NAN + ",0.000000000E\\+00," + NAN),
-           '-340,"Calibration failed;out of range: J12 is more than 6 cycles (%s than the camera trigger"' % text,
+           '-340,"Calibration failed;out of range: Sync Out is more than 6 cycles (%s than the camera trigger"' % text,
            '0.000000000E+00;"OK"'])
 # A positive offset takes its cycles from the largest MARKERWIDTH. If the new offset does
 # not fit with the settings in use, it is not set, and D is still reported.
@@ -323,8 +323,8 @@ check("echo", run("SYST:ECHO ON", "PULS:DOUB:DEL 1003NS", "FOO", "SYST:ECHO OFF"
        'ERR -113,"Undefined header;FOO"'])
 check("echo of the trigger source and the offset",
       run("SYST:ECHO ON", "OUTP:TRIG:SOUR CH1", "OUTP:TRIG:SOUR MARK", "OUTP:EXTS:OFFS -10 NS"),
-      ["OK :SYST:ECHO 1", "OK :OUTP:TRIG:SOUR CH1 (camera trigger and J12: a copy of the CH1 pulse, only while armed)",
-       "OK :OUTP:TRIG:SOUR MARK (camera trigger and J12: the marker, also while disarmed)",
+      ["OK :SYST:ECHO 1", "OK :OUTP:TRIG:SOUR CH1 (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)",
+       "OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, also while disarmed)",
        "OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, not stored)",
        'ERR 101,"Set-up not stored;simulator: nothing is stored"'])
 check("echo query", run("SYST:ECHO?", "SYST:ECHO 1;ECHO?"), ["0", "OK :SYST:ECHO 1", "1"])

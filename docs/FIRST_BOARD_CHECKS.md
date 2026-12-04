@@ -68,7 +68,7 @@ Ordered by what would bite hardest.
      6. A code that is not `0` is an error. `:SYST:ERR?` gives the text;
         [COMMANDS.md](COMMANDS.md#external-sync-out-calibration) and
         [Troubleshooting](TROUBLESHOOTING.md#troubleshooting) give the cause. Error -241 with
-        `no J12 pulse: 15 V supply missing?` means that the charger is not connected.
+        `no Sync Out pulse: 15 V supply missing?` means that the charger is not connected.
      7. Record the measured value, the offset, the remaining value and the settings of J21 and
         J22 in your notes for this board: the silkscreen has no field for them.
    - **Repeat test (first board).** Send `:OUTP:EXTS:CAL?` ten times, also after ten
@@ -80,7 +80,7 @@ Ordered by what would bite hardest.
      which was not measured before.
    - **Calibration without the charger (first board).** Unplug J17 (Pico on USB only) and send
      `:OUTP:EXTS:CAL?`: the code must be `-241`, `:SYST:ERR?` must give
-     `-241,"Hardware missing;no J12 pulse: 15 V supply missing?"`, and `:OUTP:EXTS:OFFS?` must
+     `-241,"Hardware missing;no Sync Out pulse: 15 V supply missing?"`, and `:OUTP:EXTS:OFFS?` must
      give the same value as before. Send `:OUTP ON`, then `:OUTP:EXTS:CAL?`: the code must be
      `-221`. Send `DISARM`.
    - **Settings after a calibration (first board).** Set values that are not the defaults
@@ -101,7 +101,7 @@ Ordered by what would bite hardest.
        still differ by a constant value, record it, so that the constant can be corrected.
      - To set a value by hand, send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the scope value
        and the opposite sign, while DISARMED and at 150 MHz. Send the value with its decimals:
-       the firmware rounds it one time, to the nearest step. Example: J12 measured 11.4 ns late
+       the firmware rounds it one time, to the nearest step. Example: Sync Out measured 11.4 ns late
        → `:OUTP:EXTS:OFFS -11.4 NS` (1.71 steps) →
        `OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns
        (3.333 ns at 300 MHz) and the range is ±8 cycles. Measure again: the rest must be within

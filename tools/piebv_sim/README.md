@@ -48,7 +48,7 @@ Options for the J12 self-calibration (`:OUTP:EXTS:CAL?`):
 | Option | Effect |
 |---|---|
 | `--j12-delay <ns>` | The time from the camera trigger to J12 at offset 0 on the simulated board, at the connectors. Default 10.7. The value can be negative. The simulated detector gets this value minus the board constant `kExtSyncCalBiasFs` (3.46 ns), and the firmware adds the constant again. If the detector value is outside ±40 ns (±20 ns with `--overclock`), the command gives the error `out of range`. |
-| `--no-12v` | The simulated board has no 15 V supply: J12 does not pulse, and the calibration gives error -241 (`no J12 pulse: 15 V supply missing?`). |
+| `--no-12v` | The simulated board has no 15 V supply: J12 does not pulse, and the calibration gives error -241 (`no Sync Out pulse: 15 V supply missing?`). |
 
 ```
 printf ':OUTP:EXTS:CAL?\n:SYST:ERR?\n' | ./piebv_sim --j12-delay -8.2

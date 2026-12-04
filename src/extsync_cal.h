@@ -345,17 +345,17 @@ inline int extSyncCalFitError(const ExtSyncCalFit &f, uint32_t clk, char *why, s
             snprintf(why, len, "no phase detector signal on GP26: a Rev 3 board with camera power (+VCAM) is needed");
             return -241;
         case ExtSyncCalStatus::NoPulse:
-            snprintf(why, len, "no J12 pulse: 15 V supply missing?");
+            snprintf(why, len, "no Sync Out pulse: 15 V supply missing?");
             return -241;
         case ExtSyncCalStatus::TooLate:
         case ExtSyncCalStatus::TooEarly:
-            snprintf(why, len, "out of range: J12 is more than %d cycles (%s ns) %s than the camera trigger",
+            snprintf(why, len, "out of range: Sync Out is more than %d cycles (%s ns) %s than the camera trigger",
                      (int)kExtSyncCalRangeCycles, range, f.status == ExtSyncCalStatus::TooLate ? "later" : "earlier");
             return -340;
         case ExtSyncCalStatus::BadShape:
             break;
     }
-    snprintf(why, len, "the phase detector response is not a V shape (two straight arms): check the J12 driver and GP26");
+    snprintf(why, len, "the phase detector response is not a V shape (two straight arms): check the Sync Out driver and GP26");
     return -340;
 }
 

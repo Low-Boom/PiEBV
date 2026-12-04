@@ -53,7 +53,7 @@ A failed check prints its line, and the exit code is 1. Run it after any change 
    must give D within **0.3 ns**. Outside it the fit must say "too late" or "too early" with the
    correct sign (or give a correct value, immediately outside the range). **The largest error
    is 0.060 ns at 150 MHz and 0.026 ns at 300 MHz.**
-4. **Data that the fit must refuse**, each with its error: no J12 pulse (flat, also with noise
+4. **Data that the fit must refuse**, each with its error: no Sync Out pulse (flat, also with noise
    of 3 counts), no detector signal, a flat line with strong noise, random data, one arm only
    (D at 9, 12 and 15 cycles, both signs), an ADC at its limit, an inverted V, two arms with
    different slopes, a bent arm, a slope that is too small, and a value that is not a number.
