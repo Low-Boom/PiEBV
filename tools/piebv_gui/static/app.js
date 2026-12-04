@@ -18,7 +18,7 @@ const META = {
   TRIGSOURCE: { group: "timing", label: "Camera trigger and J12", kind: "select", scpi: ":OUTP:TRIG:SOUR",
     options: [[0, "Marker"], [1, "Copy of CH1"]] },
   // A calibration of the board: the board stores it in flash and refuses it while ARMED.
-  // "Calibrate J12" (calibrateJ12()) lets the board measure and set it; the field stays
+  // "Calibrate sync output" (calibrateJ12()) lets the board measure and set it; the field stays
   // for a value set by hand.
   EXTSYNCOFFSET: { group: "timing", label: "J12 offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
   PIXGATE: { group: "pix", label: "Gate", kind: "select", scpi: ":PIX:GATE",
@@ -275,7 +275,7 @@ function fieldRow(name) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "calJ12";
-    btn.textContent = "Calibrate J12";
+    btn.textContent = "Calibrate sync output";
     btn.addEventListener("click", calibrateJ12);
     const msg = document.createElement("span");
     msg.className = "cal-msg";
