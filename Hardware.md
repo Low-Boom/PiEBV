@@ -10,7 +10,7 @@ This page is the bench reference for the PiEBV board: the parts, the pins, the l
 > **Rev 3 (2026-12-04):** the trigger jumper J10 and the resistor R19 are removed. The firmware
 > selects the camera trigger source (`:OUTP:TRIG:SOUR`) and drives External Sync Out (J12) from
 > its own pin, GP9, with a stored offset (`:OUTP:EXTS:OFFS`). R77 is new. A phase detector (U26,
-> R78–R81, C43–C46) on the Pico ADC pin GP26 lets the firmware measure and set that offset
+> R78–R82, C43–C46) on the Pico ADC pin GP26 lets the firmware measure and set that offset
 > (`:OUTP:EXTS:CAL?`). This page describes
 > Rev 3 in these points; it names Rev 2 where an owner of a Rev 2 board needs it.
 
@@ -127,7 +127,7 @@ The layer functions and the island layout are in [docs/design/LAYOUT.md](docs/de
 | Power | **USB-C PD input (J17, 15 V)** for the laser driver and the whole board; the Pico's own USB still powers the logic when J17 is unplugged |
 | Rails | **+VCAM** (camera signals: 1.8 V, or 3.3 V with J22 fitted) · 1.8 V (U9, to U20) · 3.3 V (Pico 3V3_OUT: R24, R34, R70, U20, U21–U23) · 5 V (logic, Pico VSYS) · **12 V** (11.8 V, output drivers U13 and U19, from J17 only) · **+12V_FAN** (12 V, fan header J23, from U24, from J17 only) |
 | Design rules | 0.2 mm clearance, 0.2 mm track, 0.6/0.3 mm via, 0.5 mm copper-to-edge |
-| Parts | 174 placed parts (155 SMD, 19 through-hole), 6 bare test pads, 4 unplated mounting holes (184 footprints) |
+| Parts | 175 placed parts (156 SMD, 19 through-hole), 6 bare test pads, 4 unplated mounting holes (185 footprints) |
 | Stackup | symmetric 1.6 mm, JLCPCB standard 4-layer `JLC04161H-7628`; see [Layers and stackup](docs/design/LAYOUT.md#layers-and-stackup) |
 | Finish | **lead-free HASL** (`HAL lead-free`) |
 | Finest pitch | 0.5 mm (U20, TPS2116, SOT-583-8), pads 0.3 mm wide. No BGA and no leadless part. |
@@ -430,7 +430,7 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 
 Rev 3 has a phase detector that lets the firmware measure the offset between J12 and the camera trigger. No oscilloscope is necessary.
 
-- **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
+- **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each, and the series resistor R82, 47 Ω, at the start of the 46 mm track to U26). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
 - **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate J12" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s.
 - **Normal operation:** the circuit has no function. R78 isolates the gate input from trigger line 6.
 - **Rev 2 board:** the circuit is not there, and the command gives an error.
@@ -621,7 +621,7 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 | `PiEBV_Pico.kicad_sch` | schematic |
 | `PiEBV_Pico.kicad_pcb` | board, Rev 3. The copper fingerprint in this row is that of the Rev 2 board before the re-route: `2c12e2118b08f34c` (note 1 below) |
 | `fab/PiEBV_Pico_BOM.csv` | master parts list with the design-constraint NOTE rows (hand-maintained; KiCad's `export_bom` ignores DNP attributes). The JLC BOM in `fab/jlc/` is derived from it. |
-| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 174 placed parts, LCSC numbers) and the order checklist |
+| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 175 placed parts, LCSC numbers) and the order checklist |
 | `fab/gerbers/`, `fab/PiEBV_Pico_Gerbers.zip` | gerbers, Excellon drill files (plated and unplated), drill maps and job file of the Rev 2 board, made by `tools/rev2/fab.sh` (note 2 below) |
 | `libs/PiEBV_Local.kicad_sym` | Pico 2 W, UCC27524, LT3065 and TPS3700 symbols |
 | `libs/PiEBV_Local.pretty/` | `*_EdgeTrim` footprint variants (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)) and the J7/J8/J12 BNC footprint (see [BNCs](#bncs-50-ω)) |
@@ -645,7 +645,7 @@ Notes on the table:
    - Rev 1 text quoted `98a60c3b4332d6e9` from a tool `fp.py` that is not in the repository, and 194 vias from before the stitching lattice was removed.
 2. **Gerber package.**
    - The files come from the board's stored plot settings. The zip has 14 files (no drill maps).
-   - The committed zip has sha256 `ee28ce17f74dd3c5ef7afb89221bed53ed67185c6f8295eceb64c88339913520`.
+   - The committed zip has sha256 `783e39bc61776e1bd59dca915e59241050eaf569f39261dbd5f7501f565d35f0`.
    - The gerber files contain their creation date, so a new run of `tools/rev2/fab.sh` gives another check sum for the same board. `fab.sh` does not write the board file.
    - Note on Rev 1: the fab package and the placement file in the repository before Rev 2 were exported before the last Rev 1 layout change (C6 moved by 2.2 mm, stitching vias removed) and did not match the Rev 1 board.
 

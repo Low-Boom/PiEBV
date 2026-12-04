@@ -170,5 +170,6 @@ R78  C17818     R_0805_2012Metric_Pad1.20x1.40mm_Han JLC "R0805" | corr   0 | ro
 R79  C17414     R_0805_2012Metric_Pad1.20x1.40mm_Han JLC "R0805" | corr   0 | rot 180 -> 180 | shift 0.000 mm | fit 0.000 mm | overlap 100 %
 R80  C17673     R_0805_2012Metric_Pad1.20x1.40mm_Han JLC "R0805" | corr   0 | rot 180 -> 180 | shift 0.000 mm | fit 0.000 mm | overlap 100 %
 R81  C17414     R_0805_2012Metric_Pad1.20x1.40mm_Han JLC "R0805" | corr   0 | rot 0 -> 0 | shift 0.000 mm | fit 0.000 mm | overlap 100 %
+R82  C17714     R_0805_2012Metric_Pad1.20x1.40mm_Han JLC "R0805" | corr   0 | rot 0 -> 0 | shift 0.000 mm | fit 0.000 mm | overlap 100 %
 U25  C41283     SOT-23                               JLC "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR" | corr 180 | rot 0 -> 180 | shift 0.021 mm | fit 0.083 mm | overlap 92 %
 U26  C402161    SOT-23-5_HandSoldering               JLC "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR" | corr 180 | rot 0 -> 180 | shift 0.010 mm | fit 0.060 mm | overlap 100 %
