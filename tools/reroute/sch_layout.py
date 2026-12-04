@@ -51,8 +51,8 @@ s.new_part('Q3', 'Q1', fet, 'AO3401A', 'Package_TO_SOT_SMD:SOT-23',
 s.new_part('U25', 'Q1', ref, 'TL431B', 'Package_TO_SOT_SMD:SOT-23',
            'VBUS gate threshold (0.5 % grade): conducts while its REF pin is above 2.495 V',
            {'1': KA, '2': REF, '3': 'GND'})
-s.new_part('R71', 'R10', 'Device:R_Small', '10k', R08, 'VBUS gate threshold divider, top (1 %)', {'1': 'VBUS_PD', '2': REF})
-s.new_part('R72', 'R10', 'Device:R_Small', '2.32k', R08, 'VBUS gate threshold divider, bottom (1 %)', {'1': REF, '2': 'GND'})
+s.new_part('R71', 'R10', 'Device:R_Small', '10k', R08, 'VBUS gate threshold divider, top (0.1 %)', {'1': 'VBUS_PD', '2': REF})
+s.new_part('R72', 'R10', 'Device:R_Small', '2.32k', R08, 'VBUS gate threshold divider, bottom (0.1 %)', {'1': REF, '2': 'GND'})
 s.new_part('R73', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate to source: holds Q3 off', {'1': 'VBUS_PD', '2': GATE})
 s.new_part('R74', 'R10', 'Device:R_Small', '6.8k', R08, 'Q3 gate drive: limits Vgs to half of VBUS', {'1': GATE, '2': KA})
 s.new_part('R75', 'R10', 'Device:R_Small', '330k', R08, 'VBUS gate hysteresis (about 0.4 V)', {'1': REF, '2': 'VBUS_SW'})

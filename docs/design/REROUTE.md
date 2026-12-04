@@ -48,7 +48,7 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
 |---|---|---|
 | Q3 | AO3401A (P-channel) | source on `VBUS_PD`, drain on `VBUS_SW` |
 | U25 | TL431B (0.5 % grade) | comparator: its cathode pulls the gate of Q3 down through R74 |
-| R71, R72 | 10 kΩ, 2.32 kΩ (1 %) | divider from `VBUS_PD` to the reference pin of U25 |
+| R71, R72 | 10 kΩ, 2.32 kΩ (0.1 %) | divider from `VBUS_PD` to the reference pin of U25 |
 | R75 | 330 kΩ | from `VBUS_SW` to the reference pin: hysteresis |
 | R76 | 100 kΩ | from `VBUS_SW` to GND: pulls the rail down while Q3 is off |
 | R73 | 6.8 kΩ | gate to source of Q3 (keeps Q3 off) |
@@ -67,30 +67,28 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
   0.15 mA at 15 V.
 - **Tolerance (calculated worst case).** The inputs are: reference 2.483 V to 2.507 V at 25 °C,
   the reference deviation across the temperature range (16 mV maximum for the C grade, 34 mV for
-  the I and Q grades), 1 % resistors, and 4 µA maximum reference pin current. All values are from
+  the I and Q grades), 0.1 % for R71 and R72, 1 % for R75 and R76, and 4 µA maximum reference pin current. All values are from
   the TI data sheet SLVS543S.
 
   | | Lowest | Highest |
   |---|---|---|
-  | On threshold at 25 °C | 13.03 V | 13.65 V |
-  | On threshold with the temperature deviation, C grade | 12.95 V | 13.74 V |
-  | On threshold with the temperature deviation, I and Q grades | 12.85 V | 13.83 V |
+  | On threshold at 25 °C | 13.22 V | 13.45 V |
+  | On threshold with the temperature deviation, C grade | 13.14 V | 13.54 V |
+  | On threshold with the temperature deviation, I and Q grades | 13.04 V | 13.63 V |
 
 - **Margin on the high side.** USB PD Revision 3.0, Table 7-19, gives 14.25 V to 15.75 V for a
   15 V source (`vSrcNew`, ±5 %) and an additional ±0.5 V for load changes (`vSrcValid`). The USB
   Type-C specification Release 2.0, section 4.4.1, permits a cable voltage drop of 0.5 V on VBUS
   and 0.25 V on GND at the maximum cable current. For a source at 14.25 V and a cable at its
   limit with a board current of 1 A (drop 0.25 V), the board gets 14.0 V. The margin to the
-  highest on threshold is then approximately 0.2 V to 0.3 V. The first issue of this page gave
-  0.6 V; that value did not include the temperature deviation, the cable and the reference pin
-  current. A load step (`vSrcValid`) can take the voltage below the on threshold for a short
+  highest on threshold is then approximately 0.4 V (I grade, the part in the BOM) to 0.5 V
+  (C grade). With 1 % resistors for R71 and R72 the highest on threshold was 13.83 V and the
+  margin was approximately 0.2 V. A load step (`vSrcValid`) can take the voltage below the on threshold for a short
   time. After Q3 is on, only the off threshold (12.93 V nominal) is important.
 - **Margin on the low side.** A 12 V source at +5 % (12.6 V) is below the lowest on threshold
-  (12.85 V). With the additional +0.5 V of `vSrcValid` (13.1 V), a 12 V source can be above the
-  lowest on threshold for the time of a load step. A 15 V contract is necessary for this board
+  (13.04 V). With the additional +0.5 V of `vSrcValid` (13.1 V), a 12 V source can be 0.06 V
+  above the lowest on threshold for the time of a load step. A 15 V contract is necessary for this board
   (R10 = 56 kΩ at U14 requests 15 V), thus a 12 V contract is not an expected condition.
-- **Possible improvement (not done).** With 0.1 % resistors for R71 and R72, the highest on
-  threshold is approximately 13.6 V with the temperature deviation of the I and Q grades.
 - **Why the values changed.** The first values (R71 100 kΩ, R72 24 kΩ, a 2 % reference, no
   hysteresis) gave a range of approximately 12.4 V to 13.8 V, and Q3 could be partially on near
   the threshold.
@@ -102,7 +100,7 @@ is off until `VBUS_PD` is above the threshold. A 15 V contract is necessary.
   1.2 mA at 15 V.
 - **To check on the first board:** measure the two thresholds and the gate voltage of Q3.
 - The gate parts are in the two BOM files: Q3 = AO3401A (LCSC C15127), U25 = TI TL431BIDBZR
-  (C41283, the I grade), R72 = C17522, R73 and R74 = C17772, R75 = C17629.
+  (C41283, the I grade), R71 = C110775 (0.1 %), R72 = C5382609 (0.1 %), R73 and R74 = C17772, R75 = C17629.
 
 ## Layers
 
