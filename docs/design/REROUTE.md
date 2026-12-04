@@ -53,7 +53,8 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   needs ngspice).
 - **`CLK_SEL`** is on F.Cu below J20 (32.7 mm). A B.Cu track beside J20 pin 2 closed the thermal
   spokes of that pin.
-- **Silkscreen.** The J10 texts are removed. The row `J10/J21` of the offset field is now `J21`.
+- **Silkscreen.** The J10 texts and the field `J12-TRIG OFFSET (MEASURED)` are removed. The firmware
+  keeps the offset.
 - **Checks.** DRC with zones filled again: 0 violations, 0 warnings, 0 unconnected items, 0 parity
   differences. ERC: 0. Camera line lengths: unchanged. Drill files against the board: equal
   (126 holes of 1.0 mm; three fewer than Rev 2). BOM, JLC BOM and placement file against the
