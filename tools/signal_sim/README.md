@@ -200,11 +200,11 @@ the corners and the reference levels are those of `signal_sim.py`. The last resu
 | Case | Question | Result (see `results_rev3.md` for the tables) |
 |---|---|---|
 | 1 | CH1-to-CH2 skew at U7.2 / U8.2 and at J7 / J8, against Rev 2 with J10 on 2-3 | 4 mA slow, all GPIO corners, both edges, AHCT threshold band: -0.026 to -0.017 ns at U7 / U8 (Rev 2: -0.021 to -0.001 ns) and 0.002 to 0.012 ns at J7 / J8 (Rev 2: 0.006 to 0.017 ns). |
-| 2 | GP11 edge to the camera trigger at J1-J6 pin 4 | Mean of J1-J6, rise, min / typ / max: 6.40 / 10.46 / 18.68 ns at `+VCAM` 1.8 V and 5.23 / 7.84 / 10.71 ns at 3.3 V. Largest J1-J6 spread 0.24 ns. |
-| 3 | GP9 edge to J12 | New die, rise, min / typ / max: 9.95 / 21.19 / 32.47 ns (50 ohm mode), 10.48 / 21.92 / 33.23 ns (Hi-Z mode). Older die, 50 ohm mode: 9.91 / 17.29 / 28.52 ns. |
-| 4 | J12 minus camera trigger with shift 0, the best shift and the residual | Offsets from -9.37 ns to +27.56 ns (both `+VCAM` settings, both dies, both J21 modes, both edges). New die, 50 ohm mode, 1.8 V, rise: -8.24 / 10.74 / 25.67 ns. 150 MHz: shifts -4 to +1 cycles, residual 3.32 ns or less. 300 MHz: shifts -8 to +3 cycles, residual 1.62 ns or less. +/- 8 cycles covers every offset at both clocks. At 300 MHz the largest offset uses all 8 cycles. With the GPIO on the Table 1683 floor (not one of these corners) the largest offset is 30.78 ns, which needs -9 cycles at 300 MHz. |
-| 5 | Overshoot and ring-back at U5.2, U19.2 and the GP9 / GP11 pads | 4 mA slow: pads -0.34 V to 3.53 V (limit 3.8 V), U5.2 -0.46 V to 3.72 V, U19.2 -0.88 V to 3.81 V. No ring-back enters a threshold band. No limit is exceeded. 8 mA fast and 12 mA fast exceed 3.8 V at the pads. |
-| 6 | Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` (4.0 mm parallel on F.Cu, 0.50 mm centre to centre) | Hand estimate, not a simulation: 35 mV or less at U8.2 and 31 ps or less on a CH2 edge (4 mA slow). |
+| 2 | GP11 edge to the camera trigger at J1-J6 pin 4 | Mean of J1-J6, rise, min / typ / max: 6.40 / 10.46 / 18.68 ns at `+VCAM` 1.8 V and 5.23 / 7.85 / 10.72 ns at 3.3 V. Largest J1-J6 spread 0.24 ns. |
+| 3 | GP9 edge to J12 | New die, rise, min / typ / max: 9.96 / 21.20 / 32.51 ns (50 ohm mode), 10.48 / 21.92 / 33.27 ns (Hi-Z mode). Older die, 50 ohm mode: 9.92 / 17.30 / 28.56 ns. |
+| 4 | J12 minus camera trigger with shift 0, the best shift and the residual | Offsets from -9.38 ns to +27.59 ns (both `+VCAM` settings, both dies, both J21 modes, both edges). New die, 50 ohm mode, 1.8 V, rise: -8.24 / 10.74 / 25.71 ns. 150 MHz: shifts -4 to +1 cycles, residual 3.32 ns or less. 300 MHz: shifts -8 to +3 cycles, residual 1.62 ns or less. Every offset rounds to a shift of 8 cycles or less at both clocks. At 300 MHz the largest offset uses all 8 cycles, with a margin of 0.74 ns to the limit of 8.5 cycles (28.33 ns). With the GPIO on the Table 1683 floor (not one of these corners) the largest offset is 30.87 ns, which needs -9 cycles at 300 MHz. |
+| 5 | Overshoot and ring-back at U5.2, U19.2 and the GP9 / GP11 pads | 4 mA slow: pads -0.33 V to 3.51 V (limit 3.8 V), U5.2 -0.45 V to 3.70 V, U19.2 -0.87 V to 3.79 V. No ring-back enters a threshold band. No limit is exceeded. 8 mA fast and 12 mA fast exceed 3.8 V at the pads. |
+| 6 | Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` (4.0 mm parallel on F.Cu, 0.50 mm centre to centre) | Hand estimate, not a simulation: 35 mV or less at U8.2 and 31 ps or less on a CH2 edge (4 mA slow). With the close passes beside the J14.16 pad and the U8.2 pad: 51 mV or less in total on `_PULSE_OUT_CH2`; 3 mV or less on `_PULSE_OUT_CH1` (J14.17 pad). |
 
 **Offsets.** Case 4 pairs the corners as the offset table of `results.md` does: the two paths share
 the GPIO corner, and the device corners are independent (min = J12 fast with cameras slow). One
@@ -216,5 +216,5 @@ High-Speed Digital Design, chapter 5) with the stackup of `geometry_rev3.json`, 
 of the board file (`rev3.xtalk` in `devices.json`) and the simulated GP9 pad waveform. It is an upper
 estimate, not checked by a field solve or a measurement.
 
-**Estimates.** `rev3_sim.py` adds no device estimates. R77 (10 kohm) is the value on the board. The
+**Estimates.** `rev3_sim.py` adds no device estimates. R9, R17, R18 and R77 (4.7 kohm) are the values on the Rev 3 board (block `rev3` of `devices.json`; `board_parts` keeps the 10 kohm of Rev 1 and Rev 2). The
 3.3 V camera gate values are the estimates of `rev2.gates_3v3`.

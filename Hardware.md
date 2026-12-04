@@ -12,7 +12,7 @@ This page is the bench reference for the PiEBV board: the parts, the pins, the l
 > its own pin, GP9, with a stored offset (`:OUTP:EXTS:OFFS`). R77 is new. This page describes
 > Rev 3 in these points; it names Rev 2 where an owner of a Rev 2 board needs it.
 
-**Board revision 3** (2026-12-04; Rev 2 was 2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. DRC gives one accepted warning on the U14 footprint (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)). Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
+**Board revision 3** (2026-12-04; Rev 2 was 2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
 
 ## Contents
 
@@ -184,10 +184,10 @@ All eight module grounds are connected. Every other socket pad is unconnected an
 
 | Constant | GPIO | Board net | Drives |
 |---|---|---|---|
-| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 10 k to GND. Not connected on a Rev 2 board. |
-| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 10 k to GND. The marker, or a copy of the CH1 pulse (`:OUTP:TRIG:SOUR`). |
-| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 10 k to GND |
-| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 10 k to GND |
+| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 4.7 k to GND. Not connected on a Rev 2 board. |
+| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 4.7 k to GND. The marker, or a copy of the CH1 pulse (`:OUTP:TRIG:SOUR`). |
+| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 4.7 k to GND |
+| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 4.7 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
@@ -361,7 +361,7 @@ Rev 3 has no trigger jumper. GP11 drives the camera trigger buffers (U5), GP9 dr
 | **`MARK`** (the default: set at each start and by `*RST`) | the marker: it rises with CH1 and has its own `MARKERWIDTH` | Runs also while DISARMED. |
 | **`CH1`** | a copy of the CH1 laser pulse: the same rise, `WIDTH` wide, one for each pulse pair (also with `:OUTP:COMB ON`) | Only dependable with `WIDTH` ≥ 500 ns. The copy runs only while ARMED: with the lasers disarmed the cameras get no trigger (use `MARK`, or arm with J11 on 2-3, for camera-only work). |
 
-- R9 (10 k) holds `PWM_Trig` low and R77 (10 k) holds `EXT_SYNC_GPIO` low before the Pico drives them, and with no Pico fitted.
+- R9 (4.7 k) holds `PWM_Trig` low and R77 (4.7 k) holds `EXT_SYNC_GPIO` low before the Pico drives them, and with no Pico fitted.
 - The laser pulse lines have no branch to a jumper. `_PULSE_OUT_CH1` goes only to U7 and R17, and `_PULSE_OUT_CH2` only to U8 and R18, on equal branches.
 - **Rev 2 board:** the jumper J10 does this (2-3 = the marker, 1-2 = the CH1 pulse through R19, 100 Ω; never all three pins). Keep J10 on 2-3 with this firmware. See [Trigger source](docs/design/SIGNALS.md#trigger-source).
 - Firmware detail: [Camera trigger source and External Sync Out](docs/design/FIRMWARE_HW.md#camera-trigger-source-and-external-sync-out-j12).
@@ -445,7 +445,7 @@ J8 output = AND( LASER_EN , CH2 pulse )    -- U8
 
 - **E-stop switch: wire it across J11 1-2.** Replace the shunt with a *normally-closed* switch between J11.1 and J11.2. Closed, it acts like the shunt. Pressing it or breaking its cable opens the circuit and R8 pulls U10.1 low, so the stop fails safe. The silkscreen beside J11 reads `LASER INTERLOCK: ON = 1-2` and `E-STOP: NC SWITCH ACROSS 1-2`.
 - **Three gates in series.** The firmware's arm state (DISARMED holds the pulse inputs of U7/U8 LOW), the J11/U10 interlock at U7/U8, and the power-good gate `LASER_PWR_OK` on the ENA/ENB pins of U13 (and of U19, for J12). Any one of them alone forces both BNC centre pins to 0 V, and none can enable a laser that another has disabled.
-- **Pico removed, J17 powered:** R17/R18 (10 kΩ) hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16), so the laser outputs stay at 0 V.
+- **Pico removed, J17 powered:** R17/R18 (4.7 kΩ) hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16), so the laser outputs stay at 0 V.
 - **J11 does not stop J12 or the camera signals.**
 - Margins and rationale: [Laser interlock](docs/design/SIGNALS.md#laser-interlock).
 
@@ -586,7 +586,7 @@ What the firmware changes at 300 MHz, and why: [Clock jumper](docs/design/FIRMWA
 
 **Remaining hazards the firmware can't remove.** Both need a reset to land during a laser pulse, so the chance per reset is at most the duty.
 
-- *A reset mid-pulse* (watchdog, or the 1200-baud restart that `pio run -t upload` uses) releases the pin instead of driving it LOW. That one pulse can end up to an estimated 70–150 ns later than WIDTH. Measure it (scope GP13 while forcing a watchdog reset). If it matters, fit R17/R18 = 2.2 k.
+- *A reset mid-pulse* (watchdog, or the 1200-baud restart that `pio run -t upload` uses) releases the pin instead of driving it LOW. That one pulse can end up to an estimated 35–80 ns later than WIDTH (scaled from the estimate of 70–150 ns for the earlier 10 kΩ pull-downs). Measure it (scope GP13 while forcing a watchdog reset). If it matters, fit R17/R18 = 2.2 k.
 - *A debugger warm reset (SYSRESETREQ)* can leave a pin HIGH for milliseconds. **Before any SWD session or debugger reset: DISARM and open J11 (or unplug J17).** The one deliberate exception is the watchdog test in [first-board check 1](docs/FIRST_BOARD_CHECKS.md#first-board-checks), done into a 50 Ω scope input with no laser driver connected.
 
 Start-up hooks, hold-off, watchdog test and rationale: [Boot and arming](docs/design/FIRMWARE_HW.md#boot-and-arming).

@@ -38,15 +38,22 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
 | External Sync Out (U19 input) | `PWM_TRIG_TAP`, a hardware copy of the camera trigger | `EXT_SYNC_GPIO`, GP9 (J14 pad 12). The firmware sets the offset to the camera trigger |
 | Laser 1 pulse line (GP13) | branch to R19 and J10 | no branch to a jumper |
 
-- **Parts.** Removed: J10, R19. New: R77 (10 kΩ, `EXT_SYNC_GPIO` to GND), 4.4 mm from U19 pin 2.
-  R9 (10 kΩ, `PWM_Trig` to GND) moved to the U5 input. R9 and R77 hold the two lines low before
-  the Pico drives them. The board has 175 footprints; 165 are placed parts.
+- **Parts.** Removed: J10, R19. New: R77 (4.7 kΩ, `EXT_SYNC_GPIO` to GND), 4.4 mm from U19 pin 2.
+  R9 (`PWM_Trig` to GND) moved to the U5 input. R9 and R77 hold the two lines low before
+  the Pico drives them.
+- **Pull-down values.** R9, R17 and R18 change from 10 kΩ to 4.7 kΩ, and R77 is 4.7 kΩ. RP2350
+  erratum E9 (stepping A2; RP2350 datasheet, appendix D.5.1): a pin with its input buffer on can
+  source approximately 120 µA and stay near 2.2 V. The datasheet gives an external pull-down of
+  8.2 kΩ or less as a remedy. Stepping A3 and later do not have this fault. Each resistor loads its
+  GPIO with 0.70 mA while the pin is high. The board has 175 footprints; 165 are placed parts.
 - **`PWM_Trig`** (GP11 to U5 pin 2): 58.8 mm on F.Cu, no via, above the GND plane In1. The track
   goes between the two pins of J20.
 - **`EXT_SYNC_GPIO`** (GP9 to U19 pin 2): 119.3 mm on F.Cu, no via, above the GND plane In1. It
-  uses the track position of the earlier `PWM_Trig` at y = 60.7 mm, then goes below U8 (between
-  its two pad rows) to U19. It is parallel to `_PULSE_OUT_CH2` for 4.0 mm with a gap of 0.22 mm
-  near the Pico socket, as the earlier `PWM_Trig` track was.
+  goes along the Pico socket pad row (0.215 mm above pads 13 to 16), between the pads of
+  `_PULSE_OUT_CH2` (J14.16, gap 0.34 mm) and `_PULSE_OUT_CH1` (J14.17, gap 0.25 mm), then at
+  y = 60.7 mm parallel to `_PULSE_OUT_CH2` for 4.0 mm with a gap of 0.225 mm. The earlier
+  `PWM_Trig` track had a gap of 0.325 mm there, so this gap is 0.1 mm smaller. Then it goes below
+  U8 between its two pad rows (0.245 mm from the pads of pin 1 and pin 2) to U19.
 - **Laser pulse lines.** R17 (CH1) and R18 (CH2) are each on a branch of 1.80 mm at x = 190 mm.
   The 22 mm balance branch of R18 is removed, because CH1 no longer has the R19 and J10 branch.
   The two lanes keep equal lengths.
@@ -54,22 +61,34 @@ trigger, and External Sync Out (J12) has its own Pico pin. The silkscreen shows 
   - CH1 minus CH2 at U7/U8: -0.026 to -0.017 ns (Rev 2 with J10 on 2-3: -0.021 to -0.001 ns).
   - GP11 to the camera trigger pins at +VCAM 1.8 V, rising edge: 6.40 / 10.46 / 18.68 ns
     (min / typ / max).
-  - GP9 to J12, 50 ohm mode, rising edge: 9.95 / 21.19 / 32.47 ns.
-  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`: -9.37 to +27.56 ns over both +VCAM
+  - GP9 to J12, 50 ohm mode, rising edge: 9.96 / 21.20 / 32.51 ns.
+  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`: -9.38 to +27.59 ns over both +VCAM
     settings, both driver dies, both J21 modes and both edges.
-  - The +/-8 cycle range of `:OUTP:EXTS:OFFS` covers this range. The largest remaining offset is
-    3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the +27.56 ns case uses all 8 cycles.
-    With both GPIO pads at the datasheet floor (not part of the paired corners) the offset can
-    reach -10.00 to +30.78 ns, which needs 9 cycles at 300 MHz.
-  - Crosstalk from `EXT_SYNC_GPIO` to `_PULSE_OUT_CH2` is a hand estimate, not a simulation:
-    at most 35 mV at U8 pin 2 and 31 ps of edge shift at 4 mA drive.
+  - Each offset in this range rounds to a setting of 8 cycles or less. The largest remaining
+    offset is 3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the +27.59 ns case uses all
+    8 cycles: the limit is 28.33 ns (8.5 cycles), so the margin is 0.74 ns. With both GPIO pads
+    at the datasheet floor (not part of the paired corners) the offset can be -10.05 to
+    +30.87 ns, which needs 9 cycles at 300 MHz.
+  - Crosstalk from `EXT_SYNC_GPIO` to the laser lines is a hand estimate, not a simulation.
+    For the 4.0 mm parallel run: at most 35 mV at U8 pin 2 and 31 ps of edge shift at 4 mA
+    drive. With the passes beside the J14.16 pad and the U8 pin 2 pad, the sum of the bounds on
+    `_PULSE_OUT_CH2` is 51 mV at 4 mA drive (173 mV at 12 mA fast drive). The bound on
+    `_PULSE_OUT_CH1` (J14.17 pad) is 3 mV at 4 mA drive.
+- **Other nets that the router changed.** The routes of these nets are different from Rev 2,
+  because the new tracks took their space: `LASER_PWR_OK` (116.4 to 122.1 mm, new path at
+  x = 237.5 mm), `Net-(U17-ADJ)` (the LT3065 feedback node: 9.47 to 11.73 mm, two new vias and a
+  short B.Cu section to cross `LASER_PWR_OK`), `Net-(U15-SW)` (7.13 to 8.62 mm), `+5V_PD`
+  (around R77), and the Pico end of `PWM_1MHz` (approximately +0.2 mm; this net is common to
+  all cameras, so the camera-to-camera timing does not change). Some jumper nets have one via
+  more or less. The via total is 238, as before, but some via positions are different. DRC
+  passes. The effect of the longer feedback and switch nodes on U17 and U15 was not analysed.
 - **`CLK_SEL`** is on F.Cu below J20 (32.7 mm). A B.Cu track beside J20 pin 2 closed the thermal
   spokes of that pin.
 - **Silkscreen.** The J10 texts and the field `J12-TRIG OFFSET (MEASURED)` are removed. The firmware
   keeps the offset.
 - **Checks.** DRC with zones filled again: 0 violations, 0 warnings, 0 unconnected items, 0 parity
   differences. ERC: 0. Camera line lengths: unchanged. Drill files against the board: equal
-  (126 holes of 1.0 mm; three fewer than Rev 2). BOM, JLC BOM and placement file against the
+  (126 holes of 1.0 mm; three fewer than Rev 2, because J10 is removed). BOM, JLC BOM and placement file against the
   board: no differences. `tools/jlc_cpl` marks no part.
 - **Firmware.** A Rev 3 board needs firmware that drives GP9. With earlier firmware, J12 stays
   low. See [FIRMWARE_HW.md](FIRMWARE_HW.md).

@@ -1,7 +1,7 @@
 # PiEBV — JLCPCB order checklist (full assembly)
 
 **Board revision 3 (2026-12-04).** Rev 3 is the re-routed Rev 2 board without the trigger jumper
-J10 and the resistor R19, and with the new resistor R77 (10 kΩ 0805, on the BOM line of R9). The
+J10 and the resistor R19, and with the new resistor R77 (4.7 kΩ 0805). The pull-downs R9, R17, R18 and R77 are 4.7 kΩ (C17673, the BOM line of R23). The
 silkscreen shows `PiEBV Rev 3`. The items that came with Rev 2 are marked "Rev 2". Before an
 order, do the three Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
 
@@ -179,7 +179,7 @@ order.
 | U24 | ST L78M12ABDT-TR, DPAK / TO-252-2 | C61534 | extended | 12 V regulator of the fan supply (J23). Stock 22 325 on 2026-11-15. Check its placement in the preview (step 1). |
 | D7 | 1N4148W, SOD-123 | C81598 | basic | Diode in parallel with U24, from the output to the input. Check its cathode mark in the preview (step 1). |
 | R52–R69 | 47 Ω 1 % 0805 | C17714 | basic | Series resistors in the camera lines: R52–R57 Sync, R58–R63 Trigger, R64–R69 TDRSTN. 18 parts. |
-| R51 | 4.7 kΩ 1 % 0805 | C17673 | – | Discharge resistor of `+VCAM`. Same BOM line as the other 4.7 kΩ resistors (R23, R40, R44, R48). |
+| R51 | 4.7 kΩ 1 % 0805 | C17673 | – | Discharge resistor of `+VCAM`. Same BOM line as the other 4.7 kΩ resistors (R9, R17, R18, R23, R40, R44, R48, R77). |
 | C23–C30, C37, C38, R33–R50, R70, J22, J23 | same LCSC parts as the Rev 1 lines with these values | – | – | 0.1 µF, 1 µF, 100 Ω, 750 Ω, 1 kΩ, 4.7 kΩ, 10 kΩ, 100 kΩ, 150 kΩ, 1×2 header. C37 and C38 are on the 1 µF 50 V line (C28323). J23 is on the line of J20 and J22 (C32713268). |
 
 "Basic" was checked against a public copy of JLC's basic and preferred parts list dated

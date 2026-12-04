@@ -183,7 +183,7 @@ only while ARMED). It is built like a laser output, so the levels are the same:
 - J12 and the cameras' trigger are offset by a fixed delay: J12 passes a 12 V driver, the camera
   trigger lines pass the camera buffers. The simulation gives typically about +11 ns (J12
   later), and from −9 to +28 ns from part to part. **Measure it once on each board** and store the correction with
-  `:OUTP:EXTS:OFFS` (signed, steps of 6.667 ns, range ±53.333 ns), if your instrument must line
+  `:OUTP:EXTS:OFFS` (signed, steps of 6.667 ns, range ±53.333 ns; with the 300 MHz clock jumper, steps of 3.333 ns, range ±26.667 ns), if your instrument must line
   up with the cameras to better than ~30 ns. After the correction the rest is at most half a
   step. The board keeps the value in flash. The procedure is check 4 of the
   [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).

@@ -4,7 +4,8 @@
     python3 prune_pcb.py PCB
 
 J10 and R19 are removed: the firmware selects the camera trigger. Their silkscreen texts go, and one
-text changes. The field for the measured J12 offset is removed also: the firmware keeps the offset. This is a separate process: pcbnew objects are not safe to use after a Remove().
+text changes. The field for the measured J12 offset is removed also: the firmware keeps the offset. The title block
+gets revision 3. This is a separate process: pcbnew objects are not safe to use after a Remove().
 """
 import sys
 import pcbnew
@@ -34,5 +35,8 @@ for d in b.GetDrawings():
 gone += [f for f in b.GetFootprints() if f.GetReference() in REMOVE]
 for item in gone:
     b.Remove(item)
+tb = b.GetTitleBlock()
+tb.SetRevision('3')
+tb.SetDate('2026-12-04')
 b.Save(sys.argv[1])
 print('removed: %d items' % len(gone))

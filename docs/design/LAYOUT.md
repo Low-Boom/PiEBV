@@ -154,7 +154,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   (0.3 mm, F.Cu) before routing and locked them. From the GPIO pin to U13's input, both channels are
   **66.16 mm** (CH1: 55.75 mm to U7, then 10.41 mm; CH2: 56.49 mm to U8, then 9.67 mm). The
   shorter lane has a small 45° bump. On the 126 mm board they were 86.32 and 81.74 mm, 4.6 mm
-  apart. On Rev 3, R17 (the 10 kΩ pull-down of CH1) and R18 (that of CH2) are each on a branch
+  apart. On Rev 3, R17 (the 4.7 kΩ pull-down of CH1) and R18 (that of CH2) are each on a branch
   of 1.80 mm at x = 190 mm, and the two lanes keep equal lengths. The lanes have no other
   branch: the 22 mm balance branch to R18 of Rev 2 is removed, because CH1 no longer has the
   branch to R19 and J10.
@@ -216,7 +216,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
 - **Trigger and External Sync Out lines (Rev 3).** `PWM_Trig` (GP11 to U5 pin 2) is 58.8 mm on
   F.Cu, with no via, above the GND plane In1. The track goes between the two pins of J20. R9
   (10 kΩ, `PWM_Trig` to GND) is at the U5 input. `EXT_SYNC_GPIO` (GP9 to U19 pin 2) is 119.3 mm
-  on F.Cu, with no via, above the GND plane In1; R77 (10 kΩ to GND) is 4.4 mm from U19 pin 2.
+  on F.Cu, with no via, above the GND plane In1; R77 (4.7 kΩ to GND) is 4.4 mm from U19 pin 2.
   `CLK_SEL` is on F.Cu below J20 (32.7 mm). The Rev 2 copper at J10 (the `PWM_TRIG_TAP` and
   `CH1_J10` tracks and vias) does not exist on Rev 3.
 - **`PIXRST_GATE`** (Rev 2 board before the re-route). On B.Cu, from its via at (205, 52.4) to

@@ -55,10 +55,12 @@ So the trigger source cannot change the time between the two laser pulses.
 CH1 minus CH2 at U7/U8, simulated (`tools/signal_sim/rev3_sim.py`, typical corner, 4 mA GPIO):
 −0.021 / −0.019 ns (rise / fall), and −0.026 to −0.017 ns over the GPIO corners.
 
-**R9 (10 k) pulls `PWM_Trig` low and R77 (10 k) pulls `EXT_SYNC_GPIO` low,** so all six camera
+**R9 (4.7 k) pulls `PWM_Trig` low and R77 (4.7 k) pulls `EXT_SYNC_GPIO` low,** so all six camera
 triggers and J12 idle low before the Pico drives the two pins and with no Pico fitted, instead of
-following a floating input. For R9, 10 k, rather than a weaker pull-down, holds U5's 1.8 V input
-at ≤ 0.05 V even at worst-case input leakage, and loads the GPIO by only 330 µA.
+following a floating input. R9, R77, R17 and R18 are 4.7 k because of RP2350 erratum E9 (stepping A2): a pin with its input
+buffer on can source approximately 120 µA, and the datasheet gives an external pull-down of
+8.2 kΩ or less as a remedy (appendix D.5.1). Each resistor loads its GPIO with 0.70 mA while
+the pin is high.
 
 **Rev 2 board.** Rev 2 selected the source with the jumper J10: 2-3 put the marker (GP11) on the
 trigger net `PWM_TRIG_TAP`, and 1-2 put the CH1 pulse line itself on it, through R19 (100 Ω).
@@ -211,7 +213,7 @@ GP9 → EXT_SYNC_GPIO → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW �
 J12 gives other equipment the pulse of the camera trigger: the marker with `:OUTP:TRIG:SOUR MARK`,
 a copy of the CH1 laser pulse with `:OUTP:TRIG:SOUR CH1` (see [Trigger source](#trigger-source)).
 The firmware drives J12 from GP9 with the same source, width and gating as the camera trigger on
-GP11, and with an offset of up to ±8 clock cycles (`:OUTP:EXTS:OFFS`). R77 (10 k) holds
+GP11, and with an offset of up to ±8 clock cycles (`:OUTP:EXTS:OFFS`). R77 (4.7 k) holds
 `EXT_SYNC_GPIO` low while the Pico does not drive it. (On a Rev 2 board, J12 is a hardware copy of
 the camera trigger line.)
 
@@ -240,9 +242,9 @@ the camera trigger line.)
 
   | Path | Rising edge | Falling edge |
   |---|---|---|
-  | GP9 → J12 (U19 + R30/J21 + the GP9 edge to U19's threshold) | 9.95 / 21.19 / 32.47 ns | 9.41 / 20.52 / 31.79 ns |
-  | GP11 → Trigger1–6 at J1–J6 pin 4 (U5 + U6, mean of the six) | 6.40 / 10.46 / 18.68 ns | 6.80 / 10.73 / 18.97 ns |
-  | **J12 minus camera trigger** | **−8.24 / +10.74 / +25.67 ns** | **−8.91 / +9.79 / +24.41 ns** |
+  | GP9 → J12 (U19 + R30/J21 + the GP9 edge to U19's threshold) | 9.96 / 21.20 / 32.51 ns | 9.40 / 20.51 / 31.77 ns |
+  | GP11 → Trigger1–6 at J1–J6 pin 4 (U5 + U6, mean of the six) | 6.40 / 10.46 / 18.68 ns | 6.79 / 10.72 / 18.95 ns |
+  | **J12 minus camera trigger** | **−8.24 / +10.74 / +25.71 ns** | **−8.91 / +9.79 / +24.41 ns** |
 
   The offset limits are not the difference of the rows above: the two pads share the GPIO corner,
   and the extremes pair a fast U19 with slow U5/U6 or the reverse. The range is wide because U19
@@ -252,10 +254,11 @@ the camera trigger line.)
   on the rising edge and up to 2 ns more on the falling edge. With an older-die U19 (13 ns typical)
   the typical offset is +6.8 ns rising, +5.7 ns falling. With `+VCAM` at 3.3 V (J22) the camera
   edge is about 2.6 ns earlier (typical). Over both camera levels, both dies, both J21 settings
-  and both edges the offset is −9.37 to +27.56 ns. The ±8 cycle range covers this: the rest after
-  the best setting is at most 3.32 ns at 150 MHz and 1.62 ns at 300 MHz, and at 300 MHz the
-  +27.56 ns case uses all 8 cycles. If both GPIO pads sit at the datasheet VOH/VOL limit, the
-  offset can be −10.00 to +30.78 ns, which needs 9 cycles at 300 MHz. On one board the offset is fixed: measured once ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)),
+  and both edges the offset is −9.38 to +27.59 ns. The ±8 cycle range covers this: the rest after
+  the best setting is at most 3.32 ns at 150 MHz and 1.62 ns at 300 MHz. At 300 MHz the
+  +27.59 ns case uses all 8 cycles, with a margin of 0.74 ns to the limit of 8.5 cycles
+  (28.33 ns). If both GPIO pads sit at the datasheet VOH/VOL limit, the
+  offset can be −10.05 to +30.87 ns, which needs 9 cycles at 300 MHz. On one board the offset is fixed: measured once ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)),
   it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates). It depends on J21: Hi-Z
   mode adds 0.5–0.8 ns. It depends also on the
   camera level (J22). So measure with the settings you use. The six trigger lines are length-matched from U6's outputs to the series
@@ -362,8 +365,8 @@ user interlock; U13's enables carry only the power-good gate.
 
 **Pico removed, J17 powered.** J17 can power the board with no module fitted. U7/U8's pulse inputs
 would then float, and an enabled interlock would pass whatever they picked up, so **R17/R18
-(10 kΩ)** hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16) and the laser
-outputs stay at 0 V. With the Pico fitted they cost 0.33 mA per GPIO while high. The camera lines
+(4.7 kΩ)** hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16) and the laser
+outputs stay at 0 V. With the Pico fitted they cost 0.70 mA per GPIO while high. The camera lines
 are not all guarded the same way: R9 holds `PWM_Trig` low and R77 holds `EXT_SYNC_GPIO` low, so the camera triggers and J12 stay
 low, but `PWM_1MHz` floats and R24 has no supply (+3V3 comes from the Pico), so Sync and TDRSTN at
 the cameras are undefined. That is a nuisance, not a hazard: fit the Pico before connecting cameras.

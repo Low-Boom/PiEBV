@@ -81,8 +81,13 @@ for k in [k for k in s.nets if k[0] in ('J10', 'R19')]:
     del s.nets[k]
 s.nets[('U5', '2')] = s.nets[('R9', '1')] = 'PWM_Trig'
 s.nets[('U19', '2')] = s.nets[('J14', '12')] = 'EXT_SYNC_GPIO'
-s.new_part('R77', 'R9', 'Device:R_Small', '10k', R08, 'Holds the U19 input low before GP9 is driven',
+s.new_part('R77', 'R9', 'Device:R_Small', '4.7k', R08, 'Pull-down on EXT_SYNC_GPIO: holds the U19 input low before GP9 is driven',
            {'1': 'EXT_SYNC_GPIO', '2': 'GND'})
+# Pull-downs on the four Pico pulse pins: 4.7k. RP2350 erratum E9 (stepping A2) needs 8.2k or less to hold
+# a pin low while its input buffer is on (RP2350 datasheet, appendix D.5.1).
+s.set_value('R9', '4.7k', 'Pull-down on PWM_Trig: holds the U5 input low before GP11 is driven')
+s.set_value('R17', '4.7k')
+s.set_value('R18', '4.7k')
 s.new_part('C39', 'C11', 'Device:C', '1uF', C08, 'Q3 gate to source: slow turn-on (about 3.4 ms)', {'1': 'VBUS_PD', '2': GATE})
 
 U = 2.54
@@ -526,5 +531,10 @@ errs = s.finalize()
 for e in errs:
     print('ERROR', e)
 s.write(DST)
+import re
+_t = open(DST).read()
+_t = re.sub(r'(\(title_block.*?\(date ")[^"]+(")', r'\g<1>2026-12-04\2', _t, count=1, flags=re.S)
+_t = re.sub(r'(\(title_block.*?\(rev ")[^"]+(")', r'\g<1>3\2', _t, count=1, flags=re.S)
+open(DST, 'w').write(_t)
 print('pins without wire: labels %d, power %d, nc %d' % (len(s.labels), len(s.pwrs), len(s.ncs)))
 sys.exit(1 if errs else 0)

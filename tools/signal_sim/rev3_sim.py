@@ -78,10 +78,10 @@ def stage_a3(M, drive=4, slew="slow", strength="typ"):
         S.add_gpio(c, name, pad, drive, slew, strength)
     for n in ("PWM_Trig", "EXT_SYNC_GPIO", "_PULSE_OUT_CH1", "_PULSE_OUT_CH2"):
         c.net(n)
-    S.add_r(c, "R9.1", "0", S.BP["r9"], "0805")
+    S.add_r(c, "R9.1", "0", R3["r9"], "0805")
     S.add_r(c, "R77.1", "0", R3["r77"], "0805")
-    S.add_r(c, "R17.1", "0", S.BP["r17"], "0805")
-    S.add_r(c, "R18.1", "0", S.BP["r18"], "0805")
+    S.add_r(c, "R17.1", "0", R3["r17"], "0805")
+    S.add_r(c, "R18.1", "0", R3["r18"], "0805")
     S.add_input(c, "U5.2", S.GATES["SN74LVC1G04"]["ci_pF"], True)
     S.add_input(c, "U19.2", S.DRVC["ci_pF"], False)
     S.add_input(c, "U7.2", S.GATES["SN74AHCT1G08"]["ci_pF"], True)
@@ -415,7 +415,9 @@ def main():
         P("- **%g MHz** (cycle %.3f ns, reach +/- %.2f ns): shifts used %+d .. %+d cycles. %s Largest residual %.2f ns "
           "(+VCAM %s V, %s die, %s mode, %s edge, %s corner, offset %.2f ns)." % (
               mhz, cyc, nmax * cyc, s["shift_min"], s["shift_max"],
-              "Every offset is inside the range of the shift; the residual is at most half a cycle (%.2f ns)." % (cyc / 2) if s["all_in_range"]
+              "Every offset rounds to a shift of at most %d cycles (limit %.2f ns = %.1f cycles; the largest offset leaves a margin "
+              "of %.2f ns); the residual is at most half a cycle (%.2f ns)." % (
+                  nmax, (nmax + 0.5) * cyc, nmax + 0.5, (nmax + 0.5) * cyc - max(abs(r["offset"]) for r in c4), cyc / 2) if s["all_in_range"]
               else "%d of %d offsets need more than %d cycles; for the others the residual is at most %.2f ns." % (
                   len(s["not_covered"]), len(c4), nmax, s["worst_residual_in_range"]),
               abs(s["worst_residual"]), w["vcam"], "new" if w["die"].endswith("new") else "older", MODE_NAME[w["mode"]], w["edge"], w["corner"], w["offset"]))
@@ -479,6 +481,20 @@ def main():
                "victim_slope_v_per_ns": slope, "dt_bound_ns": vrx / slope}
         c6["rows"].append(ent)
         rows.append([f"{drive} mA {slew}", f(dv2, 3), f(1e3 * vb, 1), f(1e3 * vf, 1), f(1e3 * vrx, 1), f(slope, 2), f(1e3 * vrx / slope, 0)])
+    # other close passes of EXT_SYNC_GPIO to the laser nets (rough bounds)
+    orow = []
+    for o in XT.get("other_passes", []):
+        for ent in c6["rows"]:
+            if o["kind"] == "plane":   # short run above the plane: the main-run noise scaled by k and by the length
+                ko = 1.0 / (1.0 + (o["centre_mm"] / h) ** 2)
+                v = 2 * ko * (ent["dv_2td"] + ent["dv_td"]) * o["length_mm"] / XT["length_mm"]
+            else:                      # beside a through-hole pad (no plane below): capacitive, V = Cm L dV/dt Z
+                v = o["cm_pf_per_mm"] * 1e-12 * o["length_mm"] * (ent["dv_2td"] / (2 * XT_TD * 1e-9)) * o["z_victim_ohm"]
+            ent.setdefault("other_mV", {})[o["name"]] = 1e3 * v
+            orow.append([o["name"], o["victim"], "%.2f" % o["length_mm"], "%.3f" % o["gap_mm"], "%d mA %s" % (ent["drive"], ent["slew"]), f(1e3 * v, 1)])
+    for ent in c6["rows"]:
+        ent["total_ch2_mV"] = 1e3 * ent["v_rx_bound"] + sum(ent.get("other_mV", {}).get(o["name"], 0.0)
+                                                           for o in XT.get("other_passes", []) if o["victim"] == "_PULSE_OUT_CH2")
     RES["case6_hand_estimate"] = c6
     P("## Case 6: crosstalk EXT_SYNC_GPIO to _PULSE_OUT_CH2 (hand estimate, not a simulation)", "",
       "The model has no coupled lines, and the field solver of `extract_geometry.py` solves one track only. So this "
@@ -501,6 +517,17 @@ def main():
       "edge and the GP12 edge coincide within about a nanosecond. With GP12 static the bound compares with the AHCT "
       "limits VIL max 0.8 V and VIH min 2.0 V. The same factor applies in the other direction (GP12 edge onto "
       "U19.2; VIN_H typ minus VIN_L typ is 1.0 V). Not verified by a field solve or a measurement.", "")
+    if orow:
+        P("### Other close passes of `EXT_SYNC_GPIO` to the laser nets (rough bounds)", "",
+          "The track also passes close to pads of the laser nets. Geometry from the board file (see `devices.json`, `rev3.xtalk.other_passes`).", "",
+          "- Above the plane (U8 pin 2): the bound of the 4.0 mm run, with k for this distance, scaled by the length.",
+          "- Beside the through-hole socket pads of J14 (no plane below the pads, so the plane rule does not apply): "
+          "V = Cm x length x dV/dt x Z, with Cm = %.2f pF/mm (est, edge-to-edge capacitance of coplanar copper at this gap, rounded up), "
+          "Z = %.0f ohm (the victim line in parallel with its driver, est) and dV/dt = the largest GP9 slope of the table above." % (
+              XT["other_passes"][0]["cm_pf_per_mm"], XT["other_passes"][0]["z_victim_ohm"]), "",
+          table(["pass", "victim", "length (mm)", "edge gap (mm)", "GP9 setting", "bound (mV)"], orow), "",
+          "Sum of all bounds on `_PULSE_OUT_CH2`: " + ", ".join("%.0f mV at %d mA %s" % (e["total_ch2_mV"], e["drive"], e["slew"]) for e in c6["rows"]) +
+          ". These are order-of-magnitude bounds, not simulations.", "")
 
     # ======================================================================= write
     elapsed = time.time() - t_start

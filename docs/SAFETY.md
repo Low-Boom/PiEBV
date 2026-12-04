@@ -32,7 +32,7 @@ overview and the list of all pages are in the [README](../README.md).
   tested on a board, and these times were not measured. See [Network (Wi-Fi)](CONNECTING.md#network-wi-fi). The link is off until it
   is set up over USB.
 - **Before uploading new firmware, send `DISARM`.** The upload restarts the Pico, and a restart in
-  the middle of a pulse can stretch that one pulse by an estimated 70–150 ns.
+  the middle of a pulse can stretch that one pulse by an estimated 35–80 ns.
 - **Before using a debugger (SWD), send `DISARM` and remove the J11 shunt** (or unplug J17). A
   debugger reset can leave a laser output high for milliseconds.
 

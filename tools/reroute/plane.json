@@ -18,23 +18,35 @@
   },
   "changes": []
  },
+ "/+12V_FAN": {
+  "F.Cu": 22.27,
+  "B.Cu": 0.0,
+  "open_mm": 0.5,
+  "over": {
+   "GND": 20.75,
+   "own hole": 1.01,
+   "open": 0.5
+  },
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    255.07,
+    122.43
+   ]
+  ]
+ },
  "/EXT_SYNC_OUT": {
   "F.Cu": 11.9,
   "B.Cu": 0.0,
   "open_mm": 1.0,
   "over": {
-   "GND": 8.0,
+   "own hole": 2.9,
    "open": 1.0,
-   "own hole": 2.9
+   "GND": 8.0
   },
   "changes": [
-   [
-    "F.Cu",
-    "GND",
-    "open",
-    267.35,
-    90.45
-   ],
    [
     "F.Cu",
     "open",
@@ -47,6 +59,13 @@
     "GND",
     "open",
     275.45,
+    90.45
+   ],
+   [
+    "F.Cu",
+    "GND",
+    "open",
+    267.35,
     90.45
    ]
   ]
@@ -84,8 +103,8 @@
   "B.Cu": 0.0,
   "open_mm": 0.2,
   "over": {
-   "own hole": 1.0,
    "GND": 3.88,
+   "own hole": 1.0,
    "open": 0.2
   },
   "changes": [
@@ -112,8 +131,8 @@
   "B.Cu": 57.08,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.46,
-   "GND": 58.14
+   "GND": 58.14,
+   "own hole": 2.46
   },
   "changes": []
  },
@@ -141,9 +160,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.15,
   "over": {
+   "own hole": 1.06,
    "GND": 5.78,
-   "open": 0.15,
-   "own hole": 1.06
+   "open": 0.15
   },
   "changes": [
    [
@@ -234,9 +253,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.2,
   "over": {
-   "own hole": 1.0,
    "GND": 3.88,
-   "open": 0.2
+   "open": 0.2,
+   "own hole": 1.0
   },
   "changes": [
    [
@@ -319,8 +338,8 @@
   "B.Cu": 95.39,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.49,
-   "GND": 99.99
+   "GND": 99.99,
+   "own hole": 2.49
   },
   "changes": []
  },
@@ -329,8 +348,8 @@
   "B.Cu": 92.85,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.47,
-   "GND": 100.02
+   "GND": 100.02,
+   "own hole": 2.47
   },
   "changes": []
  },
@@ -339,8 +358,8 @@
   "B.Cu": 90.19,
   "open_mm": 0.0,
   "over": {
-   "GND": 100.04,
-   "own hole": 2.44
+   "own hole": 2.44,
+   "GND": 100.04
   },
   "changes": []
  },
@@ -352,25 +371,6 @@
    "GND": 12.08
   },
   "changes": []
- },
- "/EXT_SYNC_GPIO": {
-  "F.Cu": 119.27,
-  "B.Cu": 0.0,
-  "open_mm": 0.15,
-  "over": {
-   "GND": 118.09,
-   "own hole": 1.02,
-   "open": 0.15
-  },
-  "changes": [
-   [
-    "F.Cu",
-    "open",
-    "GND",
-    161.15,
-    58.55
-   ]
-  ]
  },
  "Net-(U22A-RCext)": {
   "F.Cu": 4.48,
@@ -396,8 +396,8 @@
   "open_mm": 0.2,
   "over": {
    "GND": 3.88,
-   "open": 0.2,
-   "own hole": 1.0
+   "own hole": 1.0,
+   "open": 0.2
   },
   "changes": [
    [
@@ -414,9 +414,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.15,
   "over": {
-   "own hole": 1.06,
    "GND": 5.78,
-   "open": 0.15
+   "open": 0.15,
+   "own hole": 1.06
   },
   "changes": [
    [
@@ -433,8 +433,8 @@
   "B.Cu": 0.0,
   "open_mm": 0.21,
   "over": {
-   "GND": 3.64,
    "own hole": 1.01,
+   "GND": 3.64,
    "open": 0.21
   },
   "changes": [
@@ -463,9 +463,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.2,
   "over": {
+   "GND": 53.08,
    "own hole": 1.04,
-   "open": 0.2,
-   "GND": 53.08
+   "open": 0.2
   },
   "changes": [
    [
@@ -509,19 +509,12 @@
   "B.Cu": 26.16,
   "open_mm": 0.5,
   "over": {
-   "own hole": 2.29,
    "GND": 22.33,
-   "+5V": 7.09,
-   "open": 0.5
+   "own hole": 2.29,
+   "open": 0.5,
+   "+5V": 7.09
   },
   "changes": [
-   [
-    "B.Cu",
-    "open",
-    "GND",
-    178.95,
-    40.75
-   ],
    [
     "B.Cu",
     "GND",
@@ -535,6 +528,13 @@
     "+5V",
     196.05,
     40.4
+   ],
+   [
+    "B.Cu",
+    "open",
+    "GND",
+    178.95,
+    40.75
    ]
   ]
  },
@@ -543,8 +543,8 @@
   "B.Cu": 2.55,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.52,
    "GND": 4.83,
+   "own hole": 2.52,
    "+5V": 1.27
   },
   "changes": []
@@ -602,9 +602,9 @@
   "over": {
    "GND": 13.37,
    "own hole": 2.37,
+   "+12V": 21.47,
    "+3V3": 2.96,
-   "open": 0.85,
-   "+12V": 21.47
+   "open": 0.85
   },
   "changes": [
    [
@@ -646,41 +646,13 @@
   },
   "changes": []
  },
- "+1V8": {
-  "F.Cu": 24.84,
-  "B.Cu": 0.0,
-  "open_mm": 0.0,
-  "over": {
-   "GND": 24.84
-  },
-  "changes": []
- },
- "/+12V_FAN": {
-  "F.Cu": 22.27,
-  "B.Cu": 0.0,
-  "open_mm": 0.5,
-  "over": {
-   "GND": 20.75,
-   "own hole": 1.01,
-   "open": 0.5
-  },
-  "changes": [
-   [
-    "F.Cu",
-    "open",
-    "GND",
-    255.07,
-    122.43
-   ]
-  ]
- },
  "Net-(U17-ADJ)": {
   "F.Cu": 8.13,
   "B.Cu": 3.6,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.97,
    "GND": 6.34,
+   "own hole": 2.97,
    "+12V": 2.42
   },
   "changes": []
@@ -699,8 +671,8 @@
   "B.Cu": 6.08,
   "open_mm": 0.0,
   "over": {
-   "GND": 57.72,
-   "own hole": 5.86
+   "own hole": 5.86,
+   "GND": 57.72
   },
   "changes": []
  },
@@ -786,28 +758,21 @@
  },
  "/PWM_1MHz": {
   "F.Cu": 10.31,
-  "B.Cu": 59.0,
-  "open_mm": 0.8,
+  "B.Cu": 58.78,
+  "open_mm": 0.81,
   "over": {
    "GND": 9.66,
-   "own hole": 4.34,
-   "+5V": 54.51,
-   "open": 0.8
+   "own hole": 3.9,
+   "+5V": 54.73,
+   "open": 0.81
   },
   "changes": [
    [
     "B.Cu",
     "+5V",
     "open",
-    179.83,
-    60.17
-   ],
-   [
-    "B.Cu",
-    "open",
-    "+5V",
-    181.18,
-    60.43
+    180.12,
+    60.38
    ],
    [
     "B.Cu",
@@ -815,6 +780,13 @@
     "+5V",
     142.09,
     65.91
+   ],
+   [
+    "B.Cu",
+    "open",
+    "+5V",
+    181.18,
+    60.43
    ]
   ]
  },
@@ -842,8 +814,8 @@
   "B.Cu": 31.99,
   "open_mm": 0.15,
   "over": {
-   "GND": 39.5,
    "own hole": 3.45,
+   "GND": 39.5,
    "open": 0.15,
    "+5V": 30.79
   },
@@ -969,14 +941,24 @@
    ]
   ]
  },
- "Net-(U14-DM)": {
-  "F.Cu": 1.01,
+ "/EXT_SYNC_GPIO": {
+  "F.Cu": 119.27,
   "B.Cu": 0.0,
-  "open_mm": 0.0,
+  "open_mm": 0.15,
   "over": {
-   "GND": 1.01
+   "GND": 118.09,
+   "own hole": 1.02,
+   "open": 0.15
   },
-  "changes": []
+  "changes": [
+   [
+    "F.Cu",
+    "open",
+    "GND",
+    161.15,
+    58.55
+   ]
+  ]
  },
  "Net-(D3-A)": {
   "F.Cu": 2.61,
@@ -1164,8 +1146,8 @@
   "open_mm": 0.15,
   "over": {
    "GND": 12.17,
-   "own hole": 0.99,
-   "open": 0.15
+   "open": 0.15,
+   "own hole": 0.99
   },
   "changes": [
    [
@@ -1182,9 +1164,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.15,
   "over": {
-   "own hole": 1.06,
    "GND": 5.78,
-   "open": 0.15
+   "open": 0.15,
+   "own hole": 1.06
   },
   "changes": [
    [
@@ -1196,12 +1178,12 @@
    ]
   ]
  },
- "Net-(U15-BST)": {
-  "F.Cu": 2.81,
+ "+1V8": {
+  "F.Cu": 24.84,
   "B.Cu": 0.0,
   "open_mm": 0.0,
   "over": {
-   "GND": 2.81
+   "GND": 24.84
   },
   "changes": []
  },
@@ -1220,6 +1202,15 @@
   "open_mm": 0.0,
   "over": {
    "GND": 2.62
+  },
+  "changes": []
+ },
+ "Net-(U14-DM)": {
+  "F.Cu": 1.01,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 1.01
   },
   "changes": []
  },
@@ -1316,8 +1307,8 @@
   "open_mm": 0.15,
   "over": {
    "GND": 31.54,
-   "own hole": 1.0,
-   "open": 0.15
+   "open": 0.15,
+   "own hole": 1.0
   },
   "changes": [
    [
@@ -1372,8 +1363,8 @@
   "B.Cu": 57.08,
   "open_mm": 0.0,
   "over": {
-   "GND": 58.19,
-   "own hole": 2.41
+   "own hole": 2.41,
+   "GND": 58.19
   },
   "changes": []
  },
@@ -1430,9 +1421,9 @@
   "B.Cu": 0.0,
   "open_mm": 0.2,
   "over": {
+   "own hole": 1.0,
    "GND": 3.88,
-   "open": 0.2,
-   "own hole": 1.0
+   "open": 0.2
   },
   "changes": [
    [
@@ -1449,8 +1440,8 @@
   "B.Cu": 56.88,
   "open_mm": 0.0,
   "over": {
-   "own hole": 2.36,
-   "GND": 58.24
+   "GND": 58.24,
+   "own hole": 2.36
   },
   "changes": []
  },
@@ -1469,8 +1460,8 @@
   "open_mm": 0.21,
   "over": {
    "GND": 3.64,
-   "own hole": 1.01,
-   "open": 0.21
+   "open": 0.21,
+   "own hole": 1.01
   },
   "changes": [
    [
@@ -1507,6 +1498,15 @@
   "open_mm": 0.0,
   "over": {
    "GND": 5.65
+  },
+  "changes": []
+ },
+ "Net-(U15-BST)": {
+  "F.Cu": 2.82,
+  "B.Cu": 0.0,
+  "open_mm": 0.0,
+  "over": {
+   "GND": 2.82
   },
   "changes": []
  }
