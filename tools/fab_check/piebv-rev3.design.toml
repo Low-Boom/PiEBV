@@ -1,0 +1,59 @@
+# Fabrication gate for the PiEBV Rev 3 board, run with the third-party tool
+# kicad-fab-check (https://github.com/creopus/kicad-fab-check, Apache-2.0):
+# it exports the board's own fabrication files with KiCad and compares every
+# Gerber layer, hole, connection and placement against the released files in
+# fab/ - it proves that what is uploaded to the fabricator is what the board
+# makes. Run it again after any board change, before the order.
+#
+#   cd <kicad-fab-check>
+#   python -I check.py <this dir>/piebv-rev3.design.toml --review
+#
+# Needs KiCad 10 on PATH or KICAD_CLI set, and the tool's Python requirements.
+# All files referenced are this repository's own (MIT).
+
+name = "piebv-rev3"
+title = "PiEBV Rev 3 board vs released fab files"
+board = "../../PiEBV_Pico.kicad_pcb"
+
+[reference]
+dir = "../../fab/gerbers"
+drill = ["PiEBV_Pico-PTH.drl", "PiEBV_Pico-NPTH.drl"]
+placement = "../../fab/jlc/PiEBV_Pico_JLC_CPL.csv"
+placement_columns = { ref = "Designator", x = "Mid X", y = "Mid Y", side = "Layer", rot = "Rotation" }
+placement_units = "mm"
+px_per_mm = 100
+
+[reference.layers]
+"F.Cu" = "PiEBV_Pico-F_Cu.gbr"
+"In1.Cu" = "PiEBV_Pico-In1_Cu.gbr"
+"In2.Cu" = "PiEBV_Pico-In2_Cu.gbr"
+"B.Cu" = "PiEBV_Pico-B_Cu.gbr"
+"F.Mask" = "PiEBV_Pico-F_Mask.gbr"
+"B.Mask" = "PiEBV_Pico-B_Mask.gbr"
+"F.Paste" = "PiEBV_Pico-F_Paste.gbr"
+"B.Paste" = "PiEBV_Pico-B_Paste.gbr"
+"F.SilkS" = "PiEBV_Pico-F_Silkscreen.gbr"
+"B.SilkS" = "PiEBV_Pico-B_Silkscreen.gbr"
+"Edge.Cuts" = "PiEBV_Pico-Edge_Cuts.gbr"
+
+# The JLC placement file gives Mid X/Mid Y: the centre of the part's pads, not
+# the KiCad footprint origin. The parts below have anchors away from the pad
+# centre (headers, sockets, BNCs, USB-C, SOT-23 with offset pads); each shift
+# equals the "shift" column of tools/jlc_cpl/rot_report.txt (for example J14:
+# 24.130 mm, J17: 1.3 mm, Q3: 0.071 mm). Positions verified equal in
+# 2026-12-05 review.
+[[explain]]
+check = "placement"
+parts = ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "J11", "J12", "J14", "J15", "J17", "J18", "J19", "J20", "J21", "J22", "J23", "Q1", "Q2", "Q3", "TP3", "U1", "U24", "U25", "U26", "U3"]
+reason = "JLC CPL Mid X/Mid Y is the pad-centre anchor; shift equals the shift column of tools/jlc_cpl/rot_report.txt"
+
+# CPL rotations are given against JLCPCB's own library footprints, which can
+# sit mirrored or rotated against the KiCad footprint used on the board. Each
+# part below carries its correction in the "corr" column of
+# tools/jlc_cpl/rot_report.txt (made by tools/jlc_cpl from JLC's footprint
+# records); the difference CPL minus board equals the correction for every
+# part (verified programmatically 2026-12-05, no exception).
+[[explain]]
+check = "placement"
+parts = ["D1", "D2", "D6", "J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "J11", "J12", "J14", "J15", "J18", "J19", "J20", "J21", "J22", "J23", "Q1", "Q2", "Q3", "TP3", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24", "U25", "U26"]
+reason = "rotation is against JLC's library footprint; CPL minus board angle equals the corr column of tools/jlc_cpl/rot_report.txt for every part"
