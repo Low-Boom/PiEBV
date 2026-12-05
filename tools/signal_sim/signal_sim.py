@@ -189,9 +189,13 @@ class Ckt:
         self.net(name)
         cn = name + "_C"
         if cn in GEOM["nets"]:
-            rpad = lambda g: [p for e in g["edges"] for p in (e["a"], e["b"]) if re.match(r"R\d+\.\d$", p)][0]
+            rpads = lambda g: [p for e in g["edges"] for p in (e["a"], e["b"]) if re.match(r"R\d+\.\d$", p)]
+            rc = rpads(GEOM["nets"][cn])[0]
+            # the pad of the same resistor on the buffer side. The line can have pads of other resistors
+            # (Rev 3: the R78 tap on Trigger6); the first resistor pad of the net is then the wrong one.
+            ra = [p for p in rpads(GEOM["nets"][name]) if p.split(".")[0] == rc.split(".")[0]][0]
             r = DEV["rev2"]["harness"]["series_r_ohm"] if rs is None else rs
-            self.R(node(rpad(GEOM["nets"][name])), node(rpad(GEOM["nets"][cn])), max(r, 1e-3))
+            self.R(node(ra), node(rc), max(r, 1e-3))
             self.net(cn)
 
     def tran(self, tstop_ns):
@@ -487,6 +491,7 @@ class Model:
             add_switch_out(c, f"u6y{q}", node(f"U6.{q}"), g6["vcc"], r, r, g6["ramp_ns_est"][corner], ta, tb, start_high=False)
             c.cam_net(f"Trigger{i + 1}")
             c.C(node(f"J{i + 1}.4"), DEV["loads"]["camera_pF_est"])
+        self.b2_extra(c)
         c.tran(te)
         t, w = self.sp.run(c.lines, [node(f"J{i}.4") for i in range(1, 7)])
         b2 = {}
@@ -497,6 +502,9 @@ class Model:
         res = {"b1": b1, "b2": b2, "map": ins}
         self.cache[key] = res
         return res
+
+    def b2_extra(self, c):
+        """Parts on the camera lines that are not in the geometry file (rev3_sim.py: the R78 tap). None here."""
 
     # ------------------------------------------------------------------------- output chains
     CHAINS = {

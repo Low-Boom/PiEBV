@@ -1,13 +1,14 @@
 """The marker fires with every pulse pair: in the PIO model it rises on exactly the
 same cycle as every CH1 rise, stays high for MARKERWIDTH, and never drifts, for
 frequencies whose period is not a whole number of cycles. Also the two fit boundaries:
-2 x MARKERWIDTH <= 1/FREQ (50 % duty) and MARKERWIDTH <= 1/FREQ - 5 cycles, and each
-rejection names the largest width that fits.
+2 x MARKERWIDTH <= 1/FREQ (50 % duty) and MARKERWIDTH <= 1/FREQ - 13 cycles (the 5 fixed
+low cycles of the program + the common lead of 8), and each rejection names the largest
+width that fits.
 """
 import os
 import subprocess
 
-from pio_model import falls, rises, run
+from pio_model import FIRST_RISE, falls, rises, run
 
 HARNESS = os.environ.get("PIDG_HARNESS") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "harness.exe" if os.name == "nt" else "harness")
@@ -34,7 +35,7 @@ for c, line in zip(cases, out):
     horizon = K * P + 20
     e1, e3 = run(w1, horizon), run(w3, horizon)
     r1, r2, r3 = rises(e1), rises(run(w2, horizon)), rises(e3)
-    assert len(r3) >= K and r3 == r1, (c, r1[:3], r3[:3])          # rises with every CH1
+    assert len(r3) >= K and r3 == r1 and r1[0] == FIRST_RISE, (c, r1[:3], r3[:3])  # rises with every CH1
     assert all(fl - r == MW for r, fl in zip(r3, falls(e3))), c    # MARKERWIDTH high
     assert all(b - a == D for a, b in zip(r1, r2)), c
     nok += 1
@@ -48,11 +49,11 @@ ok = lines[0].startswith("OK") and lines[1].startswith("ERR") and "half the peri
     and "max MARKERWIDTH 5000.000 ns" in lines[1]
 print("boundary 2 x MARKERWIDTH <= 1/FREQ:", "ok" if ok else lines)
 
-# Boundary 2: the marker must fit the program, MARKERWIDTH <= period - 5 cycles. Tighter than
-# the duty rule only below 10 cycles: 18.75 MHz at 150 MHz is 8 cycles, so 3 fits and 4
-# (half the period) does not.
-lines = subprocess.run([HARNESS], input="150000000 18750000 20 0 20\n150000000 18750000 20 0 27\n",
+# Boundary 2: the marker must fit the program, MARKERWIDTH <= period - 13 cycles. Tighter than
+# the duty rule only below 26 cycles: 7.5 MHz at 150 MHz is 20 cycles, so 7 fits and 8
+# (under half the period) does not.
+lines = subprocess.run([HARNESS], input="150000000 7500000 20 0 47\n150000000 7500000 20 0 53\n",
                        capture_output=True, text=True).stdout.splitlines()
-ok = lines[0].startswith("OK") and lines[1].startswith("ERR") and "1/FREQ - 5 cycles" in lines[1] \
-    and "max MARKERWIDTH 20.000 ns" in lines[1]
-print("boundary MARKERWIDTH <= 1/FREQ - 5 cycles:", "ok" if ok else lines)
+ok = lines[0].startswith("OK") and lines[1].startswith("ERR") and "1/FREQ - 13 cycles" in lines[1] \
+    and "max MARKERWIDTH 46.667 ns" in lines[1]
+print("boundary MARKERWIDTH <= 1/FREQ - 13 cycles:", "ok" if ok else lines)

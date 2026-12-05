@@ -23,8 +23,10 @@ Protocol rules the client relies on (src/protocol.h; tools/piebv_example.py has 
   * DISARM acts as soon as its six letters arrive, anywhere in the input, and gives no
     reply (echo off). disarm() writes it at once, without waiting for a command in flight.
 """
+import decimal
 import os
 import re
+import shlex
 import subprocess
 import threading
 import time
@@ -139,7 +141,10 @@ class SimTransport(_LineTransport):
         exe = os.path.normpath(exe)
         if not os.path.exists(exe):
             raise LinkError("simulator not built: %s (see tools/piebv_sim/README.md)" % exe)
-        self.proc = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        # PIEBV_SIM_ARGS: options for the simulator, e.g. "--j12-delay -8.2" or "--no-12v"
+        # (tools/piebv_sim/README.md).
+        args = shlex.split(os.environ.get("PIEBV_SIM_ARGS", ""))
+        self.proc = subprocess.Popen([exe] + args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._thread.start()
 
@@ -283,18 +288,47 @@ def wifi_check(ssid, passphrase):
 
 # ---------------------------------------------------------------- settings of the page
 # name -> (SCPI header, kind). kind: "s" = time (the page sends whole ns), "hz" =
-# frequency (whole Hz), "bool" = 0/1, "gate" = 0/1/2 for OFF/ARM/ALW.
+# frequency (whole Hz), "bool" = 0/1, "gate" = 0/1/2 for OFF/ARM/ALW, "trig" = 0/1 for
+# MARK/CH1, "ss" = signed time in ns (can be negative; it is not rounded to whole ns: a
+# number or a decimal text such as "-56.6", sent with up to 6 decimals).
 SETTINGS = {
     "FREQ": (":FREQ", "hz"),
     "WIDTH": (":PULS:WIDT", "s"),
     "DELAY": (":PULS:DOUB:DEL", "s"),
     "MARKERWIDTH": (":MARK:WIDT", "s"),
+    "TRIGSOURCE": (":OUTP:TRIG:SOUR", "trig"),
+    "EXTSYNCOFFSET": (":OUTP:EXTS:OFFS", "ss"),
     "COMBINE": (":OUTP:COMB", "bool"),
     "PIXGATE": (":PIX:GATE", "gate"),
     "PIXLEAD": (":PIX:LEAD", "s"),
     "PIXLAG": (":PIX:LAG", "s"),
 }
 GATE_NAMES = ["OFF", "ARM", "ALW"]
+
+
+def signed_ns_text(value):
+    """A signed time in ns (an int, a float, or a decimal text such as "-56.6") as plain
+    decimal text with up to 6 decimals, e.g. "-56.6". None if it is not a number of at
+    most 9 digits before the point. A float goes through its shortest text, so 56.6
+    gives "56.6"."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    text = value.strip() if isinstance(value, str) else repr(value)
+    if isinstance(value, str) and not re.fullmatch(r"[-+]?(\d+(\.\d*)?|\.\d+)", text):
+        return None  # no exponent, no words
+    try:
+        d = decimal.Decimal(text)
+        if not d.is_finite() or abs(d) >= 10**9:
+            return None
+        d = d.quantize(decimal.Decimal("0.000001"), rounding=decimal.ROUND_HALF_UP)
+    except decimal.InvalidOperation:
+        return None
+    out = format(d, "f")
+    out = out.rstrip("0").rstrip(".") if "." in out else out
+    return "0" if out in ("-0", "0", "") else out
+TRIG_NAMES = ["MARK", "CH1"]
+_TRIG_TEXT = ["camera trigger and Sync Out: the marker, also while disarmed",
+              "camera trigger and Sync Out: a copy of the CH1 pulse, only while armed"]
 _COMBINE_TEXT = ["CH1 on LASER 1, CH2 on LASER 2", "CH1 + CH2 on LASER 1 and LASER 2"]
 _GATE_TEXT = ["off: no pixel reset", "pixels reset between pulse pairs while armed",
               "pixels reset between pulse pairs, also while disarmed"]
@@ -329,6 +363,7 @@ def note_uptime(board, uptime):
 _STATUS_MESSAGES = [
     (":FREQ?;:PULS:PER?;:PULS:WIDT?;:PULS:DOUB:DEL?;:MARK:WIDT?;:OUTP:COMB?;:PIX:GATE?;:PIX:LEAD?;:PIX:LAG?",
      ["FREQ", "PERIOD", "WIDTH", "DELAY", "MARKERWIDTH", "COMBINE", "PIXGATE", "PIXLEAD", "PIXLAG"]),
+    (":OUTP:TRIG:SOUR?;:OUTP:EXTS:OFFS?;:OUTP:EXTS:STOR?", ["TRIGSOURCE", "EXTSYNCOFFSET", "EXTSYNCSTORED"]),  # firmware for board Rev 3
     (":PIX:WIND?;:SOUR:SYNC:FREQ?;:OUTP?;:OUTP:PEND?", ["PIXWIN", "SYNC", "ARMED", "PENDING"]),
     (":DIAG:CLOC?;:DIAG:VREG?;:DIAG:RES:CAUS?;:DIAG:WATC:RES?;:DIAG:WATC:PER?;:DIAG:TXDR?;:DIAG:UPT?",
      ["CLK", "VREG", "RESET", "WDT_RESETS", "WDT_PER", "TX_DROPPED", "UPTIME"]),
@@ -345,12 +380,12 @@ def build_status(r):
 
     fields[name]: value (the realized value in the page's unit: ns, Hz, 0/1, 0/1/2),
     actual (ns or Hz), cycles (PIO cycles; for FREQ the period), unit, mode (a text for
-    COMBINE and PIXGATE). system: the board's state under the key names of the page."""
+    COMBINE, PIXGATE and TRIGSOURCE). system: the board's state under the key names of the page."""
     clk = int(r["CLK"])
     fields, order = {}, []
     for name, (header, kind) in SETTINGS.items():
         raw = r[name]
-        if kind == "s":
+        if kind in ("s", "ss"):
             sec = float(raw)
             fields[name] = {"value": round(sec * 1e9, 3), "actual": sec * 1e9, "cycles": round(sec * clk),
                             "unit": "ns", "text": raw}
@@ -361,6 +396,9 @@ def build_status(r):
         elif kind == "bool":
             v = int(raw)
             fields[name] = {"value": v, "mode": _COMBINE_TEXT[1 if v else 0], "text": raw}
+        elif kind == "trig":
+            v = TRIG_NAMES.index(raw) if raw in TRIG_NAMES else 0
+            fields[name] = {"value": v, "mode": _TRIG_TEXT[v], "text": raw}
         else:
             v = GATE_NAMES.index(raw) if raw in GATE_NAMES else 0
             fields[name] = {"value": v, "mode": _GATE_TEXT[v], "text": raw}
@@ -385,6 +423,7 @@ def build_status(r):
         "TX_DROPPED": r["TX_DROPPED"],
         "UPTIME_S": r["UPTIME"],
         "SYNC_HZ": r["SYNC"],
+        "EXTSYNC_STORED": r["EXTSYNCSTORED"],  # "1": the flash holds the J12 offset in use
         "WIFI": state + (" (%s)" % note if note else ""),
         "WIFI_STATE": state,
         "WIFI_NOTE": note,
@@ -583,24 +622,71 @@ class PiEBV:
 
     def set(self, name, value):
         """One setting of the page. Returns (ok, reply): reply is the board's error-queue
-        entry (<code>,"<text>"), 0,"No error" when it took the value."""
+        entry (<code>,"<text>"), 0,"No error" when it took the value. Entry 101 is a
+        warning, not a refusal: the value is in use, but it is not stored in flash."""
         name = name.upper()
         if name not in SETTINGS:
             return False, 'the page has no setting %s' % name
         header, kind = SETTINGS[name]
-        value = int(value)
-        if kind == "s":
-            arg = "%dNS" % value
+        if kind == "ss":
+            # The value as given, in ns with its sign, down to 1e-6 ns (the board's unit
+            # for this value). It is not rounded to whole ns here: the board rounds it
+            # once, to whole clock cycles.
+            arg = signed_ns_text(value)
+            if arg is None:
+                return False, "give the offset in ns, e.g. -10 or 13.3"
+            arg += "NS"
+        elif kind == "s":
+            arg = "%dNS" % int(value)
+        elif kind == "trig":
+            value = int(value)
+            if not 0 <= value <= 1:
+                return False, "use 0 (the marker) or 1 (a copy of the CH1 pulse)"
+            arg = TRIG_NAMES[value]
         elif kind == "hz":
-            arg = "%dHZ" % value
+            arg = "%dHZ" % int(value)
         elif kind == "bool":
-            arg = "1" if value else "0"
+            arg = "1" if int(value) else "0"
         else:
+            value = int(value)
             if not 0 <= value <= 2:
                 return False, "use 0 (off), 1 (while armed) or 2 (always)"
             arg = GATE_NAMES[value]
         code, text = self._set_message("%s %s" % (header, arg))
-        return code == 0, "%d,%s" % (code, quote(text))
+        return code in (0, 101), "%d,%s" % (code, quote(text))
+
+    def calibrate_j12(self):
+        """The J12 self-calibration (:OUTP:EXTS:CAL?): the board measures the time from the
+        camera trigger to J12 and sets the J12 offset. It takes about 0.2 s, and the board
+        refuses it while ARMED. Returns a dict:
+          ok            the offset is set
+          code          0, or the board's error number
+          d_ns          measured: J12 minus the camera trigger at offset 0 (None: not measured)
+          offset_ns     the realized offset now in use
+          remaining_ns  d_ns + offset_ns (None: not measured)
+          stored        the board stored the new offset in flash (ok only)
+          text          the board's error or warning text, or """""
+        with self._cmd:
+            got = self._ask(":OUTP:EXTS:CAL?", want=None, timeout=5.0)
+            errs = self.read_errors()
+        if len(got) != 1:  # no reply: a firmware without the command (-113), or a link fault
+            why = "; ".join(error_text(c, t) for c, t in errs) or "no reply to :OUTP:EXTS:CAL?"
+            return {"ok": False, "code": errs[0][0] if errs else None, "d_ns": None, "offset_ns": None,
+                    "remaining_ns": None, "stored": False, "text": why}
+        parts = got[0].split(",")
+        try:
+            if len(parts) != 4:
+                raise ValueError(got[0])
+            code = int(parts[0])
+            d, offset, remaining = (nr(x) for x in parts[1:])
+        except ValueError:
+            raise LinkError("unexpected reply to :OUTP:EXTS:CAL?: %r" % got[0][:80])
+        ns = lambda sec: None if sec is None else round(sec * 1e9, 3)
+        warning = [t for c, t in errs if c == 101]
+        failure = [error_text(c, t) for c, t in errs if c != 101]
+        text = "; ".join(failure) if code else (warning[0].partition(";")[2] if warning else "")
+        return {"ok": code == 0, "code": code, "d_ns": ns(d), "offset_ns": ns(offset), "remaining_ns": ns(remaining),
+                "stored": code == 0 and not warning, "text": text}
 
     def apply(self, settings):
         """Apply several settings; rejected ones are retried after the others, until a

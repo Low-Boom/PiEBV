@@ -15,19 +15,35 @@
 // shows a joined network with a made-up address at once. Keep netInfo() in step with
 // net::netInfo() in src/net_link.cpp.
 //
-// Option: --overclock simulates the clock jumper fitted (clk_sys 300 MHz, clock_mode.h).
+// Board Rev 3: OUTPut:TRIGger:SOURce and OUTPut:EXTSync:OFFSet run as on the board, with
+// the same limits (pulse_timing.h). There is no flash: the External Sync Out offset
+// starts at 0 on every run, and a new offset is in use but not stored (error 101).
+//
+// J12 self-calibration (OUTPut:EXTSync:CALibrate): the real sweep, fit and report code
+// (src/extsync_cal.h) on a synthetic phase detector (../extsync_cal_check/phase_model.h).
+// The simulated board has J12 a fixed time after the camera trigger at offset 0.
+//
+// Options:
+//   --overclock        the clock jumper fitted (clk_sys 300 MHz, clock_mode.h)
+//   --j12-delay <ns>   J12 minus the camera trigger at offset 0, at the connectors (default 10.7;
+//                      may be negative)
+//   --no-12v           no 15 V supply: J12 does not pulse
 //
 // Build (any C++17 compiler), from this directory:
 //   g++ -std=c++17 -O2 -I fake -I ../../src -o piebv_sim piebv_sim.cpp ../../src/protocol.cpp
 //   (Windows: -o piebv_sim.exe; MSVC: cl /std:c++17 /EHsc /I fake /I ..\..\src piebv_sim.cpp ..\..\src\protocol.cpp)
 #include "Arduino.h"
+#include "../extsync_cal_check/phase_model.h"
+#include "board.h"
 #include "clock_mode.h"
+#include "extsync_cal.h"
 #include "protocol.h"
 #include "pulse_timing.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 
@@ -56,7 +72,10 @@ constexpr uint32_t kWatchdogMs = 3000;
 
 bool g_gateOpen = false;  // laser::gateIsOpen()
 PulseParams g_params;
-RealizedTiming g_rt;
+RealizedTiming g_rt;      // the timing of the parameter set in use
+RealizedTiming g_loaded;  // what the pulse state machines hold now (the calibration loads its own set)
+bool g_loadedLost = false;  // after a calibration, g_loaded was not g_rt again: a fault of this file
+PhaseModel g_phase;       // the phase detector of the simulated board
 Protocol g_protocol;
 
 // stdin / stdout as the USB host link.
@@ -93,6 +112,7 @@ void closeLaserGate() {
 void restartPulses(const RealizedTiming &rt, bool lasersLive) {
     g_startPending = false;
     closeLaserGate();
+    g_loaded = rt;
     if (!lasersLive) return;
     g_startDueUs = g_quietSinceUs + restartHoldUs(g_lastLaserPeriodCycles, rt.periodCycles, rt.clkHz);
     g_pendingPeriodCycles = rt.periodCycles;
@@ -143,7 +163,69 @@ const char *applyPulseParams(const PulseParams &p, RealizedTiming *realized) {
     return nullptr;
 }
 
-// net::netInfo(), with a radio that joins at once.
+// main.cpp setExtSyncOffset(), without the flash.
+const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, const char **notSaved) {
+    *notSaved = nullptr;
+    if (g_armed || g_startPending) {
+        return "DISARM first: the flash write stops the command loop for a moment";
+    }
+    if (const char *why = applyPulseParams(p, realized)) return why;
+    *notSaved = "simulator: nothing is stored";
+    return nullptr;
+}
+
+// main.cpp CalBench, with the synthetic phase detector in place of the PIO and the ADC.
+struct CalBench {
+    const char *load(const RealizedTiming &rt) {
+        closeLaserGate();
+        g_loaded = rt;
+        return nullptr;
+    }
+    double measure(bool first) {
+        fake_advance_us(first ? kExtSyncCalFirstSettleUs : kExtSyncCalSettleUs);  // the time passes at once
+        g_phase.periodCycles = (int)g_loaded.periodCycles;
+        g_phase.widthCycles = (int)g_loaded.trigWidthCycles;
+        return g_phase.read(g_loaded.extSyncOffsetCycles, 1e9 / clkHz(), (int)kExtSyncCalSamples);
+    }
+};
+
+// main.cpp calibrateExtSync().
+void calibrateExtSync(const PulseParams &user, PulseParams *result, RealizedTiming *realized, ExtSyncCalReport *rep) {
+    auto fail = [rep](int code, const char *why) {
+        rep->code = code;
+        snprintf(rep->why, sizeof(rep->why), "%s", why);
+    };
+    if (g_armed || g_startPending) {
+        return fail(-221, "DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out");
+    }
+    if (!g_pioReady || !g_configured) {
+        return fail(-240, g_hwWhy[0] ? g_hwWhy : "pulse outputs not running");
+    }
+    CalBench bench;
+    double v[kExtSyncCalPoints];
+    const char *sweepWhy = extSyncCalSweep(clkHz(), bench, v);
+    restartPulses(g_rt, false);  // the user's pulse train again, whatever happened in the sweep
+    if (sweepWhy) {
+        return fail(-240, sweepWhy);
+    }
+    if (!extSyncCalEvaluate(v, clkHz(), kExtSyncCalBiasFs, rep)) {
+        return;
+    }
+    PulseParams candidate = user;
+    candidate.extSyncOffsetFs = -rep->delayFs;
+    RealizedTiming rt;
+    const char *notSaved = nullptr;
+    if (const char *why = setExtSyncOffset(candidate, &rt, &notSaved)) {
+        return fail(-221, why);
+    }
+    rep->notSaved = notSaved;
+    *result = candidate;
+    *realized = rt;
+}
+
+// main.cpp extSyncOffsetStored(): there is no flash.
+bool extSyncOffsetStored() { return false; }
+
 // net::netInfo(), with a radio that joins at once.
 void netInfo(NetInfo *n) {
     n->state = g_wifi.enabled ? "CONNECTED" : "OFF";
@@ -164,7 +246,10 @@ void netInfo(NetInfo *n) {
 
 // main.cpp systemInfo(); the reset registers are placeholders.
 void systemInfo(SystemInfo *s) {
-    snprintf(s->hw, sizeof(s->hw), "%s", g_hwWhy);
+    // A check of this file: the state machines hold the timing of the parameter set in
+    // use (after a calibration: the user's pulse train was loaded again).
+    g_loadedLost = g_loadedLost || (g_configured && pulseLoadDiffers(g_loaded, g_rt));
+    snprintf(s->hw, sizeof(s->hw), "%s", g_hwWhy[0] ? g_hwWhy : g_loadedLost ? "simulator: the pulse train in use is not loaded" : "");
     s->startPendingUs = startPendingUs();
     s->clkHz = clkHz();
     BufPrint mode(s->clkMode, sizeof(s->clkMode));
@@ -204,7 +289,7 @@ void setup() {
     g_lastLaserPeriodCycles = clkHz();  // worst case (1 s), as on the board
     const char *why = g_protocol.begin(
         &g_params, ProtocolHooks{applyPulseParams, setArmed, isArmed, startPendingUs, systemInfo, identity, wifiGet,
-                                 wifiSet, netInfo});
+                                 wifiSet, netInfo, setExtSyncOffset, calibrateExtSync, extSyncOffsetStored});
     if (why) snprintf(g_hwWhy, sizeof(g_hwWhy), "outputs not started: %s", why);
     // No greeting, as on the board: a boot-time problem goes to the error queue.
     if (g_hwWhy[0]) g_protocol.reportError(g_link, -240, g_hwWhy);
@@ -216,11 +301,23 @@ int main(int argc, char **argv) {
         if (!strcmp(argv[i], "--overclock")) {
             g_clk = kOverclockHz;
             g_clockMode = ClockModeInfo{true, true, nullptr, 1300};
+        } else if (!strcmp(argv[i], "--no-12v")) {
+            g_phase.j12 = false;
+        } else if (!strcmp(argv[i], "--j12-delay") && i + 1 < argc) {
+            char *end = nullptr;
+            g_phase.dNs = strtod(argv[++i], &end);
+            if (end == argv[i] || *end) {
+                fprintf(stderr, "piebv_sim: --j12-delay needs a number of ns\n");
+                return 2;
+            }
         } else {
-            fprintf(stderr, "usage: piebv_sim [--overclock]\n");
+            fprintf(stderr, "usage: piebv_sim [--overclock] [--j12-delay <ns>] [--no-12v]\n");
             return 2;
         }
     }
+    // --j12-delay is the delay at the connectors. The detector of the board sees it less the
+    // board constant, and the firmware adds the constant again.
+    g_phase.dNs -= (double)kExtSyncCalBiasFs * 1e-6;
 #ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);

@@ -26,7 +26,9 @@ constexpr int kProbeFailLimit = 2;
 // until the chip has answered a test command.
 constexpr uint64_t kSlowFrameUs = 300000;
 constexpr uint32_t kIoctlGetRssi = 0xFE;    // CYW43_IOCTL_GET_RSSI, as in the core's CYW43lwIP::RSSI()
-constexpr size_t kEepromSize = 256;         // >= kWifiRecordSize, a multiple of the flash page
+// The core's EEPROM sector holds only the Wi-Fi record. (The calibration has a sector
+// of its own, cal_store.h, so a write here cannot erase it.)
+constexpr size_t kEepromSize = 256;  // EEPROM.begin() size: a multiple of the 256-byte flash page
 // cyw43_wifi_pm() value the core uses for "no power saving" (WiFiClass::noLowPowerMode):
 // the radio stays awake, so a command does not wait for the next beacon.
 constexpr uint32_t kNoPowerSave = 0xA11140;

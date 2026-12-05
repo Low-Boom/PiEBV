@@ -44,21 +44,93 @@ Ordered by what would bite hardest.
    but publishes no VIH/VIL, input pull or absolute maximum. With one camera, measure TDRSTN,
    Trigger and Sync at the camera end of the harness, and confirm pin 5 is not being driven by the
    camera (i.e. that it is configured as a sync slave).
-4. **External Sync Out (J12).** With J17 on the charger, J10 on 2-3 and J21 on 1-2, scope J12
+4. **External Sync Out (J12), board Rev 3.** With J17 on the charger, J21 on 1-2 and
+   `:OUTP:TRIG:SOUR MARK` (the default), scope J12
    through a **50 Ω-terminated** input: 0 V to 4.53–5.14 V, one pulse of MARKERWIDTH with every CH1
-   period, also while DISARMED, and rising with the camera trigger lines. **Measure the J12-to-camera
-   offset** and write it in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen in the left area,
-   below TP3 (RISE, FALL, and the J10/J21 setting it applies to): J12 through the 50 Ω-terminated input, Trigger1 at J1 pin 4
-   with a 10× probe and a short ground spring, both edges, at the 50 % points (J12 ~2.4 V, Trigger1
-   0.9 V). Deskew the two scope channels first, and subtract the delay of J12's cable (RG-58
-   ~5.05 ns/m). Repeat for each J10/J21 setting you use. Expect −9 to +26 ns, typically about
-   +10 ns (J12 later); see [External Sync Out](design/SIGNALS.md#external-sync-out-j12). These values are for
-   `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster and the camera edge is
-   about 2.5 ns earlier (typical; `rev2_sim.py`, case 1), so expect about +13 ns. Measure the
-   offset again after a change of J22. With J21 on 2-3 and the
-   scope at 1 MΩ: 4.55–5.08 V, peak at most ~5.3 V at the end of a 2 m cable. With the Pico's USB
-   alone (J17 unplugged), J12 must stay at 0 V. With
-   `:PIX:GATE OFF`, TDRSTN at every camera port must stay high (no other source of pixel reset).
+   period, also while DISARMED, and rising with the camera trigger lines.
+   - **Calibrate the J12-to-camera offset (the normal procedure for each board).** The board
+     measures the offset itself with its phase detector (GP26). You do not need an oscilloscope
+     for this step.
+     1. Power the board with the 15 V charger on J17 (`12V OK` LED lit) and with the camera
+        power on. Use the 150 MHz clock (clock jumper open). The board must be DISARMED.
+     2. Send `:OUTP:EXTS:STOR?`. A board that was not calibrated gives `0`.
+     3. Send `:OUTP:EXTS:CAL?`. The command takes approximately 0.2 s. During this time the
+        camera trigger lines and J12 carry pulses at 2.3 MHz: disconnect a device that these
+        pulses can disturb.
+     4. Read the reply: `<code>,<measured>,<offset>,<remaining>`. Example:
+        `0,1.070222900E-08,-1.333333333E-08,-2.631104000E-09` means that J12 was 10.702 ns
+        later than the camera trigger, that the board set the offset to −13.333 ns (−2 steps),
+        and that J12 is now 2.631 ns early. The code must be `0`, the measured value must be
+        in the range that the simulation of the board gives, −10 ns to +31 ns
+        ([External Sync Out](design/SIGNALS.md#external-sync-out-j12)), and the remaining value
+        must be within half a step (±3.333 ns).
+     5. Send `:SYST:ERR?`: it must give `0,"No error"`. Send `:OUTP:EXTS:STOR?`: it must give `1`.
+     6. A code that is not `0` is an error. `:SYST:ERR?` gives the text;
+        [COMMANDS.md](COMMANDS.md#external-sync-out-calibration) and
+        [Troubleshooting](TROUBLESHOOTING.md#troubleshooting) give the cause. Error -241 with
+        `no Sync Out pulse: 15 V supply missing?` means that the charger is not connected.
+     7. Record the measured value, the offset, the remaining value and the settings of J21 and
+        J22 in your notes for this board: the silkscreen has no field for them.
+   - **Repeat test (first board).** Send `:OUTP:EXTS:CAL?` ten times, also after ten
+     `:OUTP ON` / `DISARM` cycles and after a power cycle. Record the spread of the measured
+     value. The accuracy of the calibration is a design estimate until this test and the
+     comparison below are done: `tools/extsync_cal_check` gives 0.06 ns for the calculation on
+     simulated data, which says nothing about the real detector. The measured value also
+     contains any fixed difference between the two PIO blocks (GP11 is on pio0, GP9 on pio1),
+     which was not measured before.
+   - **Calibration without the charger (first board).** Unplug J17 (Pico on USB only) and send
+     `:OUTP:EXTS:CAL?`: the code must be `-241`, `:SYST:ERR?` must give
+     `-241,"Hardware missing;no Sync Out pulse: 15 V supply missing?"`, and `:OUTP:EXTS:OFFS?` must
+     give the same value as before. Send `:OUTP ON`, then `:OUTP:EXTS:CAL?`: the code must be
+     `-221`. Send `DISARM`.
+   - **Settings after a calibration (first board).** Set values that are not the defaults
+     (for example `:FREQ 2 KHZ`, `:MARK:WIDT 5 US`, `:PIX:GATE ALW`), send `:OUTP:EXTS:CAL?`,
+     and check with the scope that the marker has the set period and width again, and that the
+     queries give the set values. During the calibration, Laser 1 and Laser 2 (J7, J8) must stay
+     at 0 V.
+   - **Optional: compare with an oscilloscope (do this on the first board).** Send
+     `:OUTP:EXTS:OFFS 0`. Measure J12 through the 50 Ω-terminated
+     input, Trigger1 at J1 pin 4 with a 10× probe and a short ground spring, at the 50 % points of
+     the rising edges (J12 ~2.4 V, Trigger1 0.9 V). Deskew the two scope channels first, and
+     subtract the delay of J12's cable (RG-58 ~5.05 ns/m). Positive = J12 later. Measure the
+     falling edges in the same way. Then send `:OUTP:EXTS:CAL?` and compare:
+     - The measured value of the calibration is the mean for the rising and the falling edges,
+       at the output of the buffer of line 6 and at the output of the J12 driver. The scope
+       measures at the connectors. The firmware adds the board constant `kExtSyncCalBiasFs`
+       (`src/board.h`, 3.46 ns from the simulation) for this difference. If the two results
+       still differ by a constant value, record it, so that the constant can be corrected.
+     - To set a value by hand, send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the scope value
+       and the opposite sign, while DISARMED and at 150 MHz. Send the value with its decimals:
+       the firmware rounds it one time, to the nearest step. Example: Sync Out measured 11.4 ns late
+       → `:OUTP:EXTS:OFFS -11.4 NS` (1.71 steps) →
+       `OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns
+       (3.333 ns at 300 MHz) and the range is ±8 cycles. Measure again: the rest must be within
+       half a step (here 11.4 − 13.333 = −1.9 ns: J12 is now 1.9 ns early).
+   - Power-cycle and check that `:OUTP:EXTS:OFFS?` gives the set value, that `:OUTP:EXTS:STOR?`
+     gives `1`, and that `*RST` does not
+     change them. `:DIAG:HARD?` must give `"OK"` and `:SYST:ERR?` must give `0,"No error"`.
+   - **Flash sector of the offset (first board, Pico 2 W).** The offset and the Wi-Fi set-up are in
+     different flash sectors. Store a Wi-Fi set-up (`:SYST:COMM:WLAN ON`), then set three
+     different offsets, then power-cycle: the last offset and the Wi-Fi set-up must both be
+     there (`:OUTP:EXTS:OFFS?`, `:SYST:COMM:WLAN:SSID?`, `:SYST:COMM:WLAN:SAV?` gives `1`). Store
+     the Wi-Fi set-up again with another name and power-cycle: the offset must be the same.
+     Then set an offset with the radio joined, and check that the link comes back
+     (`:SYST:COMM:WLAN:LINK?`). These flash writes were checked only on a computer
+     (`tools/cal_check`), not on a board.
+   - These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
+     and the camera edge is about 2.6 ns earlier (typical; `tools/signal_sim/rev3_sim.py`). Calibrate
+     again (`:OUTP:EXTS:CAL?`) after a change of J22 or J21.
+   - **CH1 copy.** Send `:OUTP:TRIG:SOUR CH1`: Trigger1 and J12 must be at 0 V while DISARMED.
+     With J11 open, send `:OUTP ON`: both must carry one pulse of WIDTH with every period, with
+     the same offset as before, and return to 0 V after `DISARM`. Send `:OUTP:TRIG:SOUR MARK`.
+   - With J21 on 2-3 and the scope at 1 MΩ: 4.55–5.08 V, peak at most ~5.3 V at the end of a 2 m
+     cable. With the Pico's USB alone (J17 unplugged), J12 must stay at 0 V. `:DIAG:HARD?` must
+     give `"OK"`.
+   - With `:PIX:GATE OFF`, TDRSTN at every camera port must stay high (no other source of pixel
+     reset).
+   - On a Rev 2 board GP9 is not connected: J12 is a hardware copy of the camera trigger line,
+     `:OUTP:EXTS:OFFS` has no effect, `:OUTP:EXTS:CAL?` gives error -241 (no phase detector),
+     and the measured offset is only written on the silkscreen.
 5. **Before the first USB-C PD power-up, check the fine-pitch parts for solder bridges.** J17's pads are
    as little as 0.27 mm apart, U20's leads have 0.5 mm pitch (SOT-583) and U16's and U17's leads 0.65 mm pitch, on lead-free HASL. Look at U20 for bridges between adjacent pins (check 7 measures its function). With no power applied, check
    that VBUS_PD is not shorted to GND, CC1 or CC2 (at J17 and U14 pins), and that +5V_PD and +5V are
@@ -132,7 +204,7 @@ these checks with J11 open (no laser output), at 150 MHz first.
    second connection: connect a second host (it gets `ERR busy`), close both, then send
    `:SYST:COMM:WLAN OFF` and `:SYST:COMM:WLAN ON` over USB within a minute. The board must join
    and take a connection again.
-5. **`DISARM` latency.** With a scope on J10 pin 1, send `DISARM` over the network and over USB
+5. **`DISARM` latency.** With a scope on Pico pin 17 (GP13, CH1; Rev 2: J10 pin 1), send `DISARM` over the network and over USB
    while the other link sends queries continuously (for example
    `:FREQ?;:PULS:WIDT?;DOUB:DEL?;:OUTP?;:DIAG:HARD?`). Measure the time from the command to the
    end of the pulses on each link. Then, while ARMED, send `DISARM` and close the connection

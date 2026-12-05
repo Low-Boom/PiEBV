@@ -1,7 +1,9 @@
 # PiEBV — JLCPCB order checklist (full assembly)
 
-**Board revision 2 (2026-11-12).** The Rev 2 items are marked. Before an order, do the three
-Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
+**Board revision 3 (2026-12-04).** Rev 3 is the re-routed Rev 2 board without the trigger jumper
+J10 and the resistor R19, and with the new resistor R77 (4.7 kΩ 0805). The pull-downs R9, R17, R18 and R77 are 4.7 kΩ (C17673, the BOM line of R23). The
+silkscreen shows `PiEBV Rev 3`. The items that came with Rev 2 are marked "Rev 2". Before an
+order, do the three Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
 
 ## Re-routed board (2026-12-04): read this first
 
@@ -16,8 +18,12 @@ the re-routed board. Where this section and a later section disagree, this secti
   Pico sockets, TP3, the BNCs, the LEDs and all parts at the top did not move.
 - **New parts (12):** the VBUS gate Q3, U25, R71–R76, C39, and the capacitors C40, C41 (at U16)
   and C42 (at U10).
-- **Files:** JLC BOM 59 lines (the header line and 58 part lines), placement file 166 rows.
-  `tools/jlc_cpl` read JLC's footprint of all 166 parts on this board.
+- **Rev 3:** J10 and R19 are removed, and R77 is new. The firmware selects the camera trigger
+  source and drives External Sync Out (J12) from GP9 (`docs/design/REROUTE.md`, section Rev 3).
+- **Rev 3, J12 self-calibration:** U26, R78–R82 and C43–C46 are new (10 parts, one new BOM
+  line: U26). See `Hardware.md`, section J12 self-calibration.
+- **Files:** JLC BOM 60 lines (the header line and 59 part lines), placement file 175 part rows.
+  `tools/jlc_cpl` read JLC's footprint of all 175 parts on this board.
 
 **New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
 
@@ -30,8 +36,10 @@ the re-routed board. Where this section and a later section disagree, this secti
 | R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 440 579 | |
 | R75 | 330 kΩ 1 % 0805 | C17629 | extended, preferred | 185 283 | |
 | R76, C39–C42 | on the lines of the same values | C149504, C28323, C49678 | basic | – | 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
+| U26 | TI SN74LVC1G86DBVR, SOT-23-5 | C402161 | **not checked** | **not checked** | XOR gate of the J12 self-calibration. The LCSC shop showed stock on 2026-12-04. The JLCPCB class and assembly stock were not read: check them before the order. `tools/jlc_cpl` set its rotation (correction 180°, pad fit 0.060 mm). |
+| R78–R82, C43–C46 | on the lines of the same values | C17818, C17414, C17673, C17714, C49678, C1792 | – | – | 750 Ω, 10 kΩ (R79, R81), 4.7 kΩ (R80), 47 Ω (R82), 0.1 µF 50 V (C43, C46), 12 pF (C44, C45). Two-pad parts: no rotation check. |
 
-**Stock of all 58 lines (JLCPCB parts library, 2026-12-04).** Each line was found and each line
+**Stock of 58 of the 59 lines (JLCPCB parts library, 2026-12-04; the U26 line was not read).** Each of the 58 lines was found and each
 has stock. 25 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
 C17629) and 29 are extended parts. The lines with the smallest stock:
 
@@ -114,8 +122,8 @@ order.
 | Step | File |
 |---|---|
 | PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 59 lines (the header line and 58 part lines), every part line with an LCSC part number |
-| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 166 rows, all 166 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC part number |
+| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 175 part rows, all 175 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 ## PCB options
 
@@ -175,7 +183,7 @@ order.
 | U24 | ST L78M12ABDT-TR, DPAK / TO-252-2 | C61534 | extended | 12 V regulator of the fan supply (J23). Stock 22 325 on 2026-11-15. Check its placement in the preview (step 1). |
 | D7 | 1N4148W, SOD-123 | C81598 | basic | Diode in parallel with U24, from the output to the input. Check its cathode mark in the preview (step 1). |
 | R52–R69 | 47 Ω 1 % 0805 | C17714 | basic | Series resistors in the camera lines: R52–R57 Sync, R58–R63 Trigger, R64–R69 TDRSTN. 18 parts. |
-| R51 | 4.7 kΩ 1 % 0805 | C17673 | – | Discharge resistor of `+VCAM`. Same BOM line as the other 4.7 kΩ resistors (R23, R40, R44, R48). |
+| R51 | 4.7 kΩ 1 % 0805 | C17673 | – | Discharge resistor of `+VCAM`. Same BOM line as the other 4.7 kΩ resistors (R9, R17, R18, R23, R40, R44, R48, R77). |
 | C23–C30, C37, C38, R33–R50, R70, J22, J23 | same LCSC parts as the Rev 1 lines with these values | – | – | 0.1 µF, 1 µF, 100 Ω, 750 Ω, 1 kΩ, 4.7 kΩ, 10 kΩ, 100 kΩ, 150 kΩ, 1×2 header. C37 and C38 are on the 1 µF 50 V line (C28323). J23 is on the line of J20 and J22 (C32713268). |
 
 "Basic" was checked against a public copy of JLC's basic and preferred parts list dated
@@ -244,13 +252,14 @@ JLC doesn't supply these:
    and plug it in, components up, USB toward the left edge (see the outline on the board). JLC's
    Pico 2 W (C42394205) comes without headers.
 2. **Load the firmware** (see the top-level README, Quick start).
-3. **Jumpers:** fit a shunt on **J10 2-3** (LCSC C100114, or any 2.54 mm shunt), and on **J18**,
+3. **Jumpers:** fit a shunt (LCSC C100114, or any 2.54 mm shunt) on **J18**,
    **J19** and **J21 1-2** (50 Ω outputs: Laser 1, Laser 2 and External Sync Out; 2-3 for a
-   high-impedance load). On **J11**, wire the normally-closed E-stop switch across pins 1-2, or fit
+   high-impedance load). The camera trigger source has no jumper on Rev 3: it is the firmware
+   setting `:OUTP:TRIG:SOUR`. On **J11**, wire the normally-closed E-stop switch across pins 1-2, or fit
    a shunt on 1-2 for bench work. Leave **J20** (clock jumper, right of the Pico) **open** (150 MHz)
    unless that Pico has passed the soak test in `Hardware.md` ("Clock jumper (J20)"); keep the
-   sixth shunt loose for it. Leave **J22** (camera signal level, top centre) **open** for IDS cameras
-   (1.8 V). Fit a seventh shunt on J22 only for Prophesee EVK4 cameras (3.3 V), and never with an
+   fifth shunt loose for it. Leave **J22** (camera signal level, top centre) **open** for IDS cameras
+   (1.8 V). Fit the sixth shunt on J22 only for Prophesee EVK4 cameras (3.3 V), and never with an
    IDS camera connected.
 4. **Before the first power-up on J17:** the solder-bridge checks in the README (First-board
    checks).
@@ -296,7 +305,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
 - **Inside the enclosure, reached from above:**
   - The six camera IDC headers stand upright in one row along the bottom of the board (12 mm
     pitch), not on an edge, so the ribbons leave upward.
-  - J10, J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
+  - J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
     resistors and the BNCs).
   - J20 (clock jumper): vertical 2-pin header right of the Pico's GPIO end, below the J14 row.
   - J23 (fan header, 12 V, 0.2 A maximum): vertical 2-pin header at the bottom right, right of J6

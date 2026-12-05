@@ -11,10 +11,21 @@
 //     OUTPut:COMBine ON puts BOTH pulses on BOTH outputs (two light sources fired in sync
 //     with the same double pulse): the CH1 and CH2 state machines then each drive
 //     GP12 and GP13 together (pio_pulse.cpp, dual-pin program).
-//   - MARKER (GP11): a pulse of MARKERWIDTH with every pulse pair, rising with
-//     CH1, that the board's jumper (J10) selects as the camera Trigger line
-//     instead of the raw laser pulse. Each camera timestamps it into its event
-//     stream.
+//   - TRIGGER (GP11): the camera Trigger line of all six camera ports. Board Rev 3
+//     has no trigger jumper; OUTPut:TRIGger:SOURce chooses what the pin carries.
+//     MARKer (default): a pulse of MARKERWIDTH with every pulse pair, rising with
+//     CH1, also while DISARMED. CH1: a copy of the CH1 laser pulse (same rise,
+//     WIDTH wide, one per pulse pair), only while the laser pads carry pulses.
+//     Each camera timestamps it into its event stream.
+//   - EXTSYNC (GP9): External Sync Out, BNC J12 (board Rev 3; not connected on a
+//     Rev 2 board, where J12 is a hardware copy of the camera trigger). pio1 SM0
+//     runs the pulse program with what the trigger carries (same source, width and
+//     gating), OUTPut:EXTSync:OFFSet later (+) or earlier (-). The offset is a board
+//     calibration kept in flash (cal_store.h). pio0 has only four state machines;
+//     the RP2350 starts and stops pio0 and pio1 with one CTRL write.
+//   - CALADC (GP26, ADC0, an input): the phase detector of the J12 self-calibration
+//     (board Rev 3; extsync_cal.h). OUTPut:EXTSync:CALibrate measures the offset
+//     between J12 and the camera trigger with it and sets OUTPut:EXTSync:OFFSet.
 //   - SYNC (GP15): the continuous 1 MHz camera sync clock, clk_gpout1 dividing clk_sys
 //     by exactly 150, or 300 with the clock jumper (sync_clock.cpp). No PIO: it is
 //     independent of the laser timing, and it runs even if pio0 cannot be claimed.
@@ -26,8 +37,8 @@
 //
 // Laser arming. The firmware boots DISARMED: CH1/CH2 are held LOW by
 // laser_gate (from a pre-init hook, before anything else runs), while SYNC and
-// MARKER run. ARM restarts CH1, CH2 and MARKER together after the restart
-// hold-off, so the first laser pulse after ARM is full width and correctly
+// the marker run. ARM restarts CH1, CH2, TRIGGER and EXTSYNC together after the
+// restart hold-off, so the first laser pulse after ARM is full width and correctly
 // phased; DISARM gates CH1/CH2 LOW immediately and cancels a pending start. The
 // hardware interlock (J11 / U10) and power-good gate (U18) act independently of
 // this.
@@ -52,7 +63,10 @@
 #include <cstdio>
 #include <iterator>
 #include "board.h"
+#include "cal_store.h"
 #include "clock_mode.h"
+#include "extsync_cal.h"
+#include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
 #include "hardware/pio.h"
@@ -73,9 +87,13 @@ namespace {
 PIO kPio = pio0;
 constexpr uint kSmCh1 = 0;
 constexpr uint kSmCh2 = 1;
-constexpr uint kSmMarker = 2;
+constexpr uint kSmTrigger = 2;
 constexpr uint kSmPixGate = 3;
-constexpr uint32_t kSmMask = (1u << kSmCh1) | (1u << kSmCh2) | (1u << kSmMarker) | (1u << kSmPixGate);
+constexpr uint32_t kSmMask = (1u << kSmCh1) | (1u << kSmCh2) | (1u << kSmTrigger) | (1u << kSmPixGate);
+// External Sync Out: pio0 is full, so it runs on the next block. startPulseChannelsInSync()
+// and stopPulseChannelsLow() reach pio1 through pio0's CTRL register.
+PIO kExtPio = pio1;
+constexpr uint kSmExtSync = 0;
 
 // SYNC needs a pin with a clk_gpout function (sync_clock.h); catch a wrong board.h at build time.
 static_assert(GPIO_TO_GPOUT_CLOCK_HANDLE(kPinSync, CLK_COUNT) != CLK_COUNT, "kPinSync has no clk_gpout function");
@@ -129,14 +147,59 @@ uint32_t g_wdtRunMagic = 0;
 
 PulseChannel g_ch1;
 PulseChannel g_ch2;
-PulseChannel g_marker;
+PulseChannel g_trigger;  // camera trigger: the marker, or the CH1 copy
 PulseChannel g_pixGate;  // pixel-reset gate: output INVERTED, latch high = pixels in reset
+PulseChannel g_extSync;  // External Sync Out (pio1); used only if g_extReady
 SyncClock g_sync;  // clk_gpout, not PIO
-// Started and stopped together. The first three always run; the gate (last) runs only
-// while PIXel:GATE asks for it (pulseGroupCount()).
-PulseChannel *const g_group[] = {&g_ch1, &g_ch2, &g_marker, &g_pixGate};
-constexpr size_t kGroupAll = std::size(g_group);
-PulseChannel *const g_pixGateOnly[] = {&g_pixGate};
+bool g_extReady = false;  // pio1 SM0 is claimed and loaded
+
+// Every pulse channel with the output it is loaded for (pulseOutputCycles()). The first
+// one is on pio0: stopPulseChannelsLow() and startPulseChannelsInSync() write the CTRL
+// register of the first channel's block.
+struct ChannelEntry {
+    PulseChannel *ch;
+    PulseOutput out;
+};
+const ChannelEntry kChannels[] = {{&g_ch1, PulseOutput::Ch1},
+                                  {&g_ch2, PulseOutput::Ch2},
+                                  {&g_trigger, PulseOutput::Trigger},
+                                  {&g_pixGate, PulseOutput::PixGate},
+                                  {&g_extSync, PulseOutput::ExtSync}};
+static_assert(std::size(kChannels) <= kPulseGroupMax, "the pulse group is too large");
+
+// A set of channels that is started or stopped together.
+struct PulseGroup {
+    PulseChannel *ch[std::size(kChannels)];
+    size_t count = 0;
+};
+
+enum class GroupKind : uint8_t {
+    All,        // every channel that exists
+    Disarmed,   // what runs for a pulse train while the laser pads are gated LOW
+    Live,       // what runs while the laser pads carry the train
+    ArmedOnly,  // Live without Disarmed: stopped at DISARM
+};
+
+// The channels of `kind` for a pulse train of `rt` (pulseOutputRuns() decides). The
+// External Sync Out channel is left out of every group while pio1 is unavailable.
+PulseGroup pulseGroup(GroupKind kind, const RealizedTiming &rt) {
+    PulseGroup g;
+    for (const ChannelEntry &e : kChannels) {
+        if (e.ch == &g_extSync && !g_extReady) {
+            continue;
+        }
+        const bool live = pulseOutputRuns(rt, e.out, true);
+        const bool disarmed = pulseOutputRuns(rt, e.out, false);
+        const bool in = kind == GroupKind::All        ? true
+                        : kind == GroupKind::Disarmed ? disarmed
+                        : kind == GroupKind::Live     ? live
+                                                      : (live && !disarmed);
+        if (in) {
+            g.ch[g.count++] = e.ch;
+        }
+    }
+    return g;
+}
 
 PulseParams g_params;
 RealizedTiming g_rt;  // what is loaded in the state machines now
@@ -155,6 +218,9 @@ bool g_pioReady = false;
 bool g_configured = false;  // g_rt is loaded and running; false again after a failed load
 bool g_armed = false;  // always false after any reset
 char g_hwWhy[112] = "";  // boot-time hardware problem ("" = none); stays for the session
+const char *g_extWhy = nullptr;  // why External Sync Out does not run (the rest does); stays for the session
+const char *g_calWhy = nullptr;  // a problem of the stored External Sync Out offset (the outputs run); until an offset is set
+int g_calWhyCode = 0;            // its SCPI error number
 const char *g_loadFailWhy = nullptr;  // why the last pulse load failed; nullptr after a clean load
 
 // Restart hold-off bookkeeping (see restartPulses()).
@@ -163,7 +229,7 @@ uint32_t g_lastLaserPeriodCycles = 0;  // period of the last pulse train on the 
 bool g_startPending = false;           // the group is loaded, waiting out the hold-off
 uint64_t g_startDueUs = 0;             // the next three are set together with g_startPending
 uint32_t g_pendingPeriodCycles = 0;
-size_t g_pendingGroupCount = 0;
+PulseGroup g_pendingGroup;
 
 struct ResetInfo {
     RP2040::resetReason_t reason = RP2040::UNKNOWN_RESET;
@@ -217,7 +283,7 @@ void feedWatchdog() {
 // can. If any is already taken, nothing is claimed and ARM is refused. (On a Pico 2 W
 // the radio's driver claims a state machine too, when the radio chip first powers up.
 // That is after this call, and the SDK allocates from the highest PIO down, so it
-// lands on pio2.)
+// lands on pio2. claimExtSync() takes pio1 SM0 in the same way, also before the radio.)
 bool claimPioStateMachines() {
     for (uint sm = 0; sm < NUM_PIO_STATE_MACHINES; ++sm) {
         if (((kSmMask >> sm) & 1u) && pio_sm_is_claimed(kPio, sm)) {
@@ -225,6 +291,16 @@ bool claimPioStateMachines() {
         }
     }
     pio_claim_sm_mask(kPio, kSmMask);
+    return true;
+}
+
+// Claims pio1 SM0 for External Sync Out. False if it is already taken: then J12 stays
+// LOW (R77), everything else works, and DIAGnostic:HARDware? says so.
+bool claimExtSync() {
+    if (pio_sm_is_claimed(kExtPio, kSmExtSync)) {
+        return false;
+    }
+    pio_sm_claim(kExtPio, kSmExtSync);
     return true;
 }
 
@@ -238,12 +314,6 @@ void initPixGatePin() {
     pio_sm_set_consecutive_pindirs(kPio, kSmPixGate, kPinPixGate, 1, true);
 }
 
-// How many of g_group run for a pulse train: the gate joins under PIXel:GATE ALWays always,
-// and under PIXel:GATE ARMed only while the laser pads carry pulses.
-size_t pulseGroupCount(const RealizedTiming &rt, bool lasersLive) {
-    return (rt.pixGate == 2 || (rt.pixGate == 1 && lasersLive)) ? kGroupAll : kGroupAll - 1;
-}
-
 // Gates the laser pads LOW; if they were live, the quiet period starts now (the
 // timestamp is taken AFTER the pads are LOW, so no pulse can hide behind it).
 void closeLaserGate() {
@@ -254,37 +324,39 @@ void closeLaserGate() {
     }
 }
 
-// (Re)loads CH1, CH2, MARKER and the pixel-reset gate from `rt` and restarts them
-// together:
+// (Re)loads CH1, CH2, TRIGGER, the pixel-reset gate and EXTSYNC from `rt` and restarts
+// them together:
 //  1. Gate the laser pads LOW if they are live (a pulse in flight is cut short,
 //     never stretched) and start the quiet period.
-//  2. Halt all four state machines with one CTRL write and force their PIO output
-//     latches LOW (stopPulseChannelsLow).
+//  2. Halt all five state machines (pio0 and pio1) with one CTRL write and force their
+//     PIO output latches LOW (stopPulseChannelsLow).
 //  3. Load the new cycle counts. If any load fails, stop here and start nothing.
-//  4. Lasers not live: enable the group now, on the same clock cycle (MARKER runs,
-//     CH1/CH2 run behind the closed gate, the gate SM only under PIXel:GATE ALWays).
+//  4. Lasers not live: enable the Disarmed group now, on the same clock cycle (CH1/CH2
+//     run behind the closed gate; TRIGGER and EXTSYNC run as the marker and stay LOW as
+//     the CH1 copy; the gate SM runs only under PIXel:GATE ALWays).
 //     Lasers live: leave everything stopped and schedule the start for the end of
 //     the restart hold-off. servicePendingStart(), called from loop(), then opens
-//     the gate (latch LOW -> no edge) and enables the group together, so the first
-//     CH1 pulse, the first CH2 pulse (DELAY later) and the first MARKER pulse are
+//     the gate (latch LOW -> no edge) and enables the Live group together, so the first
+//     CH1 pulse, the first CH2 pulse (DELAY later) and the first TRIGGER pulse are
 //     complete and in phase. DISARM before then cancels the start.
 // Returns nullptr, or why a load failed. Then every pulse state machine stays halted
 // with its latch LOW and the laser pads stay gated LOW; the caller must call
 // pulseLoadFailed().
 //
-// Restart hold-off: every restart fires a CH1 pulse ~8 cycles after the enable,
+// Restart hold-off: every restart fires a CH1 pulse ~16 cycles after the enable,
 // however recently the last one fired. Without a hold-off, a host looping ARM/DISARM
 // or changing settings fast would set the pulse rate by its command rate, faster than
 // the set FREQ. Waiting until one full period -- the longer of the old and
 // new laser periods -- has passed since the pads last carried pulses keeps the
 // spacing between laser pulses >= the set period under any command sequence. At boot
 // the old period is taken as the worst case (1 s, FREQ >= 1 Hz), which also covers a
-// reset that happened while armed. MARKER pauses during the hold-off, and the pixel-
-// reset gate stays open (latch LOW -> pin HIGH) until the train starts.
+// reset that happened while armed. TRIGGER and EXTSYNC pause during the hold-off, and
+// the pixel-reset gate stays open (latch LOW -> pin HIGH) until the train starts.
 const char *restartPulses(const RealizedTiming &rt, bool lasersLive) {
     g_startPending = false;
     closeLaserGate();
-    stopPulseChannelsLow(g_group, kGroupAll);  // gate latch LOW = pixels free
+    const PulseGroup all = pulseGroup(GroupKind::All, rt);
+    stopPulseChannelsLow(all.ch, all.count);  // gate latch LOW = pixels free
     // Pin mapping for this pulse train (all state machines are stopped, latches LOW):
     // split = CH1 -> GP13, CH2 -> GP12; COMBINE = both drive GP12..GP13.
     static_assert(kPinCh1 == kPinCh2 + 1, "COMBINE needs the laser pins consecutive");
@@ -295,20 +367,22 @@ const char *restartPulses(const RealizedTiming &rt, bool lasersLive) {
     // timing once enabled, so nothing is started then.
     const bool loaded =
         g_ch1.setOutputs(rt.combine ? kPinCh2 : kPinCh1, lasers) && g_ch2.setOutputs(kPinCh2, lasers) &&
-        g_ch1.configure(PulseCycles{rt.periodCycles, 0, rt.widthCycles}) &&
-        g_ch2.configure(PulseCycles{rt.periodCycles, rt.delayCycles, rt.widthCycles}) &&
-        g_marker.configure(PulseCycles{rt.periodCycles, 0, rt.markerWidthCycles}) &&  // every pulse pair
-        (!rt.pixGate || g_pixGate.configure(PulseCycles{rt.periodCycles, rt.pixResetStartCycles, rt.pixResetCycles}));
+        g_ch1.configure(pulseOutputCycles(rt, PulseOutput::Ch1)) &&
+        g_ch2.configure(pulseOutputCycles(rt, PulseOutput::Ch2)) &&
+        g_trigger.configure(pulseOutputCycles(rt, PulseOutput::Trigger)) &&
+        (!rt.pixGate || g_pixGate.configure(pulseOutputCycles(rt, PulseOutput::PixGate))) &&
+        (!g_extReady || g_extSync.configure(pulseOutputCycles(rt, PulseOutput::ExtSync)));
     if (!loaded) {
         return "pulse state machines could not be loaded";
     }
     if (!lasersLive) {
-        startPulseChannelsInSync(g_group, pulseGroupCount(rt, false));
+        const PulseGroup run = pulseGroup(GroupKind::Disarmed, rt);
+        startPulseChannelsInSync(run.ch, run.count);
         return nullptr;
     }
     g_startDueUs = g_quietSinceUs + restartHoldUs(g_lastLaserPeriodCycles, rt.periodCycles, rt.clkHz);
     g_pendingPeriodCycles = rt.periodCycles;
-    g_pendingGroupCount = pulseGroupCount(rt, true);
+    g_pendingGroup = pulseGroup(GroupKind::Live, rt);
     g_startPending = true;
     return nullptr;
 }
@@ -331,7 +405,7 @@ void servicePendingStart() {
     g_startPending = false;
     laser::gateOpen(kPio, kSmCh1);  // SMs are still disabled: SIO LOW -> PIO latch LOW, no edge
     g_lastLaserPeriodCycles = g_pendingPeriodCycles;
-    startPulseChannelsInSync(g_group, g_pendingGroupCount);
+    startPulseChannelsInSync(g_pendingGroup.ch, g_pendingGroup.count);
 }
 
 // Protocol hook: microseconds until a pending laser start, or 0.
@@ -348,15 +422,20 @@ const char *setArmed(bool arm) {
     if (!arm) {
         closeLaserGate();  // re-asserted even if already closed
         if (g_startPending) {
-            // A start was waiting out the hold-off: cancel it, and restart the loaded
-            // channels behind the closed gate so MARKER resumes.
+            // A start was waiting out the hold-off: cancel it, and start the loaded
+            // channels of the Disarmed group behind the closed gate so the marker resumes.
             g_startPending = false;
-            startPulseChannelsInSync(g_group, pulseGroupCount(g_rt, false));
-        } else if (g_armed && g_rt.pixGate == 1) {
-            // PIXel:GATE ARMed gates only while ARMED: stop the gate, which leaves its latch
-            // LOW, i.e. the pixels free. A reset in progress ends at the halt (at most a
-            // few cycles later, the time to its forced SET PINS 0).
-            stopPulseChannelsLow(g_pixGateOnly, 1);
+            const PulseGroup run = pulseGroup(GroupKind::Disarmed, g_rt);
+            startPulseChannelsInSync(run.ch, run.count);
+        } else if (g_armed) {
+            // Stop what runs only while ARMED: the gate under PIXel:GATE ARMed (its latch
+            // LOW = the pixels free), and TRIGGER and EXTSYNC as the CH1 copy (LOW). A
+            // pulse or reset in progress ends at the halt (at most a few cycles later,
+            // the time to its forced SET PINS 0). The laser pads are LOW already.
+            const PulseGroup stop = pulseGroup(GroupKind::ArmedOnly, g_rt);
+            if (stop.count) {
+                stopPulseChannelsLow(stop.ch, stop.count);
+            }
         }
         g_armed = false;
         return nullptr;
@@ -412,6 +491,119 @@ const char *applyPulseParams(const PulseParams &p, RealizedTiming *realized) {
     return nullptr;
 }
 
+// Protocol hook: sets the External Sync Out offset and stores it in flash. The flash
+// write (16 bytes programmed; a sector erase before it in one write of 256) stops the
+// command loop, so it is refused while ARMED or while a laser start is pending: nothing
+// may delay a DISARM then.
+const char *setExtSyncOffset(const PulseParams &p, RealizedTiming *realized, const char **notSaved) {
+    *notSaved = nullptr;
+    if (g_armed || g_startPending) {
+        return "DISARM first: the flash write stops the command loop for a moment";
+    }
+    if (const char *why = applyPulseParams(p, realized)) {
+        return why;
+    }
+    g_calWhy = cal::layoutProblem();  // else nullptr: the offset in use is now the one that was sent
+    *notSaved = cal::store(p.extSyncOffsetFs);
+    return nullptr;
+}
+
+// The ADC input of the phase detector (extsync_cal.h). Only GP26..GP28 (ADC0..ADC2) are
+// free analog pins: on a Pico 2 W, GP29 (ADC3) is a pin of the radio.
+static_assert(kPinCalAdc >= 26 && kPinCalAdc <= 28, "kPinCalAdc must be GP26, GP27 or GP28");
+constexpr uint kCalAdcInput = kPinCalAdc - 26;
+
+// The measurement bench of the J12 self-calibration (extSyncCalSweep()).
+struct CalBench {
+    // Loads the camera trigger and External Sync Out from `rt` and starts these two
+    // together. Every pulse state machine is halted first with its latch LOW, and CH1,
+    // CH2 and the pixel-reset gate stay halted: no laser channel runs during the
+    // calibration, and the laser gate stays closed.
+    const char *load(const RealizedTiming &rt) {
+        closeLaserGate();
+        const PulseGroup all = pulseGroup(GroupKind::All, rt);
+        stopPulseChannelsLow(all.ch, all.count);
+        if (!g_trigger.configure(pulseOutputCycles(rt, PulseOutput::Trigger)) ||
+            !g_extSync.configure(pulseOutputCycles(rt, PulseOutput::ExtSync))) {
+            return "pulse state machines could not be loaded";
+        }
+        PulseChannel *const run[] = {&g_trigger, &g_extSync};  // the first one is on pio0
+        startPulseChannelsInSync(run, std::size(run));
+        return nullptr;
+    }
+    // Waits for the 1 ms filter, then returns the mean of kExtSyncCalSamples conversions
+    // (2 us each) in ADC counts.
+    double measure(bool first) {
+        const uint64_t until = time_us_64() + (first ? kExtSyncCalFirstSettleUs : kExtSyncCalSettleUs);
+        while (time_us_64() < until) {
+            feedWatchdog();
+        }
+        adc_select_input(kCalAdcInput);
+        (void)adc_read();  // the first conversion after the input is selected is not used
+        uint32_t sum = 0;
+        for (uint32_t i = 0; i < kExtSyncCalSamples; ++i) {
+            sum += adc_read();
+        }
+        feedWatchdog();
+        return (double)sum / kExtSyncCalSamples;
+    }
+};
+
+// Protocol hook: the J12 self-calibration (OUTPut:EXTSync:CALibrate). `user` is the
+// parameter set in use; it is not changed here, and g_rt (its realized timing) stays the
+// record of what must run. Sequence:
+//  1. Refuse while ARMED or while a laser start is pending, and without the pulse hardware.
+//  2. The sweep: 17 offsets, each with the measurement set on the trigger and on J12 only
+//     (CalBench), about 11 ms each. The cameras receive these trigger pulses.
+//  3. Always: load and start the user's pulse train again (restartPulses(g_rt)).
+//  4. Fit. On success, set the offset to -D through setExtSyncOffset(): the same checks
+//     and the same flash rules as OUTPut:EXTSync:OFFSet. A failed fit sets nothing.
+void calibrateExtSync(const PulseParams &user, PulseParams *result, RealizedTiming *realized, ExtSyncCalReport *rep) {
+    auto fail = [rep](int code, const char *why) {
+        rep->code = code;
+        snprintf(rep->why, sizeof(rep->why), "%s", why);
+    };
+    if (g_armed || g_startPending) {
+        return fail(-221, "DISARM first: the calibration puts its own pulses on the camera trigger and Sync Out");
+    }
+    if (!g_pioReady || !g_configured) {
+        return fail(-240, g_hwWhy[0] ? g_hwWhy : g_loadFailWhy ? g_loadFailWhy : "pulse outputs not running");
+    }
+    if (!g_extReady) {
+        return fail(-240, g_extWhy ? g_extWhy : "Sync Out off");
+    }
+    adc_init();  // resets the ADC block and waits until it is ready; clk_adc is 48 MHz at both system clocks
+    CalBench bench;
+    double v[kExtSyncCalPoints];
+    const char *sweepWhy = extSyncCalSweep(clkHz(), bench, v);
+    // The user's pulse train again, whatever happened in the sweep.
+    if (const char *why = restartPulses(g_rt, false)) {
+        return fail(-240, pulseLoadFailed(why));
+    }
+    if (sweepWhy) {
+        return fail(-240, sweepWhy);
+    }
+    if (!extSyncCalEvaluate(v, clkHz(), kExtSyncCalBiasFs, rep)) {
+        return;  // rep holds the error; nothing is set and nothing is stored
+    }
+    PulseParams candidate = user;
+    candidate.extSyncOffsetFs = -rep->delayFs;
+    RealizedTiming rt;
+    const char *notSaved = nullptr;
+    if (const char *why = setExtSyncOffset(candidate, &rt, &notSaved)) {
+        return fail(-221, why);  // e.g. the offset does not fit with the user's MARKERWIDTH; all is as before
+    }
+    rep->notSaved = notSaved;
+    *result = candidate;
+    *realized = rt;
+}
+
+// Protocol hook: the flash holds an offset record, and it is the offset in use.
+bool extSyncOffsetStored() {
+    int64_t fs = 0;
+    return cal::load(&fs) == cal::Stored::Valid && fs == g_params.extSyncOffsetFs;
+}
+
 // Protocol hook: the read-outs of the DIAGnostic queries.
 void systemInfo(SystemInfo *s) {
     if (g_hwWhy[0]) {
@@ -420,6 +612,14 @@ void systemInfo(SystemInfo *s) {
         snprintf(s->hw, sizeof(s->hw), "outputs stopped: %s", g_loadFailWhy);
     } else {
         s->hw[0] = '\0';
+    }
+    // The J12 problem and the stored-offset problem are added, each if present: neither
+    // hides the other, and neither means that the pulse outputs do not run.
+    for (const char *why : {g_extWhy, g_calWhy}) {
+        if (why) {
+            const size_t n = strlen(s->hw);
+            snprintf(s->hw + n, sizeof(s->hw) - n, "%s%s", n ? "; " : "", why);
+        }
     }
     s->startPendingUs = startPendingUs();
     s->clkHz = clkHz();
@@ -506,6 +706,10 @@ void setup() {
     gpio_put(kPinArmedLed, false);
     gpio_set_dir(kPinArmedLed, GPIO_OUT);
     captureResetInfo();  // before wdt_begin() (SCRATCH4)
+    // The phase-detector input (Rev 3 board; not connected on Rev 2): an analog pin, with
+    // no pulls and the digital input buffer off from the start. The pad sits at an analog
+    // level all the time, and an enabled input buffer would draw current there (RP2350-E9).
+    adc_gpio_init(kPinCalAdc);
     g_lastLaserPeriodCycles = clkHz();  // worst case (1 s at FREQ = 1 Hz): covers a reset while armed
 
     // SYNC first and on its own: it uses the clock generator, not PIO, so a pio0
@@ -515,20 +719,54 @@ void setup() {
                  g_ch1.begin(kPio, kSmCh1, kPinCh1, false) &&   // laser pins: routed by laser_gate
                  g_ch2.begin(kPio, kSmCh2, kPinCh2, false) &&
                  pulseReserveDualProgram(kPio) &&  // COMBINE mode: never fails later
-                 g_marker.begin(kPio, kSmMarker, kPinMarker, true) &&
+                 g_trigger.begin(kPio, kSmTrigger, kPinTrigger, true) &&
                  g_pixGate.begin(kPio, kSmPixGate, kPinPixGate, false);  // pin: initPixGatePin()
     if (g_pioReady) {
         initPixGatePin();
+        // External Sync Out on pio1. begin() routes GP9 to pio1 and drives it LOW (the
+        // PIO output latch is LOW after the boot-time reset). Without it the other
+        // outputs run as usual.
+        g_extReady = claimExtSync() && g_extSync.begin(kExtPio, kSmExtSync, kPinExtSync, true);
+        if (!g_extReady) {
+            g_extWhy = "Sync Out off: pio1 unavailable (state machine claimed or instruction memory full)";
+        }
     }
 
-    // Applies the compiled-in defaults: SYNC and MARKER start, lasers stay DISARMED.
+    // The stored External Sync Out offset (a flash read of the calibration sector). One
+    // that does not fit the range at this clock (stored at 150 MHz, read at 300 MHz) is
+    // not used: the defaults must load.
+    if ((g_calWhy = cal::layoutProblem()) != nullptr) {
+        g_calWhyCode = -314;  // a build without the sector: offset 0, and nothing is stored
+    } else {
+        int64_t fs = 0;
+        const cal::Stored stored = cal::load(&fs);
+        if (stored == cal::Stored::Valid || stored == cal::Stored::Stale) {
+            if (extSyncOffsetCycles(fs, clkHz(), nullptr)) {
+                g_params.extSyncOffsetFs = fs;
+                if (stored == cal::Stored::Stale) {
+                    g_calWhy = "the stored EXTSYNCOFFSET: the last write is damaged or did not finish, the value before it is "
+                               "used; send :OUTP:EXTS:OFFS again";
+                    g_calWhyCode = -314;
+                }
+            } else {
+                g_calWhy = "the stored EXTSYNCOFFSET is outside +-8 cycles at this clock: 0 is used";
+                g_calWhyCode = -222;
+            }
+        } else if (stored == cal::Stored::Damaged) {
+            g_calWhy = "the stored EXTSYNCOFFSET cannot be read: 0 is used; send :OUTP:EXTS:OFFS again";
+            g_calWhyCode = -314;
+        }
+    }
+
+    // Applies the compiled-in defaults: SYNC and the marker start, lasers stay DISARMED.
     // (The hooks are installed even if pio0 is unavailable, so commands still get
     // an answer -- applyPulseParams() then starts SYNC only, refuses every change, and
     // ARM is refused.)
     net::begin();  // the stored Wi-Fi set-up (a flash read); the radio starts at the end of setup()
     const char *why = g_protocol.begin(
         &g_params, ProtocolHooks{applyPulseParams, setArmed, isArmed, startPendingUs, systemInfo, identity, wifiGet,
-                                 net::kAvailable ? wifiSet : nullptr, net::netInfo});
+                                 net::kAvailable ? wifiSet : nullptr, net::netInfo, setExtSyncOffset, calibrateExtSync,
+                                 extSyncOffsetStored});
     if (!g_pioReady) {
         why = "pio0 unavailable (state machine already claimed or instruction memory full)";
     } else if (!syncReady) {  // not reachable with the static_assert on kPinSync; reported, not ignored
@@ -555,6 +793,12 @@ void setup() {
         g_protocol.reportError(g_usbLink, -240, g_hwWhy);
     } else if (g_loadFailWhy) {
         g_protocol.reportError(g_usbLink, -240, g_loadFailWhy);
+    }
+    if (g_extWhy) {
+        g_protocol.reportError(g_usbLink, -240, g_extWhy);
+    }
+    if (g_calWhy) {
+        g_protocol.reportError(g_usbLink, g_calWhyCode, g_calWhy);
     }
 
     // Last: every boot-time wait above is finished. The watchdog starts with the long

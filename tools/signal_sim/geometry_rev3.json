@@ -1,0 +1,5531 @@
+{
+ "board": "PiEBV_Pico.kicad_pcb",
+ "units": "mm, ohm, ps",
+ "kicad_connectivity_unconnected_total": 0,
+ "stackup": {
+  "layers": [
+   {
+    "name": "F.SilkS",
+    "type": "Top Silk Screen"
+   },
+   {
+    "name": "F.Paste",
+    "type": "Top Solder Paste"
+   },
+   {
+    "name": "F.Mask",
+    "type": "Top Solder Mask",
+    "thickness_mm": 0.01
+   },
+   {
+    "name": "F.Cu",
+    "type": "copper",
+    "thickness_mm": 0.035
+   },
+   {
+    "name": "dielectric 1",
+    "type": "prepreg",
+    "thickness_mm": 0.2104,
+    "material": "FR4",
+    "epsilon_r": 4.5,
+    "loss_tangent": 0.02
+   },
+   {
+    "name": "In1.Cu",
+    "type": "copper",
+    "thickness_mm": 0.0152
+   },
+   {
+    "name": "dielectric 2",
+    "type": "core",
+    "thickness_mm": 1.065,
+    "material": "FR4",
+    "epsilon_r": 4.5,
+    "loss_tangent": 0.02
+   },
+   {
+    "name": "In2.Cu",
+    "type": "copper",
+    "thickness_mm": 0.0152
+   },
+   {
+    "name": "dielectric 3",
+    "type": "prepreg",
+    "thickness_mm": 0.2104,
+    "material": "FR4",
+    "epsilon_r": 4.5,
+    "loss_tangent": 0.02
+   },
+   {
+    "name": "B.Cu",
+    "type": "copper",
+    "thickness_mm": 0.035
+   },
+   {
+    "name": "B.Mask",
+    "type": "Bottom Solder Mask",
+    "thickness_mm": 0.01
+   },
+   {
+    "name": "B.Paste",
+    "type": "Bottom Solder Paste"
+   },
+   {
+    "name": "B.SilkS",
+    "type": "Bottom Silk Screen"
+   }
+  ],
+  "source": "board (stackup) block; Hardware.md: JLC04161H-7628",
+  "mask_er_estimate": 3.8,
+  "gnd_pour_clearance_mm": 0.3,
+  "method": "Z0: Hammerstad-Jensen 1980 microstrip incl. H-J strip-thickness correction (bare, quasi-static), multiplied by the solder-mask correction ratio from a 2-D quasi-static finite-difference field solve (5 um grid, conformal 10 um mask, er_mask estimate). Coplanar GND-pour (GCPW) variant from the same FD solver."
+ },
+ "via_model": {
+  "pad_mm": 0.6,
+  "drill_mm": 0.3,
+  "barrel_len_mm": 1.5862,
+  "L_nH_est": 1.285,
+  "C_pF_est": 0.396,
+  "note": "ESTIMATE: H. Johnson, High-Speed Digital Design (1993) sec 7.3 via L=5.08h[ln(4h/d)+1] nH, C=1.41 er T D1/(D2-D1) pF (inch units); D2 assumes 0.3 mm plane clearance"
+ },
+ "layers": {
+  "B.Cu_w0.300": {
+   "layer": "B.Cu",
+   "width_mm": 0.3,
+   "ref_plane": "In2.Cu +5V (AC ref)",
+   "h_mm": 0.2104,
+   "t_mm": 0.035,
+   "er": 4.5,
+   "z0_ohm": 54.49,
+   "eeff": 3.303,
+   "td_ps_per_mm": 6.062,
+   "L_nH_per_mm": 0.3303,
+   "C_pF_per_mm": 0.1113,
+   "hj_bare": {
+    "z0_ohm": 55.55,
+    "eeff": 3.177
+   },
+   "fd_bare": {
+    "z0_ohm": 55.13,
+    "eeff": 3.174
+   },
+   "fd_masked": {
+    "z0_ohm": 54.07,
+    "eeff": 3.299
+   },
+   "fd_masked_gcpw_gap0.30": {
+    "z0_ohm": 52.15,
+    "eeff": 3.168,
+    "td_ps_per_mm": 5.937
+   },
+   "ipc2141a_bare": {
+    "z0_ohm": 54.42,
+    "td_ps_per_mm": 5.607
+   },
+   "formula_check_note": "ipc2141a_bare: IPC-2141A eq. Z0=87/sqrt(er+1.41)*ln(5.98h/(0.8w+t)), Td=85*sqrt(0.475er+0.67) ps/in; no mask"
+  },
+  "F.Cu_w0.200": {
+   "layer": "F.Cu",
+   "width_mm": 0.2,
+   "ref_plane": "In1.Cu GND",
+   "h_mm": 0.2104,
+   "t_mm": 0.035,
+   "er": 4.5,
+   "z0_ohm": 65.68,
+   "eeff": 3.202,
+   "td_ps_per_mm": 5.969,
+   "L_nH_per_mm": 0.3921,
+   "C_pF_per_mm": 0.0909,
+   "hj_bare": {
+    "z0_ohm": 67.3,
+    "eeff": 3.05
+   },
+   "fd_bare": {
+    "z0_ohm": 66.74,
+    "eeff": 3.054
+   },
+   "fd_masked": {
+    "z0_ohm": 65.14,
+    "eeff": 3.205
+   },
+   "fd_masked_gcpw_gap0.30": {
+    "z0_ohm": 62.64,
+    "eeff": 3.074,
+    "td_ps_per_mm": 5.848
+   },
+   "ipc2141a_bare": {
+    "z0_ohm": 66.72,
+    "td_ps_per_mm": 5.607
+   },
+   "formula_check_note": "ipc2141a_bare: IPC-2141A eq. Z0=87/sqrt(er+1.41)*ln(5.98h/(0.8w+t)), Td=85*sqrt(0.475er+0.67) ps/in; no mask"
+  },
+  "F.Cu_w0.250": {
+   "layer": "F.Cu",
+   "width_mm": 0.25,
+   "ref_plane": "In1.Cu GND",
+   "h_mm": 0.2104,
+   "t_mm": 0.035,
+   "er": 4.5,
+   "z0_ohm": 59.5,
+   "eeff": 3.255,
+   "td_ps_per_mm": 6.018,
+   "L_nH_per_mm": 0.3581,
+   "C_pF_per_mm": 0.1011,
+   "hj_bare": {
+    "z0_ohm": 60.79,
+    "eeff": 3.118
+   },
+   "fd_bare": {
+    "z0_ohm": 60.32,
+    "eeff": 3.117
+   },
+   "fd_masked": {
+    "z0_ohm": 59.04,
+    "eeff": 3.254
+   },
+   "fd_masked_gcpw_gap0.30": {
+    "z0_ohm": 56.85,
+    "eeff": 3.123,
+    "td_ps_per_mm": 5.895
+   },
+   "ipc2141a_bare": {
+    "z0_ohm": 60.05,
+    "td_ps_per_mm": 5.607
+   },
+   "formula_check_note": "ipc2141a_bare: IPC-2141A eq. Z0=87/sqrt(er+1.41)*ln(5.98h/(0.8w+t)), Td=85*sqrt(0.475er+0.67) ps/in; no mask"
+  },
+  "F.Cu_w0.300": {
+   "layer": "F.Cu",
+   "width_mm": 0.3,
+   "ref_plane": "In1.Cu GND",
+   "h_mm": 0.2104,
+   "t_mm": 0.035,
+   "er": 4.5,
+   "z0_ohm": 54.49,
+   "eeff": 3.303,
+   "td_ps_per_mm": 6.062,
+   "L_nH_per_mm": 0.3303,
+   "C_pF_per_mm": 0.1113,
+   "hj_bare": {
+    "z0_ohm": 55.55,
+    "eeff": 3.177
+   },
+   "fd_bare": {
+    "z0_ohm": 55.13,
+    "eeff": 3.174
+   },
+   "fd_masked": {
+    "z0_ohm": 54.07,
+    "eeff": 3.299
+   },
+   "fd_masked_gcpw_gap0.30": {
+    "z0_ohm": 52.15,
+    "eeff": 3.168,
+    "td_ps_per_mm": 5.937
+   },
+   "ipc2141a_bare": {
+    "z0_ohm": 54.42,
+    "td_ps_per_mm": 5.607
+   },
+   "formula_check_note": "ipc2141a_bare: IPC-2141A eq. Z0=87/sqrt(er+1.41)*ln(5.98h/(0.8w+t)), Td=85*sqrt(0.475er+0.67) ps/in; no mask"
+  }
+ },
+ "nets": {
+  "PWM_Trig": {
+   "root": "J14.15",
+   "total_len_mm": 59.7825,
+   "via_count": 0,
+   "segment_count": 14,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J14.15",
+     "b": "BP0",
+     "len_mm": 53.5612,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 53.5612
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U5.2",
+     "len_mm": 2.0657,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 2.0657
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "R9.1",
+     "len_mm": 4.1556,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 4.1556
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J14.15",
+     "ref": "J14",
+     "value": "Pico Socket A",
+     "footprint": "PinSocket_1x20_P2.54mm_Vertical",
+     "pin": "15",
+     "function": "Pico pin 15 = GP11",
+     "smd": false,
+     "x_mm": 167.945,
+     "y_mm": 59.39,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R9.1",
+     "ref": "R9",
+     "value": "4.7k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 207.4,
+     "y_mm": 90.7,
+     "path_len_from_root_mm": 57.7168,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U5.2",
+     "ref": "U5",
+     "value": "74LVC1G04",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "2",
+     "function": "A",
+     "smd": true,
+     "x_mm": 204.35,
+     "y_mm": 90.7,
+     "path_len_from_root_mm": 55.6269,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J14.15",
+     "len_mm": 0.123,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "U5.2",
+     "len_mm": 0.75,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.873,
+   "kicad_pad_count": 3,
+   "branch_points": {
+    "BP0": [
+     205.5,
+     88.8
+    ]
+   },
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 60.66,
+     "frac_gap_lt_0p35mm": 0.868,
+     "frac_gap_lt_0p6mm": 0.932,
+     "frac_gap_lt_1mm": 0.957
+    }
+   }
+  },
+  "_PULSE_OUT_CH1": {
+   "root": "J14.17",
+   "total_len_mm": 54.3204,
+   "via_count": 0,
+   "segment_count": 7,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J14.17",
+     "b": "J14.17",
+     "len_mm": 0.99,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.99
+      }
+     ]
+    },
+    {
+     "a": "J14.17",
+     "b": "BP0",
+     "len_mm": 18.8804,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 18.8804
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "R17.1",
+     "len_mm": 1.8,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.8
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U7.2",
+     "len_mm": 32.65,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 32.65
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J14.17",
+     "ref": "J14",
+     "value": "Pico Socket A",
+     "footprint": "PinSocket_1x20_P2.54mm_Vertical",
+     "pin": "17",
+     "function": "Pico pin 17 = GP13",
+     "smd": false,
+     "x_mm": 173.025,
+     "y_mm": 59.39,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R17.1",
+     "ref": "R17",
+     "value": "4.7k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 190.0,
+     "y_mm": 52.0,
+     "path_len_from_root_mm": 20.6804,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U7.2",
+     "ref": "U7",
+     "value": "74AHCT1G08",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "2",
+     "function": "B",
+     "smd": true,
+     "x_mm": 222.65,
+     "y_mm": 53.8,
+     "path_len_from_root_mm": 51.5304,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {
+    "BP0": [
+     190.0,
+     53.8
+    ]
+   },
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 54.32,
+     "frac_gap_lt_0p35mm": 0.93,
+     "frac_gap_lt_0p6mm": 0.969,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "_PULSE_OUT_CH2": {
+   "root": "J14.16",
+   "total_len_mm": 57.0936,
+   "via_count": 0,
+   "segment_count": 9,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J14.16",
+     "b": "BP0",
+     "len_mm": 22.6436,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 22.6436
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "R18.1",
+     "len_mm": 1.8,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.8
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U8.2",
+     "len_mm": 32.65,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 32.65
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J14.16",
+     "ref": "J14",
+     "value": "Pico Socket A",
+     "footprint": "PinSocket_1x20_P2.54mm_Vertical",
+     "pin": "16",
+     "function": "Pico pin 16 = GP12",
+     "smd": false,
+     "x_mm": 170.485,
+     "y_mm": 59.39,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R18.1",
+     "ref": "R18",
+     "value": "4.7k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 190.0,
+     "y_mm": 66.1,
+     "path_len_from_root_mm": 24.4436,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U8.2",
+     "ref": "U8",
+     "value": "74AHCT1G08",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "2",
+     "function": "B",
+     "smd": true,
+     "x_mm": 222.65,
+     "y_mm": 64.3,
+     "path_len_from_root_mm": 55.2936,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {
+    "BP0": [
+     190.0,
+     64.3
+    ]
+   },
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 57.09,
+     "frac_gap_lt_0p35mm": 0.919,
+     "frac_gap_lt_0p6mm": 0.956,
+     "frac_gap_lt_1mm": 0.977
+    }
+   }
+  },
+  "CH1_GATED": {
+   "root": "U7.4",
+   "total_len_mm": 11.2109,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U7.4",
+     "b": "U13.2",
+     "len_mm": 11.2109,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 11.2109
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "U13.2",
+     "ref": "U13",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "2",
+     "function": "INA",
+     "smd": true,
+     "x_mm": 234.525,
+     "y_mm": 59.665,
+     "path_len_from_root_mm": 11.2109,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U7.4",
+     "ref": "U7",
+     "value": "74AHCT1G08",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "4",
+     "function": "Y",
+     "smd": true,
+     "x_mm": 225.35,
+     "y_mm": 54.75,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 11.21,
+     "frac_gap_lt_0p35mm": 0.853,
+     "frac_gap_lt_0p6mm": 0.959,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH2_GATED": {
+   "root": "U8.4",
+   "total_len_mm": 10.4363,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U8.4",
+     "b": "U13.4",
+     "len_mm": 10.4363,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 10.4363
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "U13.4",
+     "ref": "U13",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "4",
+     "function": "INB",
+     "smd": true,
+     "x_mm": 234.525,
+     "y_mm": 62.205,
+     "path_len_from_root_mm": 10.4363,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U8.4",
+     "ref": "U8",
+     "value": "74AHCT1G08",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "4",
+     "function": "Y",
+     "smd": true,
+     "x_mm": 225.35,
+     "y_mm": 65.25,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 10.44,
+     "frac_gap_lt_0p35mm": 0.843,
+     "frac_gap_lt_0p6mm": 1.0,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH1_DRIVE_RAW": {
+   "root": "U13.7",
+   "total_len_mm": 12.19,
+   "via_count": 0,
+   "segment_count": 4,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U13.7",
+     "b": "R6.1",
+     "len_mm": 7.525,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 7.525
+      }
+     ]
+    },
+    {
+     "a": "R6.1",
+     "b": "R39.1",
+     "len_mm": 2.965,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.965
+      }
+     ]
+    },
+    {
+     "a": "R39.1",
+     "b": "C31.1",
+     "len_mm": 1.7,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.7
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "C31.1",
+     "ref": "C31",
+     "value": "12pF",
+     "footprint": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 249.2,
+     "y_mm": 56.2375,
+     "path_len_from_root_mm": 12.19,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R39.1",
+     "ref": "R39",
+     "value": "10k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 247.1,
+     "y_mm": 56.2,
+     "path_len_from_root_mm": 10.49,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R6.1",
+     "ref": "R6",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 247.0,
+     "y_mm": 59.2,
+     "path_len_from_root_mm": 7.525,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U13.7",
+     "ref": "U13",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "7",
+     "function": "OUTA",
+     "smd": true,
+     "x_mm": 239.475,
+     "y_mm": 59.665,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "R39.1",
+     "len_mm": 0.7071,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.7071,
+   "kicad_pad_count": 4,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 12.9,
+     "frac_gap_lt_0p35mm": 0.433,
+     "frac_gap_lt_0p6mm": 0.679,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH1_DRIVE": {
+   "root": "R6.2",
+   "total_len_mm": 24.3285,
+   "via_count": 0,
+   "segment_count": 6,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R6.2",
+     "b": "R25.1",
+     "len_mm": 12.5755,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 12.5755
+      }
+     ]
+    },
+    {
+     "a": "R25.1",
+     "b": "J18.1",
+     "len_mm": 11.753,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 11.753
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J18.1",
+     "ref": "J18",
+     "value": "Laser 1 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "1",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 47.905,
+     "path_len_from_root_mm": 24.3285,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R25.1",
+     "ref": "R25",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 259.0,
+     "y_mm": 50.445,
+     "path_len_from_root_mm": 12.5755,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R6.2",
+     "ref": "R6",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 253.1,
+     "y_mm": 59.2,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 24.33,
+     "frac_gap_lt_0p35mm": 0.747,
+     "frac_gap_lt_0p6mm": 0.834,
+     "frac_gap_lt_1mm": 0.99
+    }
+   }
+  },
+  "CH1_OUT": {
+   "root": "J18.2",
+   "total_len_mm": 11.9,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J18.2",
+     "b": "R25.2",
+     "len_mm": 3.4,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.4
+      }
+     ]
+    },
+    {
+     "a": "J18.2",
+     "b": "J7.1",
+     "len_mm": 8.5,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 8.5
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J18.2",
+     "ref": "J18",
+     "value": "Laser 1 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "2",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 50.445,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "J7.1",
+     "ref": "J7",
+     "value": "Laser 1",
+     "footprint": "BNC_Kinghelm_KH-BNC50-3511_Horizontal",
+     "pin": "1",
+     "function": "In",
+     "smd": false,
+     "x_mm": 277.0,
+     "y_mm": 50.445,
+     "path_len_from_root_mm": 8.5,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R25.2",
+     "ref": "R25",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 265.1,
+     "y_mm": 50.445,
+     "path_len_from_root_mm": 3.4,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 11.9,
+     "frac_gap_lt_0p35mm": 0.653,
+     "frac_gap_lt_0p6mm": 0.796,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH1_TERM": {
+   "root": "J18.3",
+   "total_len_mm": 4.015,
+   "via_count": 0,
+   "segment_count": 1,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J18.3",
+     "b": "R27.1",
+     "len_mm": 4.015,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.015
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J18.3",
+     "ref": "J18",
+     "value": "Laser 1 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 52.985,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R27.1",
+     "ref": "R27",
+     "value": "82",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 268.5,
+     "y_mm": 57.0,
+     "path_len_from_root_mm": 4.015,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.02,
+     "frac_gap_lt_0p35mm": 0.294,
+     "frac_gap_lt_0p6mm": 0.529,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH2_DRIVE_RAW": {
+   "root": "U13.5",
+   "total_len_mm": 12.6514,
+   "via_count": 0,
+   "segment_count": 5,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U13.5",
+     "b": "R7.1",
+     "len_mm": 8.3514,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 8.3514
+      }
+     ]
+    },
+    {
+     "a": "R7.1",
+     "b": "R43.1",
+     "len_mm": 2.6,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.6
+      }
+     ]
+    },
+    {
+     "a": "R43.1",
+     "b": "C33.1",
+     "len_mm": 1.7,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.7
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "C33.1",
+     "ref": "C33",
+     "value": "12pF",
+     "footprint": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 249.2,
+     "y_mm": 67.2625,
+     "path_len_from_root_mm": 12.6514,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R43.1",
+     "ref": "R43",
+     "value": "10k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 247.1,
+     "y_mm": 67.3,
+     "path_len_from_root_mm": 10.9514,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R7.1",
+     "ref": "R7",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 247.0,
+     "y_mm": 64.2,
+     "path_len_from_root_mm": 8.3514,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U13.5",
+     "ref": "U13",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "5",
+     "function": "OUTB",
+     "smd": true,
+     "x_mm": 239.475,
+     "y_mm": 62.205,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "R43.1",
+     "len_mm": 0.7071,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.7071,
+   "kicad_pad_count": 4,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 13.36,
+     "frac_gap_lt_0p35mm": 0.536,
+     "frac_gap_lt_0p6mm": 0.805,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH2_DRIVE": {
+   "root": "R7.2",
+   "total_len_mm": 21.5035,
+   "via_count": 0,
+   "segment_count": 6,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R7.2",
+     "b": "R26.1",
+     "len_mm": 9.7505,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 9.7505
+      }
+     ]
+    },
+    {
+     "a": "R26.1",
+     "b": "J19.1",
+     "len_mm": 11.753,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 11.753
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J19.1",
+     "ref": "J19",
+     "value": "Laser 2 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "1",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 72.67,
+     "path_len_from_root_mm": 21.5035,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R26.1",
+     "ref": "R26",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 259.0,
+     "y_mm": 70.13,
+     "path_len_from_root_mm": 9.7505,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R7.2",
+     "ref": "R7",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 253.1,
+     "y_mm": 64.2,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 21.5,
+     "frac_gap_lt_0p35mm": 0.738,
+     "frac_gap_lt_0p6mm": 0.826,
+     "frac_gap_lt_1mm": 0.989
+    }
+   }
+  },
+  "CH2_OUT": {
+   "root": "J19.2",
+   "total_len_mm": 11.9,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J19.2",
+     "b": "R26.2",
+     "len_mm": 3.4,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.4
+      }
+     ]
+    },
+    {
+     "a": "J19.2",
+     "b": "J8.1",
+     "len_mm": 8.5,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 8.5
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J19.2",
+     "ref": "J19",
+     "value": "Laser 2 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "2",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 70.13,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "J8.1",
+     "ref": "J8",
+     "value": "Laser 2",
+     "footprint": "BNC_Kinghelm_KH-BNC50-3511_Horizontal",
+     "pin": "1",
+     "function": "In",
+     "smd": false,
+     "x_mm": 277.0,
+     "y_mm": 70.13,
+     "path_len_from_root_mm": 8.5,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R26.2",
+     "ref": "R26",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 265.1,
+     "y_mm": 70.13,
+     "path_len_from_root_mm": 3.4,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 11.9,
+     "frac_gap_lt_0p35mm": 0.653,
+     "frac_gap_lt_0p6mm": 0.796,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "CH2_TERM": {
+   "root": "J19.3",
+   "total_len_mm": 4.015,
+   "via_count": 0,
+   "segment_count": 1,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J19.3",
+     "b": "R28.1",
+     "len_mm": 4.015,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.015
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J19.3",
+     "ref": "J19",
+     "value": "Laser 2 mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 67.59,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R28.1",
+     "ref": "R28",
+     "value": "82",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 268.5,
+     "y_mm": 63.575,
+     "path_len_from_root_mm": 4.015,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.02,
+     "frac_gap_lt_0p35mm": 0.294,
+     "frac_gap_lt_0p6mm": 0.529,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "EXT_SYNC_DRIVE_RAW": {
+   "root": "U19.7",
+   "total_len_mm": 18.1456,
+   "via_count": 0,
+   "segment_count": 12,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U19.7",
+     "b": "R30.1",
+     "len_mm": 6.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.9
+      }
+     ]
+    },
+    {
+     "a": "U19.7",
+     "b": "R79.1",
+     "len_mm": 5.1456,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 5.1456
+      }
+     ]
+    },
+    {
+     "a": "R30.1",
+     "b": "R47.1",
+     "len_mm": 2.5,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.5
+      }
+     ]
+    },
+    {
+     "a": "R79.1",
+     "b": "C44.1",
+     "len_mm": 2.0,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 2.0
+      }
+     ]
+    },
+    {
+     "a": "R47.1",
+     "b": "C35.1",
+     "len_mm": 1.6,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.6
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "C35.1",
+     "ref": "C35",
+     "value": "12pF",
+     "footprint": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 255.0,
+     "y_mm": 93.7375,
+     "path_len_from_root_mm": 11.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "C44.1",
+     "ref": "C44",
+     "value": "12pF",
+     "footprint": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 245.6375,
+     "y_mm": 90.6,
+     "path_len_from_root_mm": 7.1456,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R30.1",
+     "ref": "R30",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 252.9,
+     "y_mm": 96.7,
+     "path_len_from_root_mm": 6.9,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R47.1",
+     "ref": "R47",
+     "value": "10k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 252.9,
+     "y_mm": 93.7,
+     "path_len_from_root_mm": 9.4,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R79.1",
+     "ref": "R79",
+     "value": "10k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 245.6,
+     "y_mm": 92.7,
+     "path_len_from_root_mm": 5.1456,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U19.7",
+     "ref": "U19",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "7",
+     "function": "OUTA",
+     "smd": true,
+     "x_mm": 245.375,
+     "y_mm": 97.165,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "U19.7",
+     "len_mm": 0.1298,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "U19.7",
+     "len_mm": 0.625,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    },
+    {
+     "pad": "U19.7",
+     "len_mm": 0.5,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "C44.1",
+     "len_mm": 0.1068,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "R79.1",
+     "len_mm": 0.1,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "R47.1",
+     "len_mm": 0.7071,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 2.1687,
+   "kicad_pad_count": 6,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 20.31,
+     "frac_gap_lt_0p35mm": 0.411,
+     "frac_gap_lt_0p6mm": 0.695,
+     "frac_gap_lt_1mm": 0.921
+    }
+   }
+  },
+  "EXT_SYNC_DRIVE": {
+   "root": "R30.2",
+   "total_len_mm": 18.003,
+   "via_count": 0,
+   "segment_count": 4,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R31.1",
+     "b": "J21.1",
+     "len_mm": 11.753,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 11.753
+      }
+     ]
+    },
+    {
+     "a": "R30.2",
+     "b": "R31.1",
+     "len_mm": 6.25,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.25
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J21.1",
+     "ref": "J21",
+     "value": "Ext sync mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "1",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 87.91,
+     "path_len_from_root_mm": 18.003,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R30.2",
+     "ref": "R30",
+     "value": "68",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 259.0,
+     "y_mm": 96.7,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R31.1",
+     "ref": "R31",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 259.0,
+     "y_mm": 90.45,
+     "path_len_from_root_mm": 6.25,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 18.0,
+     "frac_gap_lt_0p35mm": 0.631,
+     "frac_gap_lt_0p6mm": 0.737,
+     "frac_gap_lt_1mm": 0.986
+    }
+   }
+  },
+  "EXT_SYNC_OUT": {
+   "root": "J21.2",
+   "total_len_mm": 11.9,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J21.2",
+     "b": "R31.2",
+     "len_mm": 3.4,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.4
+      }
+     ]
+    },
+    {
+     "a": "J21.2",
+     "b": "J12.1",
+     "len_mm": 8.5,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 8.5
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J12.1",
+     "ref": "J12",
+     "value": "Ext Sync Out",
+     "footprint": "BNC_Kinghelm_KH-BNC50-3511_Horizontal",
+     "pin": "1",
+     "function": "In",
+     "smd": false,
+     "x_mm": 277.0,
+     "y_mm": 90.45,
+     "path_len_from_root_mm": 8.5,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "J21.2",
+     "ref": "J21",
+     "value": "Ext sync mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "2",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 90.45,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R31.2",
+     "ref": "R31",
+     "value": "47",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 265.1,
+     "y_mm": 90.45,
+     "path_len_from_root_mm": 3.4,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 11.9,
+     "frac_gap_lt_0p35mm": 0.653,
+     "frac_gap_lt_0p6mm": 0.796,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "EXT_SYNC_TERM": {
+   "root": "J21.3",
+   "total_len_mm": 4.015,
+   "via_count": 0,
+   "segment_count": 1,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J21.3",
+     "b": "R32.1",
+     "len_mm": 4.015,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.015
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J21.3",
+     "ref": "J21",
+     "value": "Ext sync mode",
+     "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "",
+     "smd": false,
+     "x_mm": 268.5,
+     "y_mm": 92.99,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R32.1",
+     "ref": "R32",
+     "value": "82",
+     "footprint": "R_2512_6332Metric_Pad1.40x3.35mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 268.5,
+     "y_mm": 97.005,
+     "path_len_from_root_mm": 4.015,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.02,
+     "frac_gap_lt_0p35mm": 0.294,
+     "frac_gap_lt_0p6mm": 0.529,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TRIG_N": {
+   "root": "U5.4",
+   "total_len_mm": 25.575,
+   "via_count": 0,
+   "segment_count": 15,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "BP0",
+     "b": "U6.1",
+     "len_mm": 4.115,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.115
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U6.3",
+     "len_mm": 1.575,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.575
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U6.5",
+     "len_mm": 4.115,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.115
+      }
+     ]
+    },
+    {
+     "a": "BP1",
+     "b": "BP0",
+     "len_mm": 1.8,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.8
+      }
+     ]
+    },
+    {
+     "a": "U6.13",
+     "b": "BP1",
+     "len_mm": 2.845,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 2.845
+      }
+     ]
+    },
+    {
+     "a": "BP1",
+     "b": "BP2",
+     "len_mm": 1.27,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.27
+      }
+     ]
+    },
+    {
+     "a": "U5.4",
+     "b": "U6.13",
+     "len_mm": 4.165,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.165
+      }
+     ]
+    },
+    {
+     "a": "BP2",
+     "b": "U6.9",
+     "len_mm": 4.115,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.115
+      }
+     ]
+    },
+    {
+     "a": "BP2",
+     "b": "U6.11",
+     "len_mm": 1.575,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.575
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "U5.4",
+     "ref": "U5",
+     "value": "74LVC1G04",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "4",
+     "function": "Y",
+     "smd": true,
+     "x_mm": 201.65,
+     "y_mm": 89.75,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.1",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "1",
+     "function": "1A",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 88.49,
+     "path_len_from_root_mm": 12.925,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.11",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "11",
+     "function": "5A",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 92.3,
+     "path_len_from_root_mm": 9.855,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.13",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "13",
+     "function": "6A",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 89.76,
+     "path_len_from_root_mm": 4.165,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.3",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "3",
+     "function": "2A",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 91.03,
+     "path_len_from_root_mm": 10.385,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.5",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "5",
+     "function": "3A",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 93.57,
+     "path_len_from_root_mm": 12.925,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.9",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "9",
+     "function": "4A",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 94.84,
+     "path_len_from_root_mm": 12.395,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 7,
+   "branch_points": {
+    "BP0": [
+     194.1,
+     91.03
+    ],
+    "BP1": [
+     195.9,
+     91.03
+    ],
+    "BP2": [
+     195.9,
+     92.3
+    ]
+   },
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 25.59,
+     "frac_gap_lt_0p35mm": 0.568,
+     "frac_gap_lt_0p6mm": 0.788,
+     "frac_gap_lt_1mm": 0.894
+    }
+   }
+  },
+  "Trigger1": {
+   "root": "U6.2",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 7,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.2",
+     "b": "R58.2",
+     "len_mm": 58.6163,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 58.6163
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R58.2",
+     "ref": "R58",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 150.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 58.6163,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.2",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "2",
+     "function": "1Y",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 89.76,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.942,
+     "frac_gap_lt_0p6mm": 0.971,
+     "frac_gap_lt_1mm": 0.996
+    }
+   }
+  },
+  "Trigger2": {
+   "root": "U6.4",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 24,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.4",
+     "b": "R59.2",
+     "len_mm": 58.6163,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 58.6163
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R59.2",
+     "ref": "R59",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 165.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 58.6163,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.4",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "4",
+     "function": "2Y",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 92.3,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.509,
+     "frac_gap_lt_0p6mm": 0.54,
+     "frac_gap_lt_1mm": 0.96
+    }
+   }
+  },
+  "Trigger3": {
+   "root": "U6.6",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 40,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.6",
+     "b": "R60.2",
+     "len_mm": 57.4913,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 57.4913
+      }
+     ]
+    },
+    {
+     "a": "U6.6",
+     "b": "U6.6",
+     "len_mm": 1.125,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.125
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R60.2",
+     "ref": "R60",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 180.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 57.4913,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.6",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "6",
+     "function": "3Y",
+     "smd": true,
+     "x_mm": 192.525,
+     "y_mm": 94.84,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.452,
+     "frac_gap_lt_0p6mm": 0.507,
+     "frac_gap_lt_1mm": 0.696
+    }
+   }
+  },
+  "Trigger4": {
+   "root": "U6.8",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 38,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.8",
+     "b": "R61.2",
+     "len_mm": 57.4913,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 57.4913
+      }
+     ]
+    },
+    {
+     "a": "U6.8",
+     "b": "U6.8",
+     "len_mm": 1.125,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.125
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R61.2",
+     "ref": "R61",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 195.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 57.4913,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.8",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "8",
+     "function": "4Y",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 96.11,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.405,
+     "frac_gap_lt_0p6mm": 0.494,
+     "frac_gap_lt_1mm": 0.738
+    }
+   }
+  },
+  "Trigger5": {
+   "root": "U6.10",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 32,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.10",
+     "b": "R62.2",
+     "len_mm": 58.6163,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 58.6163
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R62.2",
+     "ref": "R62",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 210.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 58.6163,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.10",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "10",
+     "function": "5Y",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 93.57,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.464,
+     "frac_gap_lt_0p6mm": 0.506,
+     "frac_gap_lt_1mm": 0.789
+    }
+   }
+  },
+  "Trigger6": {
+   "root": "U6.12",
+   "total_len_mm": 58.6163,
+   "via_count": 0,
+   "segment_count": 25,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U6.12",
+     "b": "R78.1",
+     "len_mm": 5.9021,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 5.9021
+      }
+     ]
+    },
+    {
+     "a": "R78.1",
+     "b": "R63.2",
+     "len_mm": 52.7142,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 3.3
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 49.4142
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R63.2",
+     "ref": "R63",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 225.27,
+     "y_mm": 107.0,
+     "path_len_from_root_mm": 58.6163,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R78.1",
+     "ref": "R78",
+     "value": "750",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 200.6,
+     "y_mm": 94.6,
+     "path_len_from_root_mm": 5.9021,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U6.12",
+     "ref": "U6",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "12",
+     "function": "6Y",
+     "smd": true,
+     "x_mm": 197.475,
+     "y_mm": 91.03,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 58.62,
+     "frac_gap_lt_0p35mm": 0.766,
+     "frac_gap_lt_0p6mm": 0.819,
+     "frac_gap_lt_1mm": 0.96
+    }
+   }
+  },
+  "SYNC_N": {
+   "root": "U1.4",
+   "total_len_mm": 27.9785,
+   "via_count": 0,
+   "segment_count": 16,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.1",
+     "b": "BP0",
+     "len_mm": 4.165,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.165
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U2.5",
+     "len_mm": 4.165,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.165
+      }
+     ]
+    },
+    {
+     "a": "BP0",
+     "b": "U2.3",
+     "len_mm": 1.625,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.625
+      }
+     ]
+    },
+    {
+     "a": "U2.13",
+     "b": "U2.1",
+     "len_mm": 5.8685,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 5.8685
+      }
+     ]
+    },
+    {
+     "a": "BP1",
+     "b": "U2.13",
+     "len_mm": 4.115,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.115
+      }
+     ]
+    },
+    {
+     "a": "BP1",
+     "b": "U2.11",
+     "len_mm": 1.625,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.625
+      }
+     ]
+    },
+    {
+     "a": "U1.4",
+     "b": "BP1",
+     "len_mm": 2.25,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 2.25
+      }
+     ]
+    },
+    {
+     "a": "BP1",
+     "b": "U2.9",
+     "len_mm": 4.165,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.165
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "U1.4",
+     "ref": "U1",
+     "value": "74LVC1G04",
+     "footprint": "SOT-23-5_HandSoldering",
+     "pin": "4",
+     "function": "Y",
+     "smd": true,
+     "x_mm": 184.85,
+     "y_mm": 80.55,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.1",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "1",
+     "function": "1A",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 76.79,
+     "path_len_from_root_mm": 12.2335,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.11",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "11",
+     "function": "5A",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 80.6,
+     "path_len_from_root_mm": 3.875,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.13",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "13",
+     "function": "6A",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 78.06,
+     "path_len_from_root_mm": 6.365,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.3",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "3",
+     "function": "2A",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 79.33,
+     "path_len_from_root_mm": 18.0235,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.5",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "5",
+     "function": "3A",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 81.87,
+     "path_len_from_root_mm": 20.5635,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U2.9",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "9",
+     "function": "4A",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 83.14,
+     "path_len_from_root_mm": 6.415,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 7,
+   "branch_points": {
+    "BP0": [
+     174.4,
+     79.33
+    ],
+    "BP1": [
+     182.6,
+     80.6
+    ]
+   },
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 28.03,
+     "frac_gap_lt_0p35mm": 0.541,
+     "frac_gap_lt_0p6mm": 0.758,
+     "frac_gap_lt_1mm": 0.856
+    }
+   }
+  },
+  "Sync1": {
+   "root": "U2.2",
+   "total_len_mm": 102.4863,
+   "via_count": 2,
+   "segment_count": 14,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.2",
+     "b": "R52.1",
+     "len_mm": 102.4863,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 11.3628
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 88.9195
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R52.1",
+     "ref": "R52",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 138.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 102.4863,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.2",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "2",
+     "function": "1Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 78.06,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 13.57,
+     "frac_gap_lt_0p35mm": 0.08,
+     "frac_gap_lt_0p6mm": 0.129,
+     "frac_gap_lt_1mm": 0.162
+    },
+    "B.Cu": {
+     "len_mm": 88.92,
+     "frac_gap_lt_0p35mm": 0.585,
+     "frac_gap_lt_0p6mm": 0.596,
+     "frac_gap_lt_1mm": 0.606
+    }
+   }
+  },
+  "Sync2": {
+   "root": "U2.4",
+   "total_len_mm": 102.4863,
+   "via_count": 2,
+   "segment_count": 47,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.4",
+     "b": "R53.1",
+     "len_mm": 102.4863,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 8.7042
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 91.5782
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R53.1",
+     "ref": "R53",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 153.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 102.4863,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.4",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "4",
+     "function": "2Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 80.6,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 10.91,
+     "frac_gap_lt_0p35mm": 0.1,
+     "frac_gap_lt_0p6mm": 0.16,
+     "frac_gap_lt_1mm": 0.401
+    },
+    "B.Cu": {
+     "len_mm": 91.58,
+     "frac_gap_lt_0p35mm": 0.373,
+     "frac_gap_lt_0p6mm": 0.415,
+     "frac_gap_lt_1mm": 0.846
+    }
+   }
+  },
+  "Sync3": {
+   "root": "U2.6",
+   "total_len_mm": 101.3363,
+   "via_count": 2,
+   "segment_count": 47,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.6",
+     "b": "R54.1",
+     "len_mm": 101.3363,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 4.8955
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 94.2368
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R54.1",
+     "ref": "R54",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 168.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 101.3363,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.6",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "6",
+     "function": "3Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 83.14,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "U2.6",
+     "len_mm": 0.85,
+     "layer": "F.Cu",
+     "width_mm": 0.2
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.85,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 8.25,
+     "frac_gap_lt_0p35mm": 0.436,
+     "frac_gap_lt_0p6mm": 0.591,
+     "frac_gap_lt_1mm": 0.755
+    },
+    "B.Cu": {
+     "len_mm": 94.24,
+     "frac_gap_lt_0p35mm": 0.528,
+     "frac_gap_lt_0p6mm": 0.594,
+     "frac_gap_lt_1mm": 0.753
+    }
+   }
+  },
+  "Sync4": {
+   "root": "U2.8",
+   "total_len_mm": 102.1863,
+   "via_count": 2,
+   "segment_count": 95,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.8",
+     "b": "U2.8",
+     "len_mm": 1.055,
+     "layer": "F.Cu",
+     "width_mm": 0.2,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 1.055
+      }
+     ]
+    },
+    {
+     "a": "U2.8",
+     "b": "R55.1",
+     "len_mm": 101.1313,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 3.5406
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 95.3867
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R55.1",
+     "ref": "R55",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 183.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 101.1313,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.8",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "8",
+     "function": "4Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 84.41,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.1,
+     "frac_gap_lt_0p35mm": 0.506,
+     "frac_gap_lt_0p6mm": 0.805,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 95.39,
+     "frac_gap_lt_0p35mm": 0.396,
+     "frac_gap_lt_0p6mm": 0.418,
+     "frac_gap_lt_1mm": 0.473
+    }
+   }
+  },
+  "Sync5": {
+   "root": "U2.10",
+   "total_len_mm": 102.4863,
+   "via_count": 2,
+   "segment_count": 47,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.10",
+     "b": "R56.1",
+     "len_mm": 102.4863,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 7.4342
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 92.8482
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R56.1",
+     "ref": "R56",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 198.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 102.4863,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.10",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "10",
+     "function": "5Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 81.87,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 9.64,
+     "frac_gap_lt_0p35mm": 0.113,
+     "frac_gap_lt_0p6mm": 0.181,
+     "frac_gap_lt_1mm": 0.454
+    },
+    "B.Cu": {
+     "len_mm": 92.85,
+     "frac_gap_lt_0p35mm": 0.36,
+     "frac_gap_lt_0p6mm": 0.402,
+     "frac_gap_lt_1mm": 0.769
+    }
+   }
+  },
+  "Sync6": {
+   "root": "U2.12",
+   "total_len_mm": 102.4863,
+   "via_count": 2,
+   "segment_count": 23,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U2.12",
+     "b": "R57.1",
+     "len_mm": 102.4863,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.2,
+       "len_mm": 10.0928
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 90.1895
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.204
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R57.1",
+     "ref": "R57",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 213.27,
+     "y_mm": 118.88,
+     "path_len_from_root_mm": 102.4863,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U2.12",
+     "ref": "U2",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "12",
+     "function": "6Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 79.33,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 12.3,
+     "frac_gap_lt_0p35mm": 0.088,
+     "frac_gap_lt_0p6mm": 0.142,
+     "frac_gap_lt_1mm": 0.179
+    },
+    "B.Cu": {
+     "len_mm": 90.19,
+     "frac_gap_lt_0p35mm": 0.58,
+     "frac_gap_lt_0p6mm": 0.602,
+     "frac_gap_lt_1mm": 0.612
+    }
+   }
+  },
+  "Trigger1_C": {
+   "root": "R58.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R58.1",
+     "b": "J1.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J1.4",
+     "ref": "J1",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 145.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R58.1",
+     "ref": "R58",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 150.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J1.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Trigger2_C": {
+   "root": "R59.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R59.1",
+     "b": "J2.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J2.4",
+     "ref": "J2",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 160.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R59.1",
+     "ref": "R59",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 165.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J2.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Trigger3_C": {
+   "root": "R60.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R60.1",
+     "b": "J3.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J3.4",
+     "ref": "J3",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 175.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R60.1",
+     "ref": "R60",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 180.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J3.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Trigger4_C": {
+   "root": "R61.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R61.1",
+     "b": "J4.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J4.4",
+     "ref": "J4",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 190.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R61.1",
+     "ref": "R61",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 195.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J4.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Trigger5_C": {
+   "root": "R62.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R62.1",
+     "b": "J5.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J5.4",
+     "ref": "J5",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 205.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R62.1",
+     "ref": "R62",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 210.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J5.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Trigger6_C": {
+   "root": "R63.1",
+   "total_len_mm": 6.6892,
+   "via_count": 0,
+   "segment_count": 2,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R63.1",
+     "b": "J6.4",
+     "len_mm": 6.6892,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 6.6892
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J6.4",
+     "ref": "J6",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "4",
+     "function": "Pin_4",
+     "smd": false,
+     "x_mm": 220.54,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 6.6892,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R63.1",
+     "ref": "R63",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 225.27,
+     "y_mm": 109.0,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J6.4",
+     "len_mm": 0.31,
+     "layer": "F.Cu",
+     "width_mm": 0.3
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.31,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 7.0,
+     "frac_gap_lt_0p35mm": 0.779,
+     "frac_gap_lt_0p6mm": 0.92,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync1_C": {
+   "root": "R52.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R52.2",
+     "b": "J1.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J1.5",
+     "b": "J1.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J1.5",
+     "ref": "J1",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 143.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R52.2",
+     "ref": "R52",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 138.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync2_C": {
+   "root": "R53.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R53.2",
+     "b": "J2.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J2.5",
+     "b": "J2.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J2.5",
+     "ref": "J2",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 158.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R53.2",
+     "ref": "R53",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 153.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync3_C": {
+   "root": "R54.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R54.2",
+     "b": "J3.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J3.5",
+     "b": "J3.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J3.5",
+     "ref": "J3",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 173.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R54.2",
+     "ref": "R54",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 168.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync4_C": {
+   "root": "R55.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R55.2",
+     "b": "J4.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J4.5",
+     "b": "J4.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J4.5",
+     "ref": "J4",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 188.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R55.2",
+     "ref": "R55",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 183.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync5_C": {
+   "root": "R56.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R56.2",
+     "b": "J5.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J5.5",
+     "b": "J5.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J5.5",
+     "ref": "J5",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 203.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R56.2",
+     "ref": "R56",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 198.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "Sync6_C": {
+   "root": "R57.2",
+   "total_len_mm": 4.8543,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R57.2",
+     "b": "J6.5",
+     "len_mm": 3.9543,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 3.9543
+      }
+     ]
+    },
+    {
+     "a": "J6.5",
+     "b": "J6.5",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J6.5",
+     "ref": "J6",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "5",
+     "function": "Pin_5",
+     "smd": false,
+     "x_mm": 218.0,
+     "y_mm": 116.58,
+     "path_len_from_root_mm": 3.9543,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R57.2",
+     "ref": "R57",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 213.27,
+     "y_mm": 116.88,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 4.85,
+     "frac_gap_lt_0p35mm": 0.621,
+     "frac_gap_lt_0p6mm": 0.81,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN1": {
+   "root": "U4.2",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 5,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.2",
+     "b": "R64.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.725
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 56.8771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R64.1",
+     "ref": "R64",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 138.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.2",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "2",
+     "function": "1Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 89.76,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.73,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 56.88,
+     "frac_gap_lt_0p35mm": 0.991,
+     "frac_gap_lt_0p6mm": 1.0,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN2": {
+   "root": "U4.4",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 22,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.4",
+     "b": "R65.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.725
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 56.8771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R65.1",
+     "ref": "R65",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 153.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.4",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "4",
+     "function": "2Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 92.3,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.73,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 56.88,
+     "frac_gap_lt_0p35mm": 0.843,
+     "frac_gap_lt_0p6mm": 0.869,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN3": {
+   "root": "U4.6",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 38,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.6",
+     "b": "R66.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.725
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 56.8771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R66.1",
+     "ref": "R66",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 168.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.6",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "6",
+     "function": "3Y",
+     "smd": true,
+     "x_mm": 176.025,
+     "y_mm": 94.84,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.73,
+     "frac_gap_lt_0p35mm": 0.431,
+     "frac_gap_lt_0p6mm": 0.748,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 56.88,
+     "frac_gap_lt_0p35mm": 0.547,
+     "frac_gap_lt_0p6mm": 0.607,
+     "frac_gap_lt_1mm": 0.808
+    }
+   }
+  },
+  "TDRSTN4": {
+   "root": "U4.8",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 38,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.8",
+     "b": "R67.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.525
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 57.0771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R67.1",
+     "ref": "R67",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 183.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.8",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "8",
+     "function": "4Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 96.11,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.53,
+     "frac_gap_lt_0p35mm": 0.315,
+     "frac_gap_lt_0p6mm": 0.874,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 57.08,
+     "frac_gap_lt_0p35mm": 0.405,
+     "frac_gap_lt_0p6mm": 0.451,
+     "frac_gap_lt_1mm": 0.655
+    }
+   }
+  },
+  "TDRSTN5": {
+   "root": "U4.10",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 30,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.10",
+     "b": "R68.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.525
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 57.0771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R68.1",
+     "ref": "R68",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 198.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.10",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "10",
+     "function": "5Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 93.57,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.53,
+     "frac_gap_lt_0p35mm": 0.315,
+     "frac_gap_lt_0p6mm": 0.689,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 57.08,
+     "frac_gap_lt_0p35mm": 0.72,
+     "frac_gap_lt_0p6mm": 0.762,
+     "frac_gap_lt_1mm": 0.915
+    }
+   }
+  },
+  "TDRSTN6": {
+   "root": "U4.12",
+   "total_len_mm": 60.6021,
+   "via_count": 2,
+   "segment_count": 14,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "U4.12",
+     "b": "R69.1",
+     "len_mm": 60.6021,
+     "layer": "B.Cu+F.Cu",
+     "width_mm": 0.3,
+     "vias": 2,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 1.525
+      },
+      {
+       "layer": "B.Cu",
+       "width_mm": 0.3,
+       "len_mm": 57.0771
+      },
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 2.0
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "R69.1",
+     "ref": "R69",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 213.27,
+     "y_mm": 112.9,
+     "path_len_from_root_mm": 60.6021,
+     "path_vias_from_root": 2
+    },
+    {
+     "pad": "U4.12",
+     "ref": "U4",
+     "value": "SN74LVC04AD",
+     "footprint": "SOIC127P600X175-14N",
+     "pin": "12",
+     "function": "6Y",
+     "smd": true,
+     "x_mm": 180.975,
+     "y_mm": 91.03,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 3.53,
+     "frac_gap_lt_0p35mm": 0.315,
+     "frac_gap_lt_0p6mm": 0.689,
+     "frac_gap_lt_1mm": 1.0
+    },
+    "B.Cu": {
+     "len_mm": 57.08,
+     "frac_gap_lt_0p35mm": 0.992,
+     "frac_gap_lt_0p6mm": 1.0,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN1_C": {
+   "root": "R64.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R64.2",
+     "b": "J1.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J1.3",
+     "b": "J1.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J1.3",
+     "ref": "J1",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 143.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R64.2",
+     "ref": "R64",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 138.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN2_C": {
+   "root": "R65.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R65.2",
+     "b": "J2.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J2.3",
+     "b": "J2.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J2.3",
+     "ref": "J2",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 158.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R65.2",
+     "ref": "R65",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 153.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN3_C": {
+   "root": "R66.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R66.2",
+     "b": "J3.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J3.3",
+     "b": "J3.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J3.3",
+     "ref": "J3",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 173.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R66.2",
+     "ref": "R66",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 168.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN4_C": {
+   "root": "R67.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R67.2",
+     "b": "J4.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J4.3",
+     "b": "J4.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J4.3",
+     "ref": "J4",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 188.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R67.2",
+     "ref": "R67",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 183.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN5_C": {
+   "root": "R68.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R68.2",
+     "b": "J5.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J5.3",
+     "b": "J5.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J5.3",
+     "ref": "J5",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 203.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R68.2",
+     "ref": "R68",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 198.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "TDRSTN6_C": {
+   "root": "R69.2",
+   "total_len_mm": 5.0862,
+   "via_count": 0,
+   "segment_count": 3,
+   "components": 1,
+   "independent_loops": 1,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "R69.2",
+     "b": "J6.3",
+     "len_mm": 4.1862,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 4.1862
+      }
+     ]
+    },
+    {
+     "a": "J6.3",
+     "b": "J6.3",
+     "len_mm": 0.9,
+     "layer": "F.Cu",
+     "width_mm": 0.3,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.3,
+       "len_mm": 0.9
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J6.3",
+     "ref": "J6",
+     "value": "Conn_02x05_Odd_Even",
+     "footprint": "IDC-Header_2x05_P2.54mm_Vertical",
+     "pin": "3",
+     "function": "Pin_3",
+     "smd": false,
+     "x_mm": 218.0,
+     "y_mm": 114.04,
+     "path_len_from_root_mm": 4.1862,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R69.2",
+     "ref": "R69",
+     "value": "47",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "2",
+     "function": "",
+     "smd": true,
+     "x_mm": 213.27,
+     "y_mm": 114.9,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0,
+   "kicad_pad_count": 2,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 5.09,
+     "frac_gap_lt_0p35mm": 0.677,
+     "frac_gap_lt_0p6mm": 0.814,
+     "frac_gap_lt_1mm": 1.0
+    }
+   }
+  },
+  "EXT_SYNC_GPIO": {
+   "root": "J14.12",
+   "total_len_mm": 118.4181,
+   "via_count": 0,
+   "segment_count": 25,
+   "components": 1,
+   "independent_loops": 0,
+   "unreached_pads": [],
+   "edges": [
+    {
+     "a": "J14.12",
+     "b": "R77.1",
+     "len_mm": 113.3725,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 113.3725
+      }
+     ]
+    },
+    {
+     "a": "R77.1",
+     "b": "U19.2",
+     "len_mm": 5.0456,
+     "layer": "F.Cu",
+     "width_mm": 0.25,
+     "vias": 0,
+     "runs": [
+      {
+       "layer": "F.Cu",
+       "width_mm": 0.25,
+       "len_mm": 5.0456
+      }
+     ]
+    }
+   ],
+   "pads": [
+    {
+     "pad": "J14.12",
+     "ref": "J14",
+     "value": "Pico Socket A",
+     "footprint": "PinSocket_1x20_P2.54mm_Vertical",
+     "pin": "12",
+     "function": "Pico pin 12 = GP9",
+     "smd": false,
+     "x_mm": 160.325,
+     "y_mm": 59.39,
+     "path_len_from_root_mm": 0.0,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "R77.1",
+     "ref": "R77",
+     "value": "4.7k",
+     "footprint": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+     "pin": "1",
+     "function": "",
+     "smd": true,
+     "x_mm": 236.0,
+     "y_mm": 99.6,
+     "path_len_from_root_mm": 113.3725,
+     "path_vias_from_root": 0
+    },
+    {
+     "pad": "U19.2",
+     "ref": "U19",
+     "value": "UCC27524",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "pin": "2",
+     "function": "INA",
+     "smd": true,
+     "x_mm": 240.425,
+     "y_mm": 97.165,
+     "path_len_from_root_mm": 118.4181,
+     "path_vias_from_root": 0
+    }
+   ],
+   "pad_internal_copper": [
+    {
+     "pad": "J14.12",
+     "len_mm": 0.1172,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "R77.1",
+     "len_mm": 0.4,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "R77.1",
+     "len_mm": 0.2,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    },
+    {
+     "pad": "U19.2",
+     "len_mm": 0.1298,
+     "layer": "F.Cu",
+     "width_mm": 0.25
+    }
+   ],
+   "duplicate_overlap_pieces_removed": 0,
+   "pad_internal_len_mm": 0.847,
+   "kicad_pad_count": 3,
+   "branch_points": {},
+   "gnd_pour_edge_gap": {
+    "F.Cu": {
+     "len_mm": 119.27,
+     "frac_gap_lt_0p35mm": 0.686,
+     "frac_gap_lt_0p6mm": 0.746,
+     "frac_gap_lt_1mm": 0.883
+    }
+   }
+  }
+ }
+}

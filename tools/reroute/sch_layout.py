@@ -72,6 +72,41 @@ s.new_part('R76', 'R10', 'Device:R_Small', '100k', R08, 'Pulls VBUS_SW to GND wh
 s.new_part('C40', 'C11', 'Device:C', '1uF', C08, 'U16 input capacitor, at the pin', {'1': '+5V_PD', '2': 'GND'})
 s.new_part('C41', 'C11', 'Device:C', '1uF', C08, 'U16 output capacitor, at the pin', {'1': '+5V', '2': 'GND'})
 s.new_part('C42', 'C4', 'Device:C', '0.1uF', C08, 'U10 supply capacitor', {'1': '+5V', '2': 'GND'})
+# ---- Trigger selection in firmware: J10 and R19 are removed --------------------------------------------
+# GP11 drives the camera trigger buffer U5 directly. U19 (External Sync Out) has its own pin, GP9.
+assert nets[('U19', '2')] == 'PWM_TRIG_TAP' and nets[('J14', '12')].startswith('unconnected-')
+s.remove_part('J10')
+s.remove_part('R19')
+for k in [k for k in s.nets if k[0] in ('J10', 'R19')]:
+    del s.nets[k]
+s.nets[('U5', '2')] = s.nets[('R9', '1')] = 'PWM_Trig'
+s.nets[('U19', '2')] = s.nets[('J14', '12')] = 'EXT_SYNC_GPIO'
+s.new_part('R77', 'R9', 'Device:R_Small', '4.7k', R08, 'Pull-down on EXT_SYNC_GPIO: holds the U19 input low before GP9 is driven',
+           {'1': 'EXT_SYNC_GPIO', '2': 'GND'})
+# Pull-downs on the four Pico pulse pins: 4.7k. RP2350 erratum E9 (stepping A2) needs 8.2k or less to hold
+# a pin low while its input buffer is on (RP2350 datasheet, appendix D.5.1).
+s.set_value('R9', '4.7k', 'Pull-down on PWM_Trig: holds the U5 input low before GP11 is driven')
+s.set_value('R17', '4.7k')
+s.set_value('R18', '4.7k')
+# ---- J12 self-calibration: phase detector between the J12 driver output and camera trigger line 6 -----------
+# U26 (XOR, supply +VCAM) is high while the two signals differ. R81 and C46 give the average to the Pico ADC
+# (GP26, J15 pad 10). The firmware steps the J12 offset and finds the setting where the average is lowest.
+assert nets[('J15', '10')].startswith('unconnected-')
+xor = s.add_lib(SYMS + '74xGxx.kicad_sym', '74LVC1G86', '74xGxx')
+s.new_part('U26', 'U5', xor, '74LVC1G86', 'Package_TO_SOT_SMD:SOT-23-5_HandSoldering',
+           'J12 calibration phase detector: camera trigger 6 XOR J12 driver output',
+           {'1': 'CAL_TRIG', '2': 'CAL_SYNC', '3': 'GND', '4': 'CAL_PD', '5': '+VCAM'})
+s.new_part('C43', 'C4', 'Device:C', '0.1uF', C08, 'U26 supply capacitor', {'1': '+VCAM', '2': 'GND'})
+s.new_part('R78', 'R9', 'Device:R_Small', '750', R08, 'Isolates the U26 input from camera trigger line 6',
+           {'1': 'Trigger6', '2': 'CAL_TRIG'})
+s.new_part('R79', 'R9', 'Device:R_Small', '10k', R08, 'J12 driver output to U26: divider, top', {'1': 'EXT_SYNC_DRIVE_RAW', '2': 'CAL_DIV'})
+s.new_part('C44', 'C31', 'Device:C', '12pF', C08, 'J12 driver output to U26: divider compensation, top', {'1': 'EXT_SYNC_DRIVE_RAW', '2': 'CAL_DIV'})
+s.new_part('R80', 'R9', 'Device:R_Small', '4.7k', R08, 'J12 driver output to U26: divider, bottom', {'1': 'CAL_DIV', '2': 'GND'})
+s.new_part('C45', 'C31', 'Device:C', '12pF', C08, 'J12 driver output to U26: divider compensation, bottom', {'1': 'CAL_DIV', '2': 'GND'})
+s.new_part('R82', 'R9', 'Device:R_Small', '47', R08, 'Series resistor of the CAL_SYNC track, at the divider', {'1': 'CAL_DIV', '2': 'CAL_SYNC'})
+s.new_part('R81', 'R9', 'Device:R_Small', '10k', R08, 'Phase detector filter (1 ms with C46)', {'1': 'CAL_PD', '2': 'CAL_ADC'})
+s.new_part('C46', 'C4', 'Device:C', '0.1uF', C08, 'Phase detector filter, at the Pico ADC pin', {'1': 'CAL_ADC', '2': 'GND'})
+s.nets[('J15', '10')] = 'CAL_ADC'
 s.new_part('C39', 'C11', 'Device:C', '1uF', C08, 'Q3 gate to source: slow turn-on (about 3.4 ms)', {'1': 'VBUS_PD', '2': GATE})
 
 U = 2.54
@@ -240,15 +275,47 @@ s.place('C5', ax + 11 * U, uy + 9 * U)
 s.place('C42', ux - 4 * U, uy + 11 * U)
 s.text(ux - 2 * U, uy + 13 * U, 'C42 is at U10.', 1.0)
 tx, ty = P(142, 213)
-s.place('J10', tx, ty)
-s.place('R19', tx + 9 * U, ty - U, 270)
-s.wire('J10.1', 'R19.2')
-s.wire('J10.2', (tx + 24 * U, ty))
-s.label((tx + 24 * U, ty), 'PWM_TRIG_TAP', 'r')
-s.place('R9', tx + 22 * U, ty + 2 * U)
-s.wire('R9.1', (None, ty))
-s.txt('J10', (-1, -6), (-1, 6.5))
-s.text(tx + 80, ty + 2, 'J10 camera trigger source:\n1-2 = Laser 1 pulse, 2-3 = marker (PWM_Trig)', 1.0)
+s.place('R9', tx + 4 * U, ty + 2 * U)
+s.wire('R9.1', (None, ty), (tx + 12 * U, ty))
+s.label((tx + 12 * U, ty), 'PWM_Trig', 'r')
+s.place('R77', tx + 30 * U, ty + 2 * U)
+s.wire('R77.1', (None, ty), (tx + 38 * U, ty))
+s.label((tx + 38 * U, ty), 'EXT_SYNC_GPIO', 'r')
+cx, cy = P(541.02, 334)
+s.frame(476, 304, 579, 368, 'J12 SELF-CALIBRATION (phase detector)')
+s.place('U26', cx, cy)
+s.place('C43', cx + 6 * U, cy - 6 * U)
+p1, p2, p4 = s.pp('U26.1'), s.pp('U26.2'), s.pp('U26.4')
+s.place('R78', p1[0] - 7 * U, p1[1], 90)
+s.wire('R78.2', 'U26.1')
+s.label('R78.1', 'Trigger6', 'l')
+nx = p2[0] - 11 * U                                  # the CAL_SYNC node of the divider
+rx = nx - 4.5 * U                                    # the EXT_SYNC_DRIVE_RAW node
+s.place('R79', nx - 2 * U, p2[1], 90)
+s.place('R82', p2[0] - 5 * U, p2[1], 90)
+s.wire('R79.2', 'R82.1')
+s.wire('R82.2', 'U26.2')
+s.wire('R79.1', (rx, p2[1]))
+s.label((rx, p2[1]), 'EXT_SYNC_DRIVE_RAW', 'd')
+s.place('C44', nx - 2 * U, p2[1] + 3 * U, 90)
+s.wire('C44.1', (None, p2[1]))
+s.wire('C44.2', (nx, None), (None, p2[1]))
+s.place('R80', nx, p2[1] + 6 * U)
+s.wire((nx, p2[1] + 3 * U), 'R80.1')
+s.place('C45', nx + 5 * U, p2[1] + 6 * U)
+s.wire('C45.1', (None, p2[1] + 4 * U), (nx, None))
+s.place('R81', p4[0] + 5 * U, p4[1], 90)
+s.wire('U26.4', 'R81.1')
+ax = p4[0] + 7 * U
+s.wire('R81.2', (ax, p4[1]))
+s.label((ax, p4[1]), 'CAL_ADC', 'u')
+s.place('C46', ax, p4[1] + 3 * U)
+s.wire('C46.1', (ax, p4[1]))
+for r in ('R78', 'R79', 'R81', 'R82'):                       # texts to the left: clear of the net label
+    s.txt(r, (-3.9, -2.0), (0.8, -2.0))
+s.txt('C44', (-2.9, 3.3), (2.5, 3.3))
+s.txt('C46', (-4.4, -1.1), (-5.0, 1.1))
+s.text(480, 364, 'CAL_ADC: Pico GP26 (J15 pad 10).', 1.0)
 
 # =================================================================================================
 # Row C: output drivers and output stages
@@ -346,7 +413,7 @@ s.flag((qx + 4 * U, ry))
 s.txt('Q3', (-3.5, -5.2), ('L', 0, -5.2))
 s.txt('J17', ('L', -10.2, -14.5), ('L', -10.2, 22.5))
 s.txt('U25', (5, -1.1), (5.5, 1.1))
-s.text(qx + 3 * U, ry + 5 * U, 'Q3 goes on at VBUS_PD = 13.3 V\nand off at 12.9 V (R75 gives\nthe hysteresis). VBUS_SW feeds\nU17 (+12V) and U24 (fan).', 1.0)
+s.text(qx + 3 * U, ry + 5 * U, 'Q3: on at VBUS_PD = 13.3 V,\noff at 12.9 V.', 1.0)
 
 # =================================================================================================
 # Row D: +5 V
@@ -515,5 +582,10 @@ errs = s.finalize()
 for e in errs:
     print('ERROR', e)
 s.write(DST)
+import re
+_t = open(DST).read()
+_t = re.sub(r'(\(title_block.*?\(date ")[^"]+(")', r'\g<1>2026-12-04\2', _t, count=1, flags=re.S)
+_t = re.sub(r'(\(title_block.*?\(rev ")[^"]+(")', r'\g<1>3\2', _t, count=1, flags=re.S)
+open(DST, 'w').write(_t)
 print('pins without wire: labels %d, power %d, nc %d' % (len(s.labels), len(s.pwrs), len(s.ncs)))
 sys.exit(1 if errs else 0)

@@ -123,6 +123,8 @@ const char *errorText(int code) {
         case -224: return "Illegal parameter value";
         case -240: return "Hardware error";
         case -241: return "Hardware missing";
+        case -314: return "Save/recall memory lost";
+        case -340: return "Calibration failed";
         case -350: return "Queue overflow";
         case -363: return "Input buffer overrun";
         case 101: return "Set-up not stored";
@@ -470,7 +472,7 @@ bool parseString(ScpiCtx &c, const ScpiParam &p, char *out, size_t max, const ch
 // ---------------------------------------------------------------- command tree
 namespace {
 
-enum class FieldKind : uint8_t { Time, Freq, Bool, PixGate };
+enum class FieldKind : uint8_t { Time, Freq, Bool, PixGate, TrigSource };
 
 struct FieldDesc {
     const char *header;  // short form, for the echo
@@ -488,9 +490,11 @@ const FieldDesc kFieldDescs[] = {
     {":PIX:GATE", &PulseParams::pixGate, FieldKind::PixGate, &RealizedTiming::pixGate},
     {":PIX:LEAD", &PulseParams::pixLeadNs, FieldKind::Time, &RealizedTiming::pixLeadCycles},
     {":PIX:LAG", &PulseParams::pixLagNs, FieldKind::Time, &RealizedTiming::pixLagCycles},
+    {":OUTP:TRIG:SOUR", &PulseParams::trigSource, FieldKind::TrigSource, &RealizedTiming::trigSource},
 };
 
 const char *const kPixGateNames[] = {"OFF", "ARM", "ALW"};  // short forms of OFF, ARMed, ALWays
+const char *const kTrigSourceNames[] = {"MARK", "CH1"};      // short form of MARKer; CH1
 
 }  // namespace
 
@@ -529,6 +533,11 @@ const ScpiCmd kCommands[] = {
     {":OUTPut[:STATe]", &Protocol::cmdOutput, kQ | kS, 0},
     {":OUTPut:COMBine", &Protocol::cmdField, kQ | kS, 4},
     {":OUTPut:PENDing", &Protocol::cmdPending, kQ, 0},
+    // camera trigger and External Sync Out (J12)
+    {":OUTPut:TRIGger:SOURce", &Protocol::cmdField, kQ | kS, 8},
+    {":OUTPut:EXTSync:OFFSet", &Protocol::cmdExtSyncOffset, kQ | kS, 0},
+    {":OUTPut:EXTSync:CALibrate", &Protocol::cmdExtSyncCal, kQ | kS, 0},
+    {":OUTPut:EXTSync:STORed", &Protocol::cmdExtSyncStored, kQ, 0},
     {":ABORt", &Protocol::cmdAbort, kS, 0},
     // camera pixel-reset gate
     {":PIXel:GATE", &Protocol::cmdField, kQ | kS, 5},
@@ -706,6 +715,9 @@ void printFieldValue(Print &out, const FieldDesc &f, uint32_t value, const Reali
         case FieldKind::PixGate:
             out.print(kPixGateNames[value < 3 ? value : 0]);
             break;
+        case FieldKind::TrigSource:
+            out.print(kTrigSourceNames[value < 2 ? value : 0]);
+            break;
     }
 }
 
@@ -740,7 +752,19 @@ void printFieldHint(Print &out, const FieldDesc &f, uint32_t value, const Realiz
                       : value == 1 ? F(" (pixels reset between pulse pairs while armed)")
                                    : F(" (pixels reset between pulse pairs, also while disarmed)"));
             break;
+        case FieldKind::TrigSource:
+            out.print(value == 0 ? F(" (camera trigger and Sync Out: the marker, also while disarmed)")
+                                 : F(" (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)"));
+            break;
     }
+}
+
+// A signed cycle count as a time in NR3 form.
+void printSignedSci(Print &out, int32_t cycles, uint32_t den) {
+    if (cycles < 0) {
+        out.print('-');
+    }
+    printSci(out, (uint64_t)(cycles < 0 ? -(int64_t)cycles : (int64_t)cycles), den);
 }
 
 }  // namespace
@@ -782,6 +806,15 @@ void Protocol::cmdField(ScpiCtx &c) {
             else if (paramIs(p, "DEF", "DEFAULT")) v = defaults.*(f.field);
             else {
                 error(c, -224, "use OFF, ARMed or ALWays");
+                return;
+            }
+            break;
+        case FieldKind::TrigSource:
+            if (paramIs(p, "MARK", "MARKER")) v = 0;
+            else if (paramIs(p, "CH1", nullptr)) v = 1;
+            else if (paramIs(p, "DEF", "DEFAULT")) v = defaults.*(f.field);
+            else {
+                error(c, -224, "use MARKer or CH1");
                 return;
             }
             break;
@@ -877,6 +910,166 @@ void Protocol::cmdPixWindow(ScpiCtx &c) {  // reset time per period, its start a
     printSci(*g_out, r.periodCycles - reset, r.clkHz);
 }
 
+// The External Sync Out offset: J12's edge after (+) or before (-) the camera trigger's
+// edge at the Pico pins. A board calibration: kept in flash, and *RST leaves it.
+void Protocol::cmdExtSyncOffset(ScpiCtx &c) {
+    if (c.query) {
+        if (!wantParams(c, 0)) return;
+        beginResponse(c);
+        if (realized_.clkHz) printSignedSci(*g_out, realized_.extSyncOffsetCycles, realized_.clkHz);
+        else {  // nothing is realized (the pulse hardware did not start): the value in the parameter set
+            const int64_t fs = params_->extSyncOffsetFs;
+            if (fs < 0) g_out->print('-');
+            printSci(*g_out, fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000000000000ULL);
+        }
+        return;
+    }
+    if (!wantParams(c, 1)) return;
+    const ScpiParam &p = c.params[0];
+    int64_t fs = 0;
+    if (paramIs(p, "DEF", "DEFAULT")) {
+        fs = PulseParams{}.extSyncOffsetFs;
+    } else if (paramIs(p, "MIN", "MINIMUM") || paramIs(p, "MAX", "MAXIMUM")) {
+        error(c, -224, "MINimum and MAXimum are not supported: give a value");
+        return;
+    } else if (p.n && isalpha((unsigned char)p.p[0])) {
+        error(c, -104, "a number is needed here");
+        return;
+    } else {
+        double v;
+        if (!parseNumber(c, p, Unit::Second, &v)) return;
+        if (!(v > -2.1474836475 && v < 2.1474836475)) {  // also refuses a NaN
+            error(c, -222, "the offset is a few cycles: give it in seconds or with a suffix, e.g. -10 NS");
+            return;
+        }
+        // The value as sent, in fs (1e-6 ns). It is not rounded to ns: realizeTiming()
+        // rounds it once, to whole cycles. A value with decimals below 1 fs goes to the
+        // nearest fs here.
+        fs = llround(v * 1e15);
+    }
+    PulseParams candidate = *params_;
+    candidate.extSyncOffsetFs = fs;
+    RealizedTiming realized;
+    const bool flash = hooks_.setExtSyncOffset != nullptr;  // false: nothing is stored (the simulator)
+    const char *notSaved = nullptr;
+    if (const char *why = flash ? hooks_.setExtSyncOffset(candidate, &realized, &notSaved)
+                                : hooks_.apply(candidate, &realized)) {
+        error(c, -221, why);
+        return;
+    }
+    *params_ = candidate;
+    realized_ = realized;
+    if (beginEcho(c)) {
+        char num[32];
+        g_out->print(F(":OUTP:EXTS:OFFS "));
+        printSignedSci(*g_out, realized_.extSyncOffsetCycles, realized_.clkHz);
+        pulseFormatSignedNs(realized_.extSyncOffsetCycles, realized_.clkHz, num, sizeof(num));
+        g_out->print(F(" ("));
+        g_out->print(num);
+        g_out->print(F(" ns, "));
+        g_out->print(realized_.extSyncOffsetCycles);
+        g_out->println(!flash ? F(" cyc)") : notSaved ? F(" cyc, not stored)") : F(" cyc, stored)"));
+    }
+    if (notSaved) {  // a warning: the offset is in use
+        if (strncmp(notSaved, "not stored: ", 12) == 0) notSaved += 12;
+        error(c, 101, notSaved);
+        c.failed = false;
+    }
+}
+
+namespace {
+
+// A signed time in fs as seconds in NR3 form.
+void printSignedFs(Print &out, int64_t fs) {
+    if (fs < 0) {
+        out.print('-');
+    }
+    printSci(out, fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000000000000ULL);
+}
+
+// A signed time in fs as ns with 3 decimals ("-2.633").
+void printFsAsNs(Print &out, int64_t fs) {
+    char num[32];
+    if (fs < 0) {
+        out.print('-');
+    }
+    pulseFormatFixed3(fs < 0 ? 0 - (uint64_t)fs : (uint64_t)fs, 1000000, num, sizeof(num));
+    out.print(num);
+}
+
+}  // namespace
+
+// The self-calibration of the External Sync Out offset (board Rev 3, extsync_cal.h). The
+// board measures D, J12 minus the camera trigger at offset 0, and sets the offset to -D.
+// Both forms run it. The query replies
+//   <code>,<D>,<offset>,<remaining>
+// code: 0 = done, else the number of the error that it put in the error queue. D: the
+// measured value. offset: the realized offset now in use (OUTPut:EXTSync:OFFSet?).
+// remaining: D + offset, what is left between J12 and the trigger. A value that does not
+// exist is 9.91E+37 (the SCPI "not a number").
+void Protocol::cmdExtSyncCal(ScpiCtx &c) {
+    if (!wantParams(c, 0)) return;
+    ExtSyncCalReport rep;
+    if (!hooks_.calibrateExtSync) {
+        rep.code = -241;
+        snprintf(rep.why, sizeof(rep.why), "this build has no Sync Out calibration");
+    } else {
+        PulseParams result = *params_;
+        RealizedTiming realized = realized_;
+        hooks_.calibrateExtSync(*params_, &result, &realized, &rep);
+        if (rep.code == 0) {
+            *params_ = result;
+            realized_ = realized;
+        }
+    }
+    const bool timed = realized_.clkHz != 0;
+    const int64_t offsetFs = timed ? extSyncCalCyclesToFs(realized_.extSyncOffsetCycles, realized_.clkHz) : 0;
+    if (c.query) {
+        beginResponse(c);
+        g_out->print(rep.code);
+        g_out->print(',');
+        if (rep.measured) printSignedFs(*g_out, rep.delayFs);
+        else g_out->print(F("9.91E+37"));
+        g_out->print(',');
+        if (timed) printSignedSci(*g_out, realized_.extSyncOffsetCycles, realized_.clkHz);
+        else g_out->print(F("9.91E+37"));
+        g_out->print(',');
+        if (rep.measured && timed) printSignedFs(*g_out, rep.delayFs + offsetFs);
+        else g_out->print(F("9.91E+37"));
+    }
+    if (rep.code) {
+        error(c, rep.code, rep.why);
+        return;
+    }
+    if (!c.query && beginEcho(c)) {  // the query has its response
+        g_out->print(F(":OUTP:EXTS:CAL "));
+        printSignedFs(*g_out, rep.delayFs);
+        g_out->print(F(" (Sync Out measured "));
+        printFsAsNs(*g_out, rep.delayFs);
+        g_out->print(F(" ns after the camera trigger; offset set to "));
+        printFsAsNs(*g_out, offsetFs);
+        g_out->print(F(" ns, "));
+        g_out->print(realized_.extSyncOffsetCycles);
+        g_out->print(rep.notSaved ? F(" cyc, not stored; remaining ") : F(" cyc, stored; remaining "));
+        printFsAsNs(*g_out, rep.delayFs + offsetFs);
+        g_out->println(F(" ns)"));
+    }
+    if (rep.notSaved) {  // a warning: the offset is in use
+        const char *why = rep.notSaved;
+        if (strncmp(why, "not stored: ", 12) == 0) why += 12;
+        error(c, 101, why);
+        c.failed = false;
+    }
+}
+
+// 1: the flash holds an External Sync Out offset, and it is the one in use. 0: it holds
+// none (the board is not calibrated and no offset was set), or another one.
+void Protocol::cmdExtSyncStored(ScpiCtx &c) {
+    if (!wantParams(c, 0)) return;
+    beginResponse(c);
+    g_out->print(hooks_.extSyncOffsetStored && hooks_.extSyncOffsetStored() ? '1' : '0');
+}
+
 void Protocol::cmdIdn(ScpiCtx &c) {
     if (!wantParams(c, 0)) return;
     Identity id{"unknown", "0", "unknown"};
@@ -890,10 +1083,13 @@ void Protocol::cmdIdn(ScpiCtx &c) {
     g_out->print(id.firmware);
 }
 
-void Protocol::cmdRst(ScpiCtx &c) {  // disarmed, default settings; the Wi-Fi set-up and the link state stay
+// Disarmed, default settings. The Wi-Fi set-up, the link state and the External Sync Out
+// offset (a calibration of the board, not a setting of the measurement) stay.
+void Protocol::cmdRst(ScpiCtx &c) {
     if (!wantParams(c, 0)) return;
     hooks_.setArmed(false);
     PulseParams defaults;
+    defaults.extSyncOffsetFs = params_->extSyncOffsetFs;
     RealizedTiming realized;
     if (const char *why = hooks_.apply(defaults, &realized)) {
         error(c, -200, why);

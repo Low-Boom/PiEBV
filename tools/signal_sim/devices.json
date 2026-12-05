@@ -617,8 +617,69 @@
    "run_mm": 1.0,
    "note": "gap between two In2 islands is 0.5 mm; a 45 deg crossing runs 0.71 mm over it; 1.0 mm is simulated",
    "crossings": {
-   "PIXRST_GATE": "none on this board; the rows give the effect of one crossing, for reference"
+    "PIXRST_GATE": "none on this board; the rows give the effect of one crossing, for reference"
+   }
   }
+ },
+ "rev3": {
+  "_note": "Rev 3 board: J10 and R19 removed; GP11 -> U5 only (PWM_Trig), GP9 -> U19 on its own net (EXT_SYNC_GPIO). Used by rev3_sim.py.",
+  "r77": 4700.0,
+  "r9": 4700.0,
+  "r17": 4700.0,
+  "r18": 4700.0,
+  "r_src": "Rev 3 pull-downs R9, R17, R18, R77 are 4.7k (RP2350 erratum E9); board_parts keeps the Rev 1/2 values (10k)",
+  "r77_src": "R77, pull-down on EXT_SYNC_GPIO near U19 (value field of the footprint in PiEBV_Pico.kicad_pcb: 4.7k)",
+  "ext_sync_pad": "J14.12",
+  "pio": {
+   "clk_mhz": [
+    150.0,
+    300.0
+   ],
+   "shift_cycles": 8,
+   "src": "src/pulse_timing.h: kExtSyncLeadCycles K = 8; External Sync Out offset = -K .. +K PIO cycles against the camera trigger, > 0 = J12 later"
+  },
+  "xtalk": {
+   "aggressor": "EXT_SYNC_GPIO",
+   "victim": "_PULSE_OUT_CH2",
+   "length_mm": 4.0,
+   "centre_mm": 0.5,
+   "edge_gap_mm": 0.225,
+   "widths_mm": [
+    0.25,
+    0.3
+   ],
+   "src": "Track segments in PiEBV_Pico.kicad_pcb, F.Cu: EXT_SYNC_GPIO at y = 60.70 mm (0.25 mm wide), _PULSE_OUT_CH2 at y = 61.20 mm (0.30 mm wide), both from x = 172.0 to 176.0 mm",
+   "other_passes": [
+    {
+     "name": "J14.16 pad, top and right side",
+     "victim": "_PULSE_OUT_CH2",
+     "kind": "pad",
+     "length_mm": 3.4,
+     "gap_mm": 0.215,
+     "cm_pf_per_mm": 0.05,
+     "z_victim_ohm": 25.0,
+     "src": "EXT_SYNC_GPIO at y = 58.20 mm passes 0.215 mm above the 1.7 mm pad (1.7 mm), then at x = 171.80 mm passes 0.340 mm beside it (1.7 mm); the smaller gap is used for both"
+    },
+    {
+     "name": "J14.17 pad, left side",
+     "victim": "_PULSE_OUT_CH1",
+     "kind": "pad",
+     "length_mm": 1.7,
+     "gap_mm": 0.25,
+     "cm_pf_per_mm": 0.05,
+     "z_victim_ohm": 25.0,
+     "src": "EXT_SYNC_GPIO at x = 171.80 mm, y = 58.4 to 60.5 mm; pad edge at x = 172.175 mm"
+    },
+    {
+     "name": "U8 pin 2 pad",
+     "victim": "_PULSE_OUT_CH2",
+     "kind": "plane",
+     "length_mm": 0.65,
+     "gap_mm": 0.245,
+     "centre_mm": 0.37,
+     "src": "EXT_SYNC_GPIO at x = 223.80 mm below U8; pad 2 (1.56 x 0.65 mm) right edge at x = 223.43 mm; centre_mm = track centre to pad edge (conservative)"
+    }
+   ]
   }
  }
 }

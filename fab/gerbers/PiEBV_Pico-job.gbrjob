@@ -5,13 +5,13 @@
       "Application": "Pcbnew",
       "Version": "10.0.8-10.0.8~ubuntu24.04.1"
     },
-    "CreationDate": "2026-12-04T02:43:18+00:00"
+    "CreationDate": "2026-12-05T03:06:56+00:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "PiEBV_Pico",
       "GUID": "50694542-565f-4506-9963-6f2e6b696361",
-      "Revision": "2"
+      "Revision": "3"
     },
     "Size": {
       "X": 160.1,

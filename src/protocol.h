@@ -50,6 +50,7 @@
 #include <Arduino.h>
 #include <cstddef>
 #include <cstdint>
+#include "extsync_cal.h"
 #include "pulse_timing.h"
 #include "wifi_config.h"
 
@@ -171,7 +172,10 @@ private:
 
 // Read-outs for the SYSTem and DIAGnostic queries.
 struct SystemInfo {
-    char hw[112];              // "" = in order, else why the pulse outputs do not run
+    // "" = in order. Else the problems, "; " between them: why the pulse outputs do not
+    // run ("outputs not started: ...", "outputs stopped: ..."), and the problems that
+    // leave them running (J12 off; the stored External Sync Out offset).
+    char hw[240];
     uint32_t startPendingUs;   // until a pending laser start (restart hold-off), 0 = none
     uint32_t clkHz;
     char clkMode[96];          // STANDARD | OVERCLOCK (jumper fitted) | STANDARD (jumper fitted, overclock off: ...)
@@ -226,6 +230,24 @@ struct ProtocolHooks {
     // before). On success *notSaved is nullptr, or why cfg holds for this power cycle only.
     const char *(*wifiSet)(const WifiConfig &cfg, const char **notSaved);
     void (*netInfo)(NetInfo *out);
+    // --- External Sync Out offset (a board calibration, kept in flash) ---
+    // As apply(), for a candidate that differs in extSyncOffsetFs only, and then stores
+    // the offset in flash. Returns nullptr, or why it was refused (then everything is
+    // as before). On success *notSaved is nullptr, or why the offset holds for this
+    // power cycle only. nullptr hook: apply() is used and nothing is stored.
+    const char *(*setExtSyncOffset)(const PulseParams &params, RealizedTiming *realized, const char **notSaved);
+    // --- External Sync Out self-calibration (board Rev 3). nullptr: not in this build. ---
+    // Measures D (J12 minus the camera trigger at offset 0) with the phase detector and
+    // sets the offset to -D through the path of setExtSyncOffset(). `params` is the
+    // parameter set in use. It runs its own pulses on the trigger and on J12 and blocks
+    // for about 0.2 s; the laser channels stay stopped. Afterwards the pulse train of
+    // `params` runs again, on every path. rep->code 0: *result is `params` with the new
+    // offset and *realized its timing. Any other code: refused or failed, everything is
+    // as before, and *result and *realized are not written.
+    void (*calibrateExtSync)(const PulseParams &params, PulseParams *result, RealizedTiming *realized,
+                             ExtSyncCalReport *rep);
+    // True if the flash holds an offset record and it is the offset in use.
+    bool (*extSyncOffsetStored)();
 };
 
 
@@ -254,6 +276,9 @@ public:
     void cmdAbort(ScpiCtx &c);
     void cmdPending(ScpiCtx &c);
     void cmdPixWindow(ScpiCtx &c);
+    void cmdExtSyncOffset(ScpiCtx &c);
+    void cmdExtSyncCal(ScpiCtx &c);
+    void cmdExtSyncStored(ScpiCtx &c);
     void cmdIdn(ScpiCtx &c);
     void cmdRst(ScpiCtx &c);
     void cmdCls(ScpiCtx &c);

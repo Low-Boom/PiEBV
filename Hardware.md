@@ -6,8 +6,15 @@ This page is the bench reference for the PiEBV board: the parts, the pins, the l
 > on this page show the re-routed board. The positions and the power description on this page are
 > those of the board before the re-route.
 > The facts of the new board are in [docs/design/REROUTE.md](docs/design/REROUTE.md).
+>
+> **Rev 3 (2026-12-04):** the trigger jumper J10 and the resistor R19 are removed. The firmware
+> selects the camera trigger source (`:OUTP:TRIG:SOUR`) and drives External Sync Out (J12) from
+> its own pin, GP9, with a stored offset (`:OUTP:EXTS:OFFS`). R77 is new. A phase detector (U26,
+> R78–R82, C43–C46) on the Pico ADC pin GP26 lets the firmware measure and set that offset
+> (`:OUTP:EXTS:CAL?`). This page describes
+> Rev 3 in these points; it names Rev 2 where an owner of a Rev 2 board needs it.
 
-**Board revision 2** (2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. DRC gives one accepted warning on the U14 footprint (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)). Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
+**Board revision 3** (2026-12-04; Rev 2 was 2026-11-12). **Status:** KiCad's design-rule check (DRC) and electrical-rule check (ERC) give 0 errors. Not yet built: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on the first boards.
 
 ## Contents
 
@@ -85,18 +92,18 @@ The layer functions and the island layout are in [docs/design/LAYOUT.md](docs/de
  PC ──USB──► Pico 2 W ──┬─ CH1, CH2 ──► interlock ──► 12 V driver ──► output resistors ──► J7, J8
                         │             (arm, J11)      (U13, on only    and mode jumpers      Laser 1, 2
                         │                              if 12 V is OK)  (R6/R7, J18/J19)
-                        ├─ marker ────► J10 selector ─┬─► +VCAM buffers ──► camera trigger (J1–J6)
-                        │                             └─► 12 V driver (U19) ──► R30, J21 ──► J12
-                        │                                                       External Sync Out
+                        ├─ camera trigger ───────────► +VCAM buffers ──► camera trigger (J1–J6)
+                        ├─ external sync ────────────► 12 V driver (U19) ──► R30, J21 ──► J12
+                        │                                                    External Sync Out
                         ├─ 1 MHz sync ───────────────► +VCAM buffers ──► camera sync    (J1–J6)
                         └─ pixel gate ───────────────► +VCAM buffers ──► camera pixel reset
 ```
 
-- **The Pico makes all the timing.** Its PIO blocks (small timing engines beside the processor) make the two laser pulses, the camera marker and the pixel-reset gate. The 1 MHz sync clock comes from the clock generator. All use one 150 MHz clock (300 MHz with a shunt on the [clock jumper](#clock-jumper-j20-300-mhz-overclock) J20).
+- **The Pico makes all the timing.** Its PIO blocks (small timing engines beside the processor) make the two laser pulses, the camera trigger (the marker, or a copy of the Laser 1 pulse), the External Sync Out pulse and the pixel-reset gate. The 1 MHz sync clock comes from the clock generator. All use one 150 MHz clock (300 MHz with a shunt on the [clock jumper](#clock-jumper-j20-300-mhz-overclock) J20).
 - **The laser path** has three gates in series: the firmware's arm state, the hardware interlock (J11) and a 12 V power-good check (U18) that switches the driver chip on. The driver chip (U13) swings its output to 12 V. Resistors after it bring that down to about 5 V at the laser driver's input. Jumpers J18/J19 match each output to a 50 Ω or a high-impedance load: the wrong setting gives the wrong voltage.
 - **The camera path** converts every signal to the camera I/O level `+VCAM`. Each camera cable has its own driver gate and a 47 Ω series resistor (R52–R69). `+VCAM` is 1.8 V (IDS cameras) with J22 open and 3.3 V (Prophesee EVK4) with J22 fitted. The pixel reset comes only from the Pico (`:PIX:GATE`). The EVK4 has no pixel-reset input.
 - **Status LEDs** show 12 V good (D2), ARMED (D3), a pulse at each output (D4–D6) and a 3.3 V camera level (D1).
-- **External Sync Out (J12)** copies the camera trigger to a BNC through a third channel built like the laser outputs (U19, R30, J21), with the same 50 Ω / Hi-Z choice and the same ~5 V level.
+- **External Sync Out (J12)** gives the pulse of the camera trigger on a BNC. The firmware drives it from its own pin (GP9) through a third channel built like the laser outputs (U19, R30, J21), with the same 50 Ω / Hi-Z choice and the same ~5 V level. The firmware can move the J12 pulse by up to ±8 clock cycles against the camera trigger.
 - **Power** comes from a USB-C charger on J17. The board asks the charger for 15 V. The Pico's own USB can run everything except the laser outputs. A separate regulator (U24) supplies a 12 V cooling fan on J23 from the 15 V input.
 
 ### Reading this document
@@ -120,7 +127,7 @@ The layer functions and the island layout are in [docs/design/LAYOUT.md](docs/de
 | Power | **USB-C PD input (J17, 15 V)** for the laser driver and the whole board; the Pico's own USB still powers the logic when J17 is unplugged |
 | Rails | **+VCAM** (camera signals: 1.8 V, or 3.3 V with J22 fitted) · 1.8 V (U9, to U20) · 3.3 V (Pico 3V3_OUT: R24, R34, R70, U20, U21–U23) · 5 V (logic, Pico VSYS) · **12 V** (11.8 V, output drivers U13 and U19, from J17 only) · **+12V_FAN** (12 V, fan header J23, from U24, from J17 only) |
 | Design rules | 0.2 mm clearance, 0.2 mm track, 0.6/0.3 mm via, 0.5 mm copper-to-edge |
-| Parts | 154 placed parts (133 SMD, 21 through-hole), 6 bare test pads, 4 unplated mounting holes (164 footprints) |
+| Parts | 175 placed parts (156 SMD, 19 through-hole), 6 bare test pads, 4 unplated mounting holes (185 footprints) |
 | Stackup | symmetric 1.6 mm, JLCPCB standard 4-layer `JLC04161H-7628`; see [Layers and stackup](docs/design/LAYOUT.md#layers-and-stackup) |
 | Finish | **lead-free HASL** (`HAL lead-free`) |
 | Finest pitch | 0.5 mm (U20, TPS2116, SOT-583-8), pads 0.3 mm wide. No BGA and no leadless part. |
@@ -157,12 +164,14 @@ The Pico numbers its pins like a chip: along one row from 1 to 20 (from the USB 
 
 | Signal | Pico pin | Socket pad | Board net |
 |---|---|---|---|
+| GP9 | 12 | J14.12 | `EXT_SYNC_GPIO` |
 | GP11 | 15 | J14.15 | `PWM_Trig` |
 | GP12 | 16 | J14.16 | `_PULSE_OUT_CH2` |
 | GP13 | 17 | J14.17 | `_PULSE_OUT_CH1` |
 | GP15 | 20 | J14.20 | `PWM_1MHz` |
 | GP16 | 21 | J15.20 | `PIXRST_GATE` |
 | GP17 | 22 | J15.19 | `ARMED_LED` |
+| GP26 (ADC0) | 31 | J15.10 | `CAL_ADC` (the phase detector of the [J12 self-calibration](#j12-self-calibration)) |
 | GP10 | 14 | J14.14 | `CLK_SEL` → R29 (1 kΩ) → J20.1 ([clock jumper](#clock-jumper-j20-300-mhz-overclock)) |
 | GND | 3, 8, 13, 18 | J14.3, .8, .13, .18 | `GND` |
 | GND | 38, 33 (AGND), 28, 23 | J15.3, .8, .13, .18 | `GND` |
@@ -178,17 +187,19 @@ All eight module grounds are connected. Every other socket pad is unconnected an
 
 | Constant | GPIO | Board net | Drives |
 |---|---|---|---|
-| `kPinMarker` | 11 | `PWM_Trig` | J10.3 → (jumper) → U5 → U6 → Trigger1–6, and U19 → J12 (External Sync Out) |
-| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 10 k to GND |
-| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 10 k to GND; R19 100 Ω → J10.1 |
+| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 4.7 k to GND. Not connected on a Rev 2 board. |
+| `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 4.7 k to GND. The marker, or a copy of the CH1 pulse (`:OUTP:TRIG:SOUR`). |
+| `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 4.7 k to GND |
+| `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 4.7 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
 | `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. Not connected on a Rev 1 board. |
+| `kPinCalAdc` | 26 (ADC0; J15 pad 10) | `CAL_ADC` | An analog input: U26 (XOR of trigger line 6 and the J12 driver output) → R81 10 k → C46 0.1 µF → GP26. No pulls, digital input buffer off. Not connected on a Rev 2 board. |
 
 - **CH1 is the higher GPIO (GP13) and CH2 the lower (GP12).** The order is deliberate; don't "tidy" them into ascending order.
 - `src/board.h` repeats this table as a comment. Keep the two in step: when the constants and the schematic once drifted apart, the whole board looked dead.
-- PIO state machines (pio0): SM0 CH1, SM1 CH2, SM2 MARKER, SM3 PIXGATE.
+- PIO state machines: pio0 SM0 CH1, SM1 CH2, SM2 TRIGGER, SM3 PIXGATE; pio1 SM0 EXTSYNC. One register write starts all of them on the same clock cycle.
 - SYNC comes from the RP2350 clock generator (clk_gpout1).
 - CH1/CH2 reach their pins only while ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 - The pin choice is explained in [Firmware pin map](docs/design/FIRMWARE_HW.md#firmware-pin-map).
@@ -197,24 +208,25 @@ All eight module grounds are connected. Every other socket pad is unconnected an
 
 ### Timing limits
 
-The firmware (`realizeTiming()` in `src/pulse_timing.h`) checks all settings on every command. It uses the **realized** values (after rounding to whole PIO cycles: 6.667 ns, or 3.333 ns with the [clock jumper](#clock-jumper-j20-300-mhz-overclock)). Every query returns the realized value. FREQ, WIDTH, DELAY, MARKERWIDTH, PIXLEAD and PIXLAG are the short names of the settings, as in the error texts; the commands are in the [command reference](docs/COMMANDS.md#timing). The firmware sets **no laser-driver ratings**: pulse width, duty and spacing depend on the attached driver, so set values within your driver's ratings.
+The firmware (`realizeTiming()` in `src/pulse_timing.h`) checks all settings on every command. It uses the **realized** values (after rounding to whole PIO cycles: 6.667 ns, or 3.333 ns with the [clock jumper](#clock-jumper-j20-300-mhz-overclock)). Every query returns the realized value. FREQ, WIDTH, DELAY, MARKERWIDTH, PIXLEAD, PIXLAG, TRIGSOURCE and EXTSYNCOFFSET are the short names of the settings, as in the error texts; the commands are in the [command reference](docs/COMMANDS.md#timing). The firmware sets **no laser-driver ratings**: pulse width, duty and spacing depend on the attached driver, so set values within your driver's ratings.
 
 | Rule | Limit | Reason |
 |---|---|---|
 | Pulse pairs stay separate | `DELAY ≤ 1/FREQ − 2 × WIDTH` | CH2 ends at least one WIDTH before the next pair's CH1 starts. WIDTH is at most half the period. |
 | Shortest pulse | WIDTH and MARKERWIDTH ≥ 3 cycles (20.000 ns; 10.000 ns at 300 MHz) | 16 ns or less (at 150 MHz) is **rejected**, not rounded up. |
-| PIO program | `DELAY ≤ 1/FREQ − WIDTH − 5 cycles`; MARKERWIDTH ≤ 1/FREQ − 5 cycles | Matters only at 3–4-cycle widths, and for periods under 10 cycles. |
-| Marker duty | **at most 50 %:** `2 × MARKERWIDTH ≤ 1/FREQ` | The one limit set for the hardware: it keeps R30's average power inside its rating with J12 shorted. |
+| PIO program | `DELAY ≤ 1/FREQ − WIDTH − 13 cycles`; MARKERWIDTH ≤ 1/FREQ − 13 cycles | Matters only for widths under 13 cycles, and for periods under 26 cycles. The 13 cycles (86.667 ns; 43.333 ns at 300 MHz) are the 5 fixed low cycles of the pulse program and a common lead of 8 cycles, which lets J12 rise before the camera trigger. A positive EXTSYNCOFFSET adds its cycles to the MARKERWIDTH limit. |
+| Marker duty | **at most 50 %:** `2 × MARKERWIDTH ≤ 1/FREQ` | The one limit set for the hardware: it keeps R30's average power inside its rating with J12 shorted. With `:OUTP:TRIG:SOUR CH1`, J12 carries WIDTH: the pulse-pair rule keeps it at or under 50 %, and MARKERWIDTH is not checked. |
+| External Sync Out offset (`:OUTP:EXTS:OFFS`) | ±8 cycles (±53.333 ns; ±26.667 ns at 300 MHz) | The common lead of 8 cycles. Stored in flash; `*RST` keeps it; refused while ARMED. |
 | Combined mode (`:OUTP:COMB ON`) | `DELAY ≥ WIDTH + 1 PIO cycle` (6.667 ns) | At `DELAY = WIDTH` the two pulses merge into one of 2 × WIDTH. `:OUTP:COMB` can only be changed while DISARMED. |
-| Pixel-reset gate (`:PIX:GATE`) | PIXLEAD ≥ 5 cycles; PIXLEAD + DELAY + WIDTH + PIXLAG ≤ 1/FREQ − 3 cycles | PIO program. The first pair after a start has no reset before it. |
+| Pixel-reset gate (`:PIX:GATE`) | PIXLEAD ≥ 13 cycles (86.667 ns); PIXLEAD + DELAY + WIDTH + PIXLAG ≤ 1/FREQ − 3 cycles | PIO program. The first pair after a start has no reset before it. |
 | Pulse through U13 / U19 | Use WIDTH ≥ 20 ns (≥ 30 ns for an older die) at the outputs; the same for MARKERWIDTH at J12 | The driver needs an input pulse of 15 ns maximum (current die) or 25 ns (older die). The die on the reel is not known. At 300 MHz a 10 ns WIDTH can be lost or shortened. |
-| Camera trigger from CH1 (J10 on 1-2) | `WIDTH` ≥ 500 ns | Prophesee specifies a 500 ns minimum trigger pulse. |
+| Camera trigger from CH1 (`:OUTP:TRIG:SOUR CH1`) | `WIDTH` ≥ 500 ns | Prophesee specifies a 500 ns minimum trigger pulse. The firmware does not check this. |
 
 - **`:OUTP:COMB ON`** sends both pulses of every pair to **both** laser outputs. Each driver then sees two pulses per period, so check its ratings; the firmware imposes none.
 - **Don't use a BNC tee instead.** Joining J7 and J8, or splitting one output to two drivers, gives 3–3.4 V pulses in 50 Ω mode, or 6.9 V where the pulses overlap (above the LDP-V's 5.2 V damage limit).
 - **`:PIX:GATE`** is the only source of the camera pixel reset. With `:PIX:GATE OFF` the pixels are never held in reset. `:PIX:GATE ARMed` runs the gate only while the laser pins carry pulses, `:PIX:GATE ALWays` always. DISARM, a restart hold-off and a reset all leave the pixels free.
 - **SYNC** is fixed at 1 MHz and does not depend on the pulse settings.
-- Derivations: [Timing limits](docs/design/FIRMWARE_HW.md#timing-limits), [Combined mode](docs/design/FIRMWARE_HW.md#combined-mode-outputcombine-on), [Pixel-reset gate](docs/design/FIRMWARE_HW.md#pixel-reset-gate-pixgate).
+- Derivations: [Timing limits](docs/design/FIRMWARE_HW.md#timing-limits), [Combined mode](docs/design/FIRMWARE_HW.md#combined-mode-outputcombine-on), [Camera trigger source and External Sync Out](docs/design/FIRMWARE_HW.md#camera-trigger-source-and-external-sync-out-j12), [Pixel-reset gate](docs/design/FIRMWARE_HW.md#pixel-reset-gate-pixgate).
 
 ### Board output rating
 
@@ -223,11 +235,11 @@ The firmware (`realizeTiming()` in `src/pulse_timing.h`) checks all settings on 
 | Situation (50 Ω mode, unless the row says Hi-Z) | Current | Dissipation |
 |---|---|---|
 | Output high into 50 Ω | ~96 mA per output (at most 103 mA), ~200 mA for both, at most ~310 mA for all three | at most 0.71 W in R6/R7 (R30 for J12) while high |
-| Output into a shorted BNC, at the highest duty the firmware allows | at most 358 mA while high with both laser outputs shorted (ROH 0 Ω, 12.05 V), just under U17's 360 mA minimum limit | at most 1.45 W (J12 on the marker: at most 1.08 W in R30) |
+| Output into a shorted BNC, at the highest duty the firmware allows | at most 358 mA while high with both laser outputs shorted (ROH 0 Ω, 12.05 V), just under U17's 360 mA minimum limit | at most 1.45 W (J12: at most 1.08 W in R30) |
 | Output **stuck** high into a short (a fault; the firmware never holds an output high) | | 1.5–2.16 W in R6/R7: at the 2 W rating, and up to 8 % over it only if ROH is near 0 Ω (D-package ROH has no specified minimum) |
 | Hi-Z mode, while high | ~60 mA per output into an open circuit, ~100 mA into a short | R27/R28 (R32) at most 0.31 W; R25/R26 (R31) at most 0.18 W open, 0.32 W into 50 Ω, 0.52 W stuck high into a short |
 
-- **Don't short J12.** J12 follows the camera trigger: its duty is the marker's (at most 50 %), or with J10 on 1-2 the CH1 duty (50 %, 67 % with `:OUTP:COMB ON`). The stuck-high case (1.5–2.16 W in R30) needs a firmware or GP11 fault as well as a short.
+- **Don't short J12.** J12 carries the pulse of the camera trigger: its duty is the marker's (at most 50 %), or with `:OUTP:TRIG:SOUR CH1` the duty of one CH1 pulse per pair (at most 50 %, also with `:OUTP:COMB ON`). The stuck-high case (1.5–2.16 W in R30) needs a firmware or GP9 fault as well as a short.
 - Shorts on several outputs at once can exceed U17's limit. U17 then limits, +12V sags below U18's undervoltage threshold and `LASER_PWR_OK` turns all three drivers off. This can repeat while the short lasts.
 - Derivation: [Board output rating](docs/design/POWER.md#board-output-rating).
 
@@ -291,7 +303,7 @@ TP4–TP9 are bare 1.5 mm copper pads on the top side (no part). Each is marked 
 - **Never leave R10 off:** an open CFG1 is outside the CH224A table (6k8 = 9 V, 24k = 12 V, 56k = 15 V, 120k = 20 V, 210k = 28 V).
 - **Do not fit a CH224K** for U14: its pin 1 is a 3.6 V VDD pin and would be destroyed.
 - **If U17 fails short,** +12V follows VBUS_PD to 15 V (~6.3 V into the LDP-V trigger input). The overvoltage side of U18 (13.3 V) then switches the outputs off.
-- **Fit the Pico before you connect cameras.** With no Pico, Sync and TDRSTN at the cameras are undefined. The laser outputs, the camera triggers and J12 stay low (R17/R18, R9).
+- **Fit the Pico before you connect cameras.** With no Pico, Sync and TDRSTN at the cameras are undefined. The laser outputs, the camera triggers and J12 stay low (R17/R18, R9, R77).
 - **Power-up order.** The 1.8 V rail can come up a millisecond or so before the Pico's 3.3 V. TDRSTN is then briefly undefined. That is harmless: the cameras haven't started yet.
 - With J22 open, nothing on this board presents 5 V or 3.3 V to J1–J6. With J22 fitted, pins 3, 4 and 5 of J1–J6 are 3.3 V signals.
 - Rail design, budgets and the power-good analysis: [docs/design/POWER.md](docs/design/POWER.md). Island layout: [Power islands](docs/design/LAYOUT.md#power-islands-in2cu).
@@ -332,12 +344,11 @@ Each camera signal passes through two inversions, so it arrives the right way up
 
 ```
 Sync     GP15 (clk_gpout1) → U1.2 (74LVC1G04) → SYNC_N → U2 ×6 (SN74LVC04AD) → Sync1..6 → R52–R57 (47 Ω) → Sync1_C..6_C → J1–J6 pin 5     (TP3 taps PWM_1MHz)
-Trigger  GP11 → J10.3 → [J10 jumper] → PWM_TRIG_TAP → U5.2 → TRIG_N → U6 ×6 → Trigger1..6 → R58–R63 (47 Ω) → Trigger1_C..6_C → J1–J6 pin 4
-                                        PWM_TRIG_TAP → U19.2 → External Sync Out (J12)
+Trigger  GP11 → PWM_Trig → U5.2 → TRIG_N → U6 ×6 → Trigger1..6 → R58–R63 (47 Ω) → Trigger1_C..6_C → J1–J6 pin 4
 Reset    GP16 → PIXRST_GATE → U3.1 and U3.2 (74LVC1G04 on the 74LVC1G00 pattern: pins 1 and 2 joined, pin 1 has no internal connection) → PIXRST_N → U4 ×6 → TDRSTN1..6 → R64–R69 (47 Ω) → TDRSTN1_C..6_C → J1–J6 pin 3
 Laser 1  GP13 → U7.2 → CH1_GATED → U13.2 (INA) → U13.7 (OUTA) → CH1_DRIVE_RAW → R6 68 Ω 2 W → CH1_DRIVE → output mode (J18, R25, R27) → CH1_OUT → J7.1
 Laser 2  GP12 → U8.2 → CH2_GATED → U13.4 (INB) → U13.5 (OUTB) → CH2_DRIVE_RAW → R7 68 Ω 2 W → CH2_DRIVE → output mode (J19, R26, R28) → CH2_OUT → J8.1
-Ext sync PWM_TRIG_TAP → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW → R30 68 Ω 2 W → EXT_SYNC_DRIVE → output mode (J21, R31, R32) → EXT_SYNC_OUT → J12.1
+Ext sync GP9 → EXT_SYNC_GPIO → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW → R30 68 Ω 2 W → EXT_SYNC_DRIVE → output mode (J21, R31, R32) → EXT_SYNC_OUT → J12.1
 ```
 
 - **Pixel reset:** the Pico is the only source. TDRSTN = `PIXRST_GATE`, active low at the camera (`0 = pixels in reset`). R24 (10 k) pulls `PIXRST_GATE` up to +3V3, so the gate idles high and the cameras run unless the firmware asserts the reset.
@@ -345,18 +356,19 @@ Ext sync PWM_TRIG_TAP → U19.2 (INA) → U19.7 (OUTA) → EXT_SYNC_DRIVE_RAW �
 - **Driver delay:** U13 adds 17 ns typical, 27 ns maximum, the same on both laser channels to within 1–2 ns. The delay between the lasers is preserved. The laser-to-camera timing shifts by that fixed amount.
 - Analysis of each chain: [docs/design/SIGNALS.md](docs/design/SIGNALS.md).
 
-### Trigger source (J10)
+### Trigger source
 
-J10's silkscreen reads **`CH1 / TRG / MKR`** (pins 1/2/3).
+Rev 3 has no trigger jumper. GP11 drives the camera trigger buffers (U5), GP9 drives the J12 driver (U19), and the firmware sets what both carry with `:OUTP:TRIG:SOUR` ([command reference](docs/COMMANDS.md#camera-trigger-and-external-sync-out)).
 
-| J10 shunt | Camera trigger and J12 | Notes |
+| `:OUTP:TRIG:SOUR` | Camera trigger and J12 | Notes |
 |---|---|---|
-| **2-3** (TRG to MKR, normal) | the marker: it rises with CH1 and has its own `MARKERWIDTH` | Runs also while DISARMED. |
-| **1-2** (TRG to CH1) | every laser CH1 pulse | Only dependable with `WIDTH` ≥ 500 ns. CH1 pulses exist only while ARMED: with the lasers disarmed the cameras get no trigger (use 2-3, or arm with J11 on 2-3, for camera-only work). |
-| none | idle low (R9, 10 k, pulls `PWM_TRIG_TAP` low) | |
+| **`MARK`** (the default: set at each start and by `*RST`) | the marker: it rises with CH1 and has its own `MARKERWIDTH` | Runs also while DISARMED. |
+| **`CH1`** | a copy of the CH1 laser pulse: the same rise, `WIDTH` wide, one for each pulse pair (also with `:OUTP:COMB ON`) | Only dependable with `WIDTH` ≥ 500 ns. The copy runs only while ARMED: with the lasers disarmed the cameras get no trigger (use `MARK`, or arm with J11 on 2-3, for camera-only work). |
 
-- **Never fit a shunt across all three pins:** that ties GP13 (through R19) to GP11.
-- J10.1 reaches `_PULSE_OUT_CH1` through **R19 (100 Ω)**. Keep R19: it reduces the effect of the J10 setting on the laser timing. With J10 on 1-2 the laser delay error still depends on the jumper: R19 cuts it by about 65–70 % at the typical corner and by about 37 % at the worst corner ([Trigger source](docs/design/SIGNALS.md#trigger-source-j10)).
+- R9 (4.7 k) holds `PWM_Trig` low and R77 (4.7 k) holds `EXT_SYNC_GPIO` low before the Pico drives them, and with no Pico fitted.
+- The laser pulse lines have no branch to a jumper. `_PULSE_OUT_CH1` goes only to U7 and R17, and `_PULSE_OUT_CH2` only to U8 and R18, on equal branches.
+- **Rev 2 board:** the jumper J10 does this (2-3 = the marker, 1-2 = the CH1 pulse through R19, 100 Ω; never all three pins). Keep J10 on 2-3 with this firmware. See [Trigger source](docs/design/SIGNALS.md#trigger-source).
+- Firmware detail: [Camera trigger source and External Sync Out](docs/design/FIRMWARE_HW.md#camera-trigger-source-and-external-sync-out-j12).
 
 ### Laser outputs
 
@@ -400,18 +412,33 @@ In Hi-Z mode, a scope's 1 MΩ ∥ 15 pF at the end of the cable gives 1.4–4.1 
 
 ### External Sync Out (J12)
 
-J12 gives other equipment a copy of the camera trigger: the marker with J10 on 2-3, every CH1 laser pulse with J10 on 1-2. It is low while `PWM_TRIG_TAP` is low, including with no shunt on J10.
+J12 gives other equipment the pulse of the camera trigger: the marker with `:OUTP:TRIG:SOUR MARK`, a copy of the CH1 laser pulse with `:OUTP:TRIG:SOUR CH1`. The firmware drives it from GP9 (`EXT_SYNC_GPIO`) with the same source, width and gating as the camera trigger on GP11. R77 holds it low while the Pico does not drive GP9. (On a Rev 2 board, J12 is a hardware copy of the camera trigger line, and GP9 is not connected.)
 
 - **Levels:** the same circuit as a laser output (U19 channel A, R30 68 Ω, R31 47 Ω, R32 82 Ω, J21). J21 on 1-2 gives 4.53–5.14 V into 50 Ω. J21 on 2-3 gives 4.55–5.08 V open circuit from a 47–50 Ω source. Ship with J21 on 1-2.
 - **Power:** J12 is live only with a 15 V PD charger on J17. On the Pico's USB alone it stays at 0 V.
-- **Not gated by the laser interlock.** Arming and J11 act only on the laser pulses (U7/U8). With J10 on 2-3, J12 keeps pulsing while the lasers are disarmed, as the camera triggers do.
-- **Timing: measure the offset to the cameras on each board.**
-  - J12 minus camera trigger, simulated (min / typ / max): **−8.5 / +10.5 / +26.3 ns** rising, **−9.4 / +9.5 / +24.1 ns** falling. Conditions: 4 mA default drive, J10 on 2-3, J21 on 1-2, J12 into 50 Ω.
-  - On one board the offset is fixed: measured once, it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates).
-  - The offset depends on J10 and J21, so measure each setting you use ([first-board check 4](docs/FIRST_BOARD_CHECKS.md#first-board-checks)).
-  - Write the result in the `J12-TRIG OFFSET (MEASURED)` field on the silkscreen, in the left area of the board, below TP3.
-- **Duty and loads.** J12 is high at most 50 % of the time (67 % with J10 on 1-2 and `:OUTP:COMB ON`). Don't short it. One load per output, no BNC tee, as for the laser outputs.
+- **Not gated by the laser interlock.** Arming and J11 act only on the laser pulses (U7/U8). With the marker as the source, J12 keeps pulsing while the lasers are disarmed, as the camera triggers do. With `CH1` as the source, J12 and the camera triggers pulse only while the firmware is ARMED, also with J11 open.
+- **Timing: the board measures the offset to the cameras and stores the correction** ([J12 self-calibration](#j12-self-calibration)).
+  - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`, simulated (min / typ / max): **−8.3 / +10.8 / +25.7 ns** rising, **−9.0 / +9.8 / +24.4 ns** falling. Conditions: 4 mA default drive, `+VCAM` 1.8 V, J21 on 1-2, J12 into 50 Ω. Over both camera levels, both U19 dies and both J21 settings the range is −9.4 to +27.6 ns (`tools/signal_sim/results_rev3.md`).
+  - `:OUTP:EXTS:OFFS` moves the J12 pulse against the camera trigger in whole clock cycles (6.667 ns; range ±8 cycles). `:OUTP:EXTS:CAL?` measures the offset and sets this value. The firmware keeps it in flash.
+  - Remaining error after the calibration, from the simulation (not measured): ±6.2 ns at 150 MHz and ±4.5 ns at 300 MHz with J21 on 1-2 (±6.9 ns and ±5.2 ns in Hi-Z mode). Without calibration the offset is 9.1 ± 18.5 ns. The remaining error is half a clock cycle plus the tolerance of the detector circuit (−2.4 to +2.9 ns).
+  - The offset depends on J21 and on the camera level (J22). Calibrate again after a change of J21 or J22.
+- **Duty and loads.** J12 is high at most 50 % of the time, with both trigger sources. Don't short it. One load per output, no BNC tee, as for the laser outputs.
 - Timing table and layout: [External Sync Out](docs/design/SIGNALS.md#external-sync-out-j12).
+
+
+### J12 self-calibration
+
+Rev 3 has a phase detector that lets the firmware measure the offset between J12 and the camera trigger. No oscilloscope is necessary.
+
+- **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each, and the series resistor R82, 47 Ω, at the start of the 46 mm track to U26). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
+- **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate Sync Out" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s.
+- **Normal operation:** the circuit does not change the function. R78 isolates the gate input from trigger line 6. In the simulation, the tap makes trigger line 6 later than lines 1 to 5 by 10 to 97 ps (typical 30 ps at 1.8 V, 17 ps at 3.3 V), and the detector load makes J12 later by less than 0.05 ns.
+- **Board constant:** the detector inputs and the connectors are not at the same points, so the measured value has a fixed difference to the value at the connectors. The firmware adds `kExtSyncCalBiasFs` = 3.46 ns (`src/board.h`). This value is the typical result of the simulation for J21 on 1-2 (`tools/signal_sim/results_cal.md`). Over the part tolerances the difference is 1.0 to 6.3 ns (to 7.0 ns in Hi-Z mode); the largest part is the input capacitance of U26.
+- **Limits:**
+  - At 300 MHz the measuring range is ±20 ns. A board with a slow U19 and fast camera buffers can be outside this range (simulated: 21.6 to 23.7 ns), and the command then gives `out of range`. Calibrate at 150 MHz (range ±40 ns) in that case.
+  - Voltage at the U26 input from the J12 driver, simulated: at most 5.3 V at the usual +12V (11.8 V). With +12V at 13.3 V (the upper limit of the power-good window), a fast U19 edge and C44/C45 at opposite tolerance limits, the peak is 5.9 V for 0.6 ns. This is above the recommended 5.5 V and below the absolute maximum of 6.5 V.
+- **Rev 2 board:** the circuit is not there, and the command gives an error.
+- Not tested on hardware. The method and its limits are in [FIRMWARE_HW.md](docs/design/FIRMWARE_HW.md#self-calibration-of-the-offset).
 
 ## Laser interlock
 
@@ -437,7 +464,7 @@ J8 output = AND( LASER_EN , CH2 pulse )    -- U8
 
 - **E-stop switch: wire it across J11 1-2.** Replace the shunt with a *normally-closed* switch between J11.1 and J11.2. Closed, it acts like the shunt. Pressing it or breaking its cable opens the circuit and R8 pulls U10.1 low, so the stop fails safe. The silkscreen beside J11 reads `LASER INTERLOCK: ON = 1-2` and `E-STOP: NC SWITCH ACROSS 1-2`.
 - **Three gates in series.** The firmware's arm state (DISARMED holds the pulse inputs of U7/U8 LOW), the J11/U10 interlock at U7/U8, and the power-good gate `LASER_PWR_OK` on the ENA/ENB pins of U13 (and of U19, for J12). Any one of them alone forces both BNC centre pins to 0 V, and none can enable a laser that another has disabled.
-- **Pico removed, J17 powered:** R17/R18 (10 kΩ) hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16), so the laser outputs stay at 0 V.
+- **Pico removed, J17 powered:** R17/R18 (4.7 kΩ) hold `_PULSE_OUT_CH1`/`_PULSE_OUT_CH2` low at the socket (J14.17/.16), so the laser outputs stay at 0 V.
 - **J11 does not stop J12 or the camera signals.**
 - Margins and rationale: [Laser interlock](docs/design/SIGNALS.md#laser-interlock).
 
@@ -457,7 +484,7 @@ Six LEDs on the top side, each with its name on the silkscreen. D2–D6 are in a
 - **D3 `ARMED` shows that all three laser gates are open.** D3 dark with the firmware ARMED means that J11 is open or the 12 V rail is not good.
 - **The LED is an indicator, not a safety device:** a failed LED is dark with the lasers live.
 - **D4–D6 show real pulses at the driver outputs,** after the firmware gate, the J11 interlock and the power-good gate. Each pulse is stretched to about 15 ms. One pulse gives one flash; above about 70 pulses a second the LED is on continuously.
-- D6 follows the camera trigger (the marker, or CH1 with J10 on 1-2). It is dark without the USB-C charger because U19 is then disabled.
+- D6 follows External Sync Out, which carries the pulse of the camera trigger (the marker, or the CH1 copy with `:OUTP:TRIG:SOUR CH1`). It is dark without the USB-C charger because U19 is then disabled.
 - **In an enclosure** the LEDs point up from the board. For a view from outside, use a window in the lid or light pipes above the row.
 - Circuits and sense dividers: [Status LEDs](docs/design/SIGNALS.md#status-leds).
 
@@ -512,7 +539,6 @@ HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, on the right edge below the B
 
 | Ref | Type | Pins |
 |---|---|---|
-| J10 | 1×3 vertical | 1 `_PULSE_OUT_CH1` (CH1 monitor) · 2 middle → U5 · 3 `PWM_Trig` |
 | J11 | 1×3 vertical | 1 pull-up · 2 → U10.1 · 3 GND |
 | J18 | 1×3 vertical, Laser 1 output mode (pin 1 at the top) | 1 `CH1_DRIVE` · 2 `CH1_OUT` (J7) · 3 `CH1_TERM` → R27 |
 | J19 | 1×3 vertical, Laser 2 output mode (mirrored: pin 1 at the bottom) | 1 `CH2_DRIVE` · 2 `CH2_OUT` (J8) · 3 `CH2_TERM` → R28 |
@@ -525,7 +551,7 @@ HRO TYPE-C-31-M-17, a 6-pin power-only receptacle, on the right edge below the B
 
 The camera trigger leaves the board on J12, and J11 is the only user interlock. TP3 sits at the left edge below the Pico; its pins point at the edge and end 0.96 mm inside it.
 
-**TP3** is a scope point with its own ground pin. J10 carries `CAMERA TRIGGER: TRG-MKR = MARKER / TRG-CH1 = LASER 1` to the right of its `CH1 TRG MKR` pin labels. There is no CH2 monitor header: probe the Laser 2 pulse from the Pico at R18 pin 1 (`_PULSE_OUT_CH2`; R18 is the 10 kΩ pull-down), or the output itself at J8.
+**TP3** is a scope point with its own ground pin. There is no monitor header for the laser pulses (the CH1 monitor pin of Rev 2, J10 pin 1, is gone): probe the Laser 1 pulse from the Pico at R17 pin 1 (`_PULSE_OUT_CH1`, the net of Pico pin 17) and the Laser 2 pulse at R18 pin 1 (`_PULSE_OUT_CH2`, Pico pin 16); R17 and R18 are the 10 kΩ pull-downs. Or probe the outputs themselves at J7 and J8.
 
 The 1 MHz tap (TP3.1) feeds U1, which runs from `+VCAM`: an external signal there needs **VIH ≥ 1.17 V, VIL ≤ 0.63 V** at 1.8 V (2.0 V and 0.8 V at 3.3 V), and the input is 5.5 V-tolerant. But the tap is normally driven by a Pico GPIO, so an external source would fight it. Treat it as a monitor point.
 
@@ -564,11 +590,11 @@ What the firmware changes at 300 MHz, and why: [Clock jumper](docs/design/FIRMWA
 
 | State | Laser pins GP12/GP13 | SYNC, MARKER |
 |---|---|---|
-| Reset, start-up | LOW (driven LOW right after the chip's peripheral reset) | start when `setup()` applies the defaults |
+| Reset, start-up | LOW (driven LOW right after the chip's peripheral reset) | start when `setup()` applies the defaults (trigger source `MARK`) |
 | DISARMED (after every start) | LOW | run |
 | ARMED | pulses, after a restart hold-off of one pulse period (≤ 1 s) | run; MARKER pauses during the hold-off |
 
-- **The firmware starts DISARMED.** GP12/GP13 stay LOW until the host sends `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and MARKER keep running while DISARMED.
+- **The firmware starts DISARMED.** GP12/GP13 stay LOW until the host sends `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and MARKER keep running while DISARMED. (With `:OUTP:TRIG:SOUR CH1` the camera trigger and J12 carry a copy of the CH1 pulse instead of the marker, and are LOW while DISARMED.)
 - **J7/J8 pulse only when all three are true:** firmware ARMED, J11 on 1-2 (hardware interlock), and `LASER_PWR_OK` (12 V rail in its window).
 - **`:OUTP ON`** (arming) restarts CH1, CH2 and MARKER together. The command ends at once; the pulses start after the restart hold-off. Changing pulse settings while armed goes through the same restart and hold-off. A host that loops `:OUTP ON` / `DISARM` can't fire faster than FREQ.
 - **`DISARM` can never be refused and acts at once.** The six characters `DISARM` (any case) anywhere in the input disarm as soon as the firmware reads them, and cancel a pending start. This is a safety extension, not SCPI. `:OUTP OFF`, `:ABORt` and `*RST` also disarm. Lines may end with CR, LF or CRLF.
@@ -579,7 +605,7 @@ What the firmware changes at 300 MHz, and why: [Clock jumper](docs/design/FIRMWA
 
 **Remaining hazards the firmware can't remove.** Both need a reset to land during a laser pulse, so the chance per reset is at most the duty.
 
-- *A reset mid-pulse* (watchdog, or the 1200-baud restart that `pio run -t upload` uses) releases the pin instead of driving it LOW. That one pulse can end up to an estimated 70–150 ns later than WIDTH. Measure it (scope GP13 while forcing a watchdog reset). If it matters, fit R17/R18 = 2.2 k.
+- *A reset mid-pulse* (watchdog, or the 1200-baud restart that `pio run -t upload` uses) releases the pin instead of driving it LOW. That one pulse can end up to an estimated 35–80 ns later than WIDTH (scaled from the estimate of 70–150 ns for the earlier 10 kΩ pull-downs). Measure it (scope GP13 while forcing a watchdog reset). If it matters, fit R17/R18 = 2.2 k.
 - *A debugger warm reset (SYSRESETREQ)* can leave a pin HIGH for milliseconds. **Before any SWD session or debugger reset: DISARM and open J11 (or unplug J17).** The one deliberate exception is the watchdog test in [first-board check 1](docs/FIRST_BOARD_CHECKS.md#first-board-checks), done into a 50 Ω scope input with no laser driver connected.
 
 Start-up hooks, hold-off, watchdog test and rationale: [Boot and arming](docs/design/FIRMWARE_HW.md#boot-and-arming).
@@ -597,16 +623,16 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 | Path | What |
 |---|---|
 | `PiEBV_Pico.kicad_sch` | schematic |
-| `PiEBV_Pico.kicad_pcb` | board, Rev 2. Copper fingerprint `2c12e2118b08f34c` (note 1 below) |
+| `PiEBV_Pico.kicad_pcb` | board, Rev 3. Copper fingerprint `3bee017e1ebfacf9` (note 1 below) |
 | `fab/PiEBV_Pico_BOM.csv` | master parts list with the design-constraint NOTE rows (hand-maintained; KiCad's `export_bom` ignores DNP attributes). The JLC BOM in `fab/jlc/` is derived from it. |
-| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 154 placed parts, LCSC numbers) and the order checklist |
+| `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 175 placed parts, LCSC numbers) and the order checklist |
 | `fab/gerbers/`, `fab/PiEBV_Pico_Gerbers.zip` | gerbers, Excellon drill files (plated and unplated), drill maps and job file of the Rev 2 board, made by `tools/rev2/fab.sh` (note 2 below) |
 | `libs/PiEBV_Local.kicad_sym` | Pico 2 W, UCC27524, LT3065 and TPS3700 symbols |
 | `libs/PiEBV_Local.pretty/` | `*_EdgeTrim` footprint variants (see [Footprint variants and KiCad checks](docs/design/LAYOUT.md#footprint-variants-and-kicad-checks)) and the J7/J8/J12 BNC footprint (see [BNCs](#bncs-50-ω)) |
 | `src/` | firmware: `board.h` (pin map), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `laser_gate.*` (CH1/CH2 gate, start-up hook), `protocol.*` (commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `main.cpp` (arming, hold-off, watchdog) |
 | `platformio.ini` | build configuration: platform pinned to an exact commit; `pico2w` (default) and `pico2` builds |
 | `tools/timing_check/` | checks `pulse_timing.h` against a cycle-level PIO model (see its README) |
-| `tools/signal_sim/` | transmission-line simulation (ngspice, routed geometry) of the trigger, laser and J12 nets: R19 skew, J12 delay and offset, output levels (see its README) |
+| `tools/signal_sim/` | transmission-line simulation (ngspice, routed geometry) of the trigger, laser and J12 nets: CH1/CH2 skew, J12 delay and offset, output levels (see its README) |
 | `tools/rev2/` | Rev 2 board tools: schematic edit, board build (`build.sh`: parts, camera routing, staircase clean-up, length trim, checks), reference-plane check, fab export, placement file, documentation images (see its README) |
 | `docs/EVK4_HARNESS.md`, `docs/img/` | EVK4 camera harness design; board images used in this document and in the design pages |
 | `docs/DESIGN_NOTES.md`, `docs/design/` | design notes: index and Rev 2 changes; layout, power, signals and firmware pages |
@@ -618,12 +644,13 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 Notes on the table:
 
 1. **Copper fingerprint** (`tools/rev2/stats.py`: SHA-256 of the sorted track and via lines, first 16 digits).
-   - Rev 2: `2c12e2118b08f34c`: 1468 segments / 3007.8 mm / 228 vias / 0 duplicates.
+   - Rev 3: `3bee017e1ebfacf9`: 1542 segments / 3321.4 mm / 249 vias / 0 duplicates.
+   - Rev 2 before the re-route: `2c12e2118b08f34c`: 1468 segments / 3007.8 mm / 228 vias / 0 duplicates.
    - The Rev 1 EuroCard board (`4381eab`) gives `27ee9924ec2199bf` with this tool: 1015 segments / 2489.2 mm / 173 vias.
    - Rev 1 text quoted `98a60c3b4332d6e9` from a tool `fp.py` that is not in the repository, and 194 vias from before the stitching lattice was removed.
 2. **Gerber package.**
    - The files come from the board's stored plot settings. The zip has 14 files (no drill maps).
-   - The committed zip has sha256 `e5f2a1bbad14a2c9f5ea0f2df799f603d2b4fbc37a303ca363a31d31f7b88f98`.
+   - The committed zip has sha256 `ff96bc69e03b1d9a472d511c6ed378e8198cb5de24b505b03a44b5b08baecb1e`.
    - The gerber files contain their creation date, so a new run of `tools/rev2/fab.sh` gives another check sum for the same board. `fab.sh` does not write the board file.
    - Note on Rev 1: the fab package and the placement file in the repository before Rev 2 were exported before the last Rev 1 layout change (C6 moved by 2.2 mm, stitching vias removed) and did not match the Rev 1 board.
 

@@ -7,6 +7,11 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 > **Branch `pcb-reroute`:** the board was routed again. The routing, the lengths, the island shapes
 > and the build steps on this page are those of the board before the re-route. The facts of the
 > new board are in [REROUTE.md](REROUTE.md).
+>
+> **Rev 3:** the jumper J10, the resistor R19 and the nets `PWM_TRIG_TAP` and `CH1_J10` are
+> removed. The text about that copper is removed from this page. The Rev 3 lines `PWM_Trig`,
+> `EXT_SYNC_GPIO` and `CLK_SEL` are given as [REROUTE.md](REROUTE.md#rev-3-trigger-selection-in-firmware-2026-12-04)
+> states them.
 
 ---
 
@@ -149,14 +154,15 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   (0.3 mm, F.Cu) before routing and locked them. From the GPIO pin to U13's input, both channels are
   **66.16 mm** (CH1: 55.75 mm to U7, then 10.41 mm; CH2: 56.49 mm to U8, then 9.67 mm). The
   shorter lane has a small 45° bump. On the 126 mm board they were 86.32 and 81.74 mm, 4.6 mm
-  apart. CH2's lane also has a 22.78 mm branch to R18.1 (its 10 kΩ pull-down), drawn as a balance
-  stub: its length trims the CH1-minus-CH2 skew at U7/U8 for the R19/J10 load on CH1, whose
-  R19/R17 branch is 7.8 mm. R19.2 continues CH1's pulse as `CH1_J10` (behind 100 Ω) to J10.1.
-  Gaps, edge to edge on one layer (tracks and vias; pads where stated; zone fills not counted;
-  `tools/eurocard/netgap.py`): the two lanes are at least 2.24 mm apart; lane copper is at least
-  21.70 mm from `PWM_1MHz` and `SYNC_N` (the nearest part is the R18 branch); to all other nets it
-  is at least 0.45 mm: 0.45 mm to the `CH1_J10` via at (192.9, 52.9) (CH1's own pulse behind
-  R19), 0.54 mm to `CLK_SEL` (a 0.9 mm parallel run of the CH2 lane at x 171.5–172.4, y
+  apart. On Rev 3, R17 (the 4.7 kΩ pull-down of CH1) and R18 (that of CH2) are each on a branch
+  of 1.80 mm at x = 190 mm, and the two lanes keep equal lengths. The lanes have no other
+  branch: the 22 mm balance branch to R18 of Rev 2 is removed, because CH1 no longer has the
+  branch to R19 and J10.
+  Gaps of the Rev 2 board before the re-route, edge to edge on one layer (tracks and vias; pads
+  where stated; zone fills not counted; `tools/eurocard/netgap.py`; not measured again for
+  Rev 3): the two lanes are at least 2.24 mm apart; lane copper is at least
+  21.70 mm from `PWM_1MHz` and `SYNC_N`; to the other nets:
+  0.54 mm to `CLK_SEL` (a 0.9 mm parallel run of the CH2 lane at x 171.5–172.4, y
   64.3–65.2), 0.60 mm to the GND track from U7.3 (the pin next to the lane's pin U7.2), 0.63 mm
   to `LASER_EN` at U8.1, 0.95 mm to a
   `PIXRST_GATE` via, and 1.9 mm or more to every other net. At the pins the pin pitch sets the gap:
@@ -195,9 +201,11 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   C12.2. +5V has only 19.26 mm of surface copper (14 segments); the In2 plane carries it.
 - **Reference planes (F9).** F.Cu signals run over In1 GND and B.Cu signals over the In2 islands, both
   0.21 mm away. In Rev 2 every B.Cu camera track is over the +VCAM island,
-  and `PWM_1MHz` and `PWM_TRIG_TAP` each cross one island gap (+5V to +VCAM); see
-  [Power islands](#power-islands-in2cu). The rest of this item is the Rev 1 analysis (In2 = one +5 V plane, Rev 1 camera copper). On B.Cu: Sync 413.9 mm, Trigger 15.9 mm (Trigger6), TDRSTN 249.8 mm, `PWM_1MHz`
-  79.6 mm, `PWM_TRIG_TAP` 70.2 mm, `PIXRST_GATE` 39.2 mm. Their return current flows in the +5 V
+  and `PWM_1MHz` crosses one island gap (+5V to +VCAM); see
+  [Power islands](#power-islands-in2cu). On Rev 3 the trigger line `PWM_Trig` (60.7 mm) and the
+  External Sync Out line `EXT_SYNC_GPIO` (119.3 mm) are on F.Cu above the GND plane In1, with no
+  via, so they cross no island gap. The rest of this item is the Rev 1 analysis (In2 = one +5 V plane, Rev 1 camera copper). On B.Cu: Sync 413.9 mm, Trigger 15.9 mm (Trigger6), TDRSTN 249.8 mm, `PWM_1MHz`
+  79.6 mm, the trigger net of Rev 1 and Rev 2 (`PWM_TRIG_TAP`) 70.2 mm, `PIXRST_GATE` 39.2 mm. Their return current flows in the +5 V
   plane; at a layer change it crosses to GND through the B.Cu GND pour over In2 (about 18.9 pF/cm²)
   and the In1–In2 core (about 3.7 pF/cm²). The discrete +5 V-to-GND capacitors are C4 and C5
   (224, 57.8 / 60.8) and C6 (214.5, 78.7). Decision: no extra GND return vias. The review's option
@@ -205,17 +213,18 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
   vias beside the signal vias on this routing, with no track change; the finding is low severity
   for these 1.8 V LVC lines (edges about 1–3 ns), so the verified copper is kept. Add the option
   if EMI measurements call for it, then run the build checks again.
-- **R9 / J10 area.** `PIXRST_GATE` on B.Cu, from its via at (205, 52.4) to its via at (218.3, 86.1),
-  runs 45°, vertical at x 209.1, 45° (`simplify.py`). The router's 1.8 mm 45° jog between two
-  verticals (x 208.2 and x 210) is removed. The length is the same (39.21 mm on B.Cu) and the vias
-  do not change. The vertical is 0.65 mm from the `PWM_TRIG_TAP` via at (210.2, 57.2) and from the
+- **Trigger and External Sync Out lines (Rev 3).** `PWM_Trig` (GP11 to U5 pin 2) is 60.7 mm on
+  F.Cu, with no via, above the GND plane In1. The track goes between the two pins of J20. R9
+  (4.7 kΩ, `PWM_Trig` to GND) is at the U5 input. `EXT_SYNC_GPIO` (GP9 to U19 pin 2) is 119.3 mm
+  on F.Cu, with no via, above the GND plane In1; R77 (4.7 kΩ to GND) is 4.4 mm from U19 pin 2.
+  `CLK_SEL` is on F.Cu below J20 (32.7 mm). The Rev 2 copper at J10 (the `PWM_TRIG_TAP` and
+  `CH1_J10` tracks and vias) does not exist on Rev 3.
+- **`PIXRST_GATE`** (Rev 2 board before the re-route). On B.Cu, from its via at (205, 52.4) to
+  its via at (218.3, 86.1), it runs 45°, vertical at x 209.1, 45° (`simplify.py`). The router's
+  1.8 mm 45° jog between two verticals (x 208.2 and x 210) is removed. The length is the same
+  (39.21 mm on B.Cu) and the vias do not change. The vertical is 0.65 mm from the
   `LASER_EN_TAP` via at (208.0, 68.5), and 1.13 mm from the +5V tap via at (210.68, 67.05) (was
-  0.23 mm). The other shapes there are necessary. `PWM_TRIG_TAP` leaves J10.2 up and over the
-  `PIXRST_GATE` via, then comes down to its via at R9.1. The two nets must cross, and they can
-  cross only above the CH1 pulse lane (F.Cu, y 53.8), where `PIXRST_GATE` is still on F.Cu. Its
-  via (210.2, 57.2) is R9.1's only connection (R9 is a front SMD part), so it is not a plane jump
-  on the J10-to-U5 path. `CH1_J10` needs its via to cross the lane (no via in the R19.2 pad), and
-  `PWM_Trig` leaves J10.3 with one 45° run.
+  0.23 mm).
 - **Fan supply (U24, C37, C38, D7, J23).** The parts are in the bottom-left area of the board, below
   the USB-C power parts (U14, U15, L1), right of mounting hole MH3 and left of camera header J1.
   `tools/rev2/pcb_edit.py` places them (section "3a. fan supply"). Positions (board coordinates, mm):
@@ -314,8 +323,9 @@ after a build).
 - **Reference planes of B.Cu tracks** (`tools/rev2/plane_check.py`). B.Cu tracks have In2.Cu
   0.21 mm above them. Every B.Cu camera track (Sync, Trigger, TDRSTN)
   is over the +VCAM island: no camera line crosses a gap.
-  `PWM_1MHz` crosses one gap at (195.0, 86.3) and `PWM_TRIG_TAP` one at (227.6, 74.6), both from
-  +5V to +VCAM. `PIXRST_GATE` and `PWM_Trig` stay over +5V. `CH2_SENSE` runs over GND fill
+  `PWM_1MHz` crosses one gap at (195.0, 86.3), from +5V to +VCAM. `PIXRST_GATE` stays over +5V.
+  On Rev 3, `PWM_Trig` and `EXT_SYNC_GPIO` have no B.Cu track: they are on F.Cu above the GND
+  plane In1. `CH2_SENSE` runs over GND fill
   only. `SYNC_SENSE` crosses two island gaps, at (256.7, 86.8) and (260.0, 46.5). It carries the
   External Sync pulse to U23; the monostable input is not timing-critical. The other B.Cu
   tracks that change island carry DC or LED signals (`LASER_PWR_OK`, the D2 cathode link,

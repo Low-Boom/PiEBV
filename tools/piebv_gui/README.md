@@ -47,12 +47,12 @@ never uses 1200 baud, which would reboot the Pico into its bootloader.
 |---|---|
 | Header | Device list, with PiEBV boards marked; **↻** rescans. **Connect**/**Disconnect**. The board's identity (from `*IDN?`) and, under it, a system line: clock, why it last restarted, crash restarts (watchdog), the watchdog timeout and reply bytes dropped (from the `:DIAG:` queries). A crash restart or dropped replies is flagged ⚠. A board restart that the GUI sees is flagged too: see [Board restarts](#board-restarts). Then the theme button, the **ARMED** indicator and **DISARM**. |
 | Arming | A short strip above the charts: **ARM** and **DISARM**, with the firmware's arming state (`:OUTP?`), the start hold-off (`:OUTP:PEND?`), the hardware status (`:DIAG:HARD?`) and the camera sync clock (`:SOUR:SYNC:FREQ?`). |
-| Timing chart | One pulse pair, with Laser 1, Laser 2, marker and pixel reset on a common time axis. (The sync clock runs continuously, so it is not drawn.) Time 0 is the CH1 rising edge. **Pulses** zooms to the two laser pulses. **Pulses + reset window** also shows the window of `:PIX:LEAD` and `:PIX:LAG`. Hover for the level of every signal at that instant. |
+| Timing chart | One pulse pair, with Laser 1, Laser 2, the camera trigger (the marker, or the copy of the CH1 pulse) and pixel reset on a common time axis. (The sync clock runs continuously, so it is not drawn.) Time 0 is the CH1 rising edge. **Pulses** zooms to the two laser pulses. **Pulses + Reset Window** also shows the window of `:PIX:LEAD` and `:PIX:LAG`. Hover for the level of every signal at that instant. |
 | Sequence chart | Three consecutive pairs, with the marker and the pixel-reset gate between pairs. |
 | Edge table | Every edge's realized time after CH1, in ns and in PIO cycles (6.667 ns at 150 MHz, 3.333 ns at 300 MHz with the clock jumper). |
-| Timing settings | Pair rate (`:FREQ`), pulse width (`:PULS:WIDT`), Δt (`:PULS:DOUB:DEL`), outputs split or combined (`:OUTP:COMB`), and the camera marker width (`:MARK:WIDT`), with one **Apply**. The 1 MHz camera sync clock is fixed by the firmware and is not an adjustable setting. |
+| Timing settings | Pair rate (`:FREQ`), pulse width (`:PULS:WIDT`), Δt (`:PULS:DOUB:DEL`), outputs split or combined (`:OUTP:COMB`), the camera marker width (`:MARK:WIDT`), what the camera trigger and Sync Out (J12) carry (`:OUTP:TRIG:SOUR`: the marker, or a copy of the CH1 pulse), and the offset of J12 to the camera trigger (`:OUTP:EXTS:OFFS`, −53.333 to +53.333 ns at 150 MHz), with one **Apply**. Type the offset in ns, with a sign and with decimals if you have them (`-11.4`): the page sends the digits as typed, and the board rounds the value one time, to the nearest clock cycle. The offset is a calibration of the board: the board stores it in flash and refuses a change while ARMED. If the board cannot store it (300 MHz clock, or the simulator), the field shows the warning 101 and the offset is in use until power-off. The line below the field also shows if the flash holds the offset (`stored in flash` or `not in flash`, from `:OUTP:EXTS:STOR?`). **Calibrate Sync Out** below the field sends `:OUTP:EXTS:CAL?`: the board (Rev 3, with the 15 V charger connected) measures the time from the camera trigger to Sync Out and sets the offset. The page then shows the measured value, the offset that the board set and the remaining offset, or the error of the board (for example `no Sync Out pulse: 15 V supply missing?`). The button is disabled while ARMED. The calibration takes approximately 0.2 s, and the cameras get trigger pulses during this time. The measured value is at the board, without the cables, and its accuracy is a design estimate until it is measured on hardware. You can type a value of your own in the field at any time. The GUI reads these settings with each status poll, so it needs the present firmware for board Rev 3 (earlier firmware does not have the commands). The 1 MHz camera sync clock is fixed by the firmware and is not an adjustable setting. |
 | Pixel-reset gate | Gate (`:PIX:GATE OFF`, `ARM` or `ALW`), release before CH1 (`:PIX:LEAD`), reset after the last pulse (`:PIX:LAG`), and the reset window that the board calculates (`:PIX:WIND?`). |
-| Network (Wi-Fi) | The board's Wi-Fi link: its state, address, signal level, MAC address and connected host, and the set-up (network name, passphrase, **Join and store**, **Switch off**, **Erase set-up**). See [Network (Wi-Fi)](#network-wi-fi). For a firmware image without a radio (Pico 2), the card shows the state `UNAVAILABLE` only. |
+| Network (Wi-Fi) | The board's Wi-Fi link: its state, address, signal level, MAC address and connected host, and the set-up (network name, passphrase, **Join and Store**, **Switch Off**, **Erase Set-Up**). See [Network (Wi-Fi)](#network-wi-fi). For a firmware image without a radio (Pico 2), the card shows the state `UNAVAILABLE` only. |
 | Console | Full width at the bottom, and resizable by dragging its bottom edge. Shows every command and reply on the link, and the entries of the board's error queue. You can type any SCPI command here: see [Console](#console). The page's own once-a-second status poll is kept out of the console. |
 
 ### Board restarts
@@ -86,7 +86,8 @@ Limits:
   | Frequencies | Hz | `20k`, `1 MHz` |
 
 - The page rounds the value to whole ns or Hz and sends it with a unit suffix, for example
-  `:PULS:WIDT 27NS` or `:FREQ 400HZ`.
+  `:PULS:WIDT 27NS` or `:FREQ 400HZ`. The Sync Out offset is the exception: the page does not round it
+  (`-56.6` is sent as `:OUTP:EXTS:OFFS -56.6NS`; at most 6 decimals of a ns are sent).
 - The field then shows the realized value: the board rounds to whole PIO cycles. For example,
   `27ns` becomes 26.667 ns (4 cycles of 6.667 ns).
 - A field you have changed but not applied is outlined until you apply it.
@@ -99,7 +100,7 @@ Limits:
   valid combination is accepted whichever order it was typed in.
 
 **Arming**
-- **ARM needs two clicks within 3 s**, and the button reads *Click again to ARM* between them.
+- **ARM needs two clicks within 3 s**, and the button reads *Click Again to ARM* between them.
   The page then sends `:OUTP ON;:SYST:ERR?;:OUTP?;:OUTP:PEND?` and shows the result.
 - **DISARM is one click, or Esc anywhere on the page**, even while typing in a field. The page
   sends `DISARM` and then reads `:OUTP?` to make sure that the outputs are disarmed.
@@ -157,6 +158,9 @@ Limits:
 compiles the firmware's real `src/protocol.cpp` and `src/pulse_timing.h` for this computer, so
 every reply, error message and realized value is the one the board would print. Build it once
 (see its README). The option appears in the device list only when the simulator binary exists.
+Set the environment variable `PIEBV_SIM_ARGS` to give the simulator its options, for example
+`PIEBV_SIM_ARGS="--j12-delay -8.2"` or `PIEBV_SIM_ARGS="--no-12v"` to try the **Calibrate Sync Out**
+button with another delay or with its error.
 `--connect sim:PATH` starts another program that speaks the protocol on its standard input and
 output, for example a test wrapper around the simulator.
 
@@ -177,7 +181,7 @@ DISARMED. In the *Network (Wi-Fi)* card:
 
 1. Type the network name and the passphrase. For a network without a passphrase, tick *Open
    network*.
-2. Click **Join and store**. The page sends `:SYST:COMM:WLAN:SSID "<name>"`,
+2. Click **Join and Store**. The page sends `:SYST:COMM:WLAN:SSID "<name>"`,
    `:SYST:COMM:WLAN:PASS "<passphrase>"` (`""` for an open network) and `:SYST:COMM:WLAN ON`.
    It reads the error queue after each step and stops at the first error.
 3. Wait until *State* shows `CONNECTED`. *Address* then shows the URL to connect to.
@@ -189,8 +193,8 @@ DISARMED. In the *Network (Wi-Fi)* card:
   not joined (`:SYST:COMM:WLAN:PEND?` gives 1, for example after a command in the console).
 - After the join, the page reads `:SYST:COMM:WLAN:SSID?;SEC?`. The name and the security
   (`WPA2` or `NONE`) must be what you asked for.
-- If the board refuses the join, the fields keep what you typed. Click **Join and store** again.
-- **Switch off** sends `:SYST:COMM:WLAN OFF`. **Erase set-up** sends `:SYST:COMM:WLAN:CLE`.
+- If the board refuses the join, the fields keep what you typed. Click **Join and Store** again.
+- **Switch Off** sends `:SYST:COMM:WLAN OFF`. **Erase Set-Up** sends `:SYST:COMM:WLAN:CLE`.
 - The result is shown under the buttons. Error 101 *Set-up not stored* is a warning: the set-up
   is in use but not stored (see [the limits](../../docs/CONNECTING.md#limits)). The page then
   shows *In use, but not stored* and the reason.
@@ -229,7 +233,8 @@ JSON API (same origin, used by the page):
 | `GET /api/log?since=N` | Console entries after sequence number `N`. `dir` is `>` (sent) or `<` (received, or an error-queue entry). |
 | `POST /api/connect` `{"target": "COM7"}` | Connect (`sim`, a port or a URL) |
 | `POST /api/disconnect` | Close the link (does not disarm) |
-| `POST /api/apply` `{"settings": {"FREQ": 15, "DELAY": 10000}}` | Set adjustable values: `FREQ` in Hz; `WIDTH`, `DELAY`, `MARKERWIDTH`, `PIXLEAD`, `PIXLAG` in ns; `COMBINE` 0 or 1; `PIXGATE` 0, 1 or 2 (`OFF`, `ARM`, `ALW`). Returns the error-queue entry for each setting (`0,"No error"` = accepted). |
+| `POST /api/calibrate` `{}` | The J12 self-calibration (`:OUTP:EXTS:CAL?`). Returns `result`: `ok`, `code` (0 or the board's error number), `d_ns` (measured: J12 minus the camera trigger at offset 0), `offset_ns` (the offset in use), `remaining_ns`, `stored`, and `text` (the board's error or warning). `d_ns` and `remaining_ns` are `null` if the board did not measure a value. |
+| `POST /api/apply` `{"settings": {"FREQ": 15, "DELAY": 10000}}` | Set adjustable values: `FREQ` in Hz; `WIDTH`, `DELAY`, `MARKERWIDTH`, `PIXLEAD`, `PIXLAG` in ns; `EXTSYNCOFFSET` in ns, with a sign, as a number or as decimal text (`-56.6` or `"-56.6"`; not rounded to whole ns); `COMBINE` 0 or 1; `PIXGATE` 0, 1 or 2 (`OFF`, `ARM`, `ALW`); `TRIGSOURCE` 0 or 1 (`MARK`, `CH1`). Returns the error-queue entry for each setting (`0,"No error"` = accepted; `101` = in use, but not stored in flash). |
 | `POST /api/arm`, `POST /api/disarm` | Arm / disarm |
 | `POST /api/command` `{"line": "*IDN?"}` | Any one program message; returns every reply line and then the error-queue entries |
 | `POST /api/wifi` `{"action": "on", "ssid": "Lab Network", "passphrase": "…"}` | Wi-Fi set-up. `action` is `on`, `off` or `clear`. For `on`, leave out `passphrase` to keep the board's one, or send `""` for an open network. Returns `ok`, `warning` (in use, but not stored) and the result text. |

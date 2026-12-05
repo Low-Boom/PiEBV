@@ -1,0 +1,179 @@
+{
+ "_meta": {
+  "units": "ns, ohm, pF, V, mm unless a key says otherwise",
+  "use": "Input of cal_parts.py (used by rev3_sim.py and cal_sim.py): the phase detector of the J12 self-calibration (Rev 3 board). All other device values come from devices.json.",
+  "est": "Keys that end in _est, and values that a note calls an estimate, have no datasheet value."
+ },
+ "u26": {
+  "part": "SN74LVC1G86 (XOR gate, SOT-23-5), supply +VCAM",
+  "datasheet": "TI SCES222R (revised August 2026), read as text from https://www.ti.com/lit/ds/symlink/sn74lvc1g86.pdf",
+  "ci_pF": {
+   "min": 3.0,
+   "typ": 6.0,
+   "max": 8.0
+  },
+  "ci_src": "SCES222R Table 5.5: Ci 6 pF typ at VCC 3.3 V (no min, no max). min 3 pF is the lower limit that the task gave. max 8 pF is an estimate (typ + 33 %).",
+  "vih_min": {
+   "1.8": 1.17,
+   "3.3": 2.0
+  },
+  "vil_max": {
+   "1.8": 0.63,
+   "3.3": 0.8
+  },
+  "vih_vil_src": "SCES222R Table 5.3: VIH min 0.65 x VCC and VIL max 0.35 x VCC at VCC 1.65-1.95 V; VIH min 2 V and VIL max 0.8 V at VCC 3-3.6 V",
+  "vth_frac": {
+   "lo": 0.35,
+   "typ": 0.5,
+   "hi": 0.65
+  },
+  "vth_note": "Switching threshold: typ 0.5 x VCC (estimate). Corner band = 0.35-0.65 x VCC, made wider to the datasheet VIL max / VIH min where these are outside it (3.3 V: 0.8 V).",
+  "vi_max": 5.5,
+  "vi_abs_max": 6.5,
+  "vi_src": "SCES222R Table 5.3 (VI 0-5.5 V at any VCC) and Table 5.1 (VI -0.5 to 6.5 V; input clamp current -50 mA for VI < 0)",
+  "dt_dv_max_ns_per_V": {
+   "1.8": 20.0,
+   "3.3": 10.0
+  },
+  "dt_dv_src": "SCES222R Table 5.3: input transition rise or fall rate, max",
+  "tpd_ns": {
+   "1.8": [
+    2.1,
+    9.1
+   ],
+   "3.3": [
+    0.6,
+    4.0
+   ]
+  },
+  "tpd_src": "SCES222R Table 5.6: A or B to Y, CL 15 pF, -40 to 85 C, min / max",
+  "out_edge_ns_est": {
+   "1.8": [
+    1.0,
+    2.0,
+    4.0
+   ],
+   "3.3": [
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "out_edge_note": "Output edge 0-100 % into R81 and some pF of track: fast / typ / slow. Estimate (the datasheet gives no output edge time). The slow value is about half of the largest tpd.",
+  "pad_pF": 0.19
+ },
+ "parts": {
+  "r78": 750.0,
+  "r79": 10000.0,
+  "r80": 4700.0,
+  "r81": 10000.0,
+  "r82": 47.0,
+  "c44_pF": 12.0,
+  "c45_pF": 12.0,
+  "c46_uF": 0.1,
+  "r_tol": 0.01,
+  "c_tol": 0.05,
+  "trace_c_tol": 0.2,
+  "src": "Values of R78-R82 and C44-C46 on the Rev 3 board (footprint value fields in PiEBV_Pico.kicad_pcb). Tolerances: 1 % resistors, 5 % C0G capacitors, +/- 20 % on the capacitance of the detector tracks and pads (the task gave these)."
+ },
+ "pad_pF": {
+  "r0805": 0.32,
+  "c0805": 0.32,
+  "note": "Parallel plate over In1 (er 4.5, 0.2104 mm): 1.2 x 1.4 mm and 1.175 x 1.45 mm pads; U26 pad 1.56 x 0.65 mm = 0.19 pF. Estimate, as r2512.pad_pF in devices.json. The tap pad on Trigger6 takes the full value (the track under the pad is not subtracted)."
+ },
+ "geometry": {
+  "src": "Track segments and pad positions of the nets /CAL_TRIG, /CAL_DIV and /CAL_SYNC in PiEBV_Pico.kicad_pcb (read with pcbnew). geometry_rev3.json does not have these nets. It has the tap pad R78.1 on Trigger6 and the branch U19.7 -> R79.1 -> C44.1 of EXT_SYNC_DRIVE_RAW; these are taken from geometry_rev3.json.",
+  "cal_trig": {
+   "width_mm": 0.25,
+   "r78_to_u26_mm": 2.219,
+   "note": "R78.2 -> U26.1, F.Cu: 0.849 + 1.3 + 0.071 mm"
+  },
+  "cal_div": {
+   "width_mm": 0.25,
+   "c44_to_c45_mm": 1.725,
+   "r79_to_r80_mm": 1.8,
+   "r80_to_c45_mm": 2.107,
+   "c45_to_r82_mm": 2.025,
+   "note": "Divider node, F.Cu: C44.2 - C45.1, R79.2 - R80.1, R80.1 - C45.1 (2.0 + 0.107 mm), C45.1 - R82.1 (0.17 + 1.855 mm). Pads: R79.2, C44.2, R80.1, C45.1, R82.1."
+  },
+  "cal_sync": {
+   "width_mm": 0.25,
+   "r82_to_u26": [
+    {
+     "layer": "F.Cu",
+     "len_mm": 1.245
+    },
+    {
+     "layer": "B.Cu",
+     "len_mm": 24.57
+    },
+    {
+     "layer": "F.Cu",
+     "len_mm": 20.002
+    }
+   ],
+   "note": "R82.2 -> via -> B.Cu (2.97 + 21.6 mm) -> via -> F.Cu (10.889 + 5.4 + 1.697 + 0.7 + 0.566 + 0.75 mm) -> U26.2. Sum 21.247 mm F.Cu and 24.57 mm B.Cu, 2 vias. geometry_rev3.json has no line values for B.Cu at 0.25 mm; the F.Cu values are used (same height above the plane, as for the 0.30 mm tracks)."
+  }
+ },
+ "rail": {
+  "v12_window_max": 13.3,
+  "v12_window_max_worst": 13.67,
+  "src": "Hardware.md: +12V power-good window 10.6-13.3 V. docs/design/POWER.md: overvoltage threshold 13.3 V, worst case 12.88-13.67 V."
+ },
+ "firmware": {
+  "src": "src/extsync_cal.h and src/pulse_timing.h (constants copied; compare after a change to these files)",
+  "period_cycles": 64,
+  "width_cycles": 24,
+  "lead_cycles": 8,
+  "guard_cycles": 2.0,
+  "adc_max": 4095.0,
+  "adc_ref_V": 3.3,
+  "clip_high": 4079.0,
+  "flat_span": 24.0,
+  "no_signal_mean": 100.0,
+  "min_slope": 24.0,
+  "slope_tol": 0.1,
+  "two_point_tol": 0.25,
+  "resid_slope": 0.1,
+  "resid_counts": 2.0,
+  "v0_V_est": 0.02
+ },
+ "alternatives": {
+  "caps_pF": [
+   [
+    12.0,
+    12.0
+   ],
+   [
+    12.0,
+    22.0
+   ],
+   [
+    22.0,
+    22.0
+   ],
+   [
+    12.0,
+    15.0
+   ]
+  ],
+  "caps_note": "The BOM has 12 pF and 22 pF. 15 pF is not in the BOM; it is the next E12 value above 12 pF.",
+  "r78": [
+   220.0,
+   330.0,
+   470.0,
+   750.0
+  ],
+  "rs": [
+   0.0,
+   22.0,
+   47.0,
+   68.0
+  ],
+  "rs_note": "Values of R82 for the comparison table. 0 = a 0 ohm link (the board before R82 was added had no series resistor; its CAL_SYNC route was 1.3 mm longer)."
+ },
+ "loss": {
+  "r_ohm_per_mm": 0.049,
+  "note": "Series resistance of the long CAL_SYNC track (R82.2 to U26.2), an estimate of the loss at its resonance: skin effect of the 0.25 mm track and its return 0.027 ohm/mm (Rs 5.7 mohm per square), and the dielectric loss (tan d 0.02, Q 50) as an equal series value 0.022 ohm/mm. Calculated for 485 MHz (the resonance of the route before R82 was added). The final route has its resonance at about 442 MHz with a 0 ohm link; the skin part is 5 % lower there. The value was not changed. All other tracks are lossless, as in signal_sim.py. 0 = lossless."
+ }
+}

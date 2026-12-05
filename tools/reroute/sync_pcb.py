@@ -29,17 +29,36 @@ NEW = {
     'C40': (228.0, 95.0875, 270, 97.5),      # U16 input: pad 1 is 2.7 mm from U16 pin 1
     'C41': (221.6, 92.6125, 90, 90.3),       # U16 output: pad 1 is on the line of U16 pin 6
     'C42': (211.6, 66.9375, 270, 69.9),      # U10 supply: beside pin 5, above the LASER_EN track
+    'R77': (237.0, 99.6, 0, 101.3),          # pull-down of the U19 input (GP9), 4.4 mm from U19 pin 2
+    # J12 self-calibration (phase detector). R78 pad 1 is on the Trigger6 track; the track gets no added length.
+    'R78': (201.6, 94.6, 0, 96.2),
+    'U26': (205.9, 94.9, 0, 97.2),
+    'C43': (210.5, 93.95, 0, 92.4),
+    'R81': (210.5, 96.1, 0, 97.7),
+    # divider at the J12 driver U19, above pin 7: the 12 V net stays short. The CAL_SYNC pads are together.
+    'C45': (240.8, 90.6, 180, 89.2),
+    'C44': (244.6, 90.6, 180, 89.2),
+    'R80': (240.8, 92.7, 180, 94.4),
+    'R79': (244.6, 92.7, 180, 94.4),
+    'R82': (242.7, 88.645, 0, 88.3),         # series resistor of the CAL_SYNC track, at the divider node
+    'C46': (155.245, 46.0, 90, 48.7),        # at the Pico ADC pin (J15 pad 10, GP26)
 }
 # reference texts of older parts that must leave the row: ref -> (x, y)
 REFMOVE = {'C12': (266.6, 109.2), 'C14': (251.6, 113.4), 'C15': (249.0, 113.4),
            'C21': (248.6, 100.2),          # clear of the R75 text
-           'C41': (220.9, 90.3)}           # clear of the U16 text
+           'C41': (220.9, 90.3),           # clear of the U16 text
+           'R20': (239.9, 85.4), 'C22': (250.0, 91.4),
+           'R82': (238.9, 88.3), 'C45': (237.4, 90.6), 'C44': (245.9, 87.6)}     # clear of the divider C44, C45, R79, R80
 # older parts with a reference text of 0.8 mm: they get the size of the new parts
 REFSIZE = ('C6', 'C7', 'U9', 'U24')
+# silkscreen notes: (x, y of the top left corner, text)
+NOTES = []
 REF_H, REF_W = 1.0, 0.15                   # reference text height and line width, mm
 
 # older parts that move: ref -> (dx, dy). U24: the ST land pattern is 0.45 mm longer at the leads; clear of D7
-SHIFT = {'U24': (-0.5, 0.0)}
+# R9: the pull-down of the camera trigger line, now at the U5 input. R17 and R18: the pull-downs of the two
+# laser pulse lines, each 1.8 mm from its lane at x = 190 (R17 above the CH1 lane, R18 below the CH2 lane), so that the two lines have equal branches.
+SHIFT = {'U24': (-0.5, 0.0), 'R9': (-1.6, 34.7), 'R17': (0.0, 6.0), 'R18': (-3.0, -0.4)}
 
 tree = parse(open(NET).read())
 comps = {}
@@ -54,6 +73,8 @@ for n in getall(get(tree, 'nets'), 'net'):
     for nd in getall(n, 'node'):
         padnet[(str(get(nd, 'ref')[1]), str(get(nd, 'pin')[1]))] = name
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+subprocess.run([sys.executable, os.path.join(HERE, 'prune_pcb.py'), PCB], check=True)   # J10, R19 and their texts
 if '--no-swap' not in sys.argv:             # a separate process: wrappers of removed footprints are not safe
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swap_fp.py'), PCB, NET], check=True)
 b = pcbnew.LoadBoard(PCB)
@@ -83,6 +104,20 @@ for ref in REFSIZE:
     fps[ref].Reference().SetTextThickness(MM(REF_W))
 for ref, (x, y) in REFMOVE.items():
     fps[ref].Reference().SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+
+for d in list(b.GetDrawings()):            # silkscreen notes of this tool (made again on each run)
+    if d.GetClass() == 'PCB_TEXT' and d.GetText().startswith(tuple(t[2].split('\n')[0] for t in NOTES)):
+        b.Remove(d)
+for x, y, text in NOTES:
+    t = pcbnew.PCB_TEXT(b)
+    t.SetText(text)
+    t.SetLayer(pcbnew.F_SilkS)
+    t.SetTextSize(pcbnew.VECTOR2I(MM(REF_H), MM(REF_H)))
+    t.SetTextThickness(MM(REF_W))
+    t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+    t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_TOP)
+    t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+    b.Add(t)
 
 extra = sorted(set(fps) - set(comps))
 missing = sorted(set(comps) - set(fps))

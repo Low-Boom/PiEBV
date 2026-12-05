@@ -21,24 +21,25 @@ the [hardware reference](../Hardware.md). The JLCPCB order checklist is
 - **Ground stitching:** edge-fence vias at 10 mm pitch (two gaps on the left edge where parts
   intrude), 1.5 mm in from the outline, plus a tap via at every SMD GND pad and at the pads of
   each power rail. The Rev 2 board has 228 vias in total: GND 139, +5V 13, +3V3 7, +1V8 2, +VCAM 5,
-  +12V 9, other nets 53 (`tools/rev2/stats.py`). The Rev 1 EuroCard board had 173; the interior
+  +12V 9, other nets 53 (`tools/rev2/stats.py`). The Rev 3 board has 249 vias: GND 117, +5V 16, +3V3 18,
+  +VCAM 17, +12V 15, other nets 66 (+1V8 has no via: it is a track on one layer). The Rev 1 EuroCard board had 173; the interior
   stitching lattice was removed on 2026-11-07, and the count of 194 in earlier text was from
   before that.
 - **Silkscreen** shows the Pico outline, the `CONTROL / PROGRAM` and `POWER ONLY` port labels, and a
   pin-1 mark (a module fitted the other way round would put the board's +5 V on one of its GPIO
-  pins). J10, J11, J18, J19, J20 and J21 are labelled as described in the [hardware reference](../Hardware.md). Rev 2 adds the LED names
+  pins). J11, J18, J19, J20 and J21 are labelled as described in the [hardware reference](../Hardware.md). Rev 2 adds the LED names
   (`12V OK`, `ARMED`, `3V3`, `L1`, `L2`, `SYNC`), `J22` with `CAMERA I/O LEVEL (J22)` /
   `OPEN = 1V8  IDS` / `SHUNT = 3V3  EVK4`, the rail names at TP4–TP9, and the fan header text
   `J23  FAN 12V` / `0.2 A MAX` with `+` beside pin 1 and `-` beside pin 2. The reference
   designators of the new parts (R52–R69 included) are on F.Fab only, not on the silkscreen,
-  except U9, C6, C7 and U24. The
-  `J12-TRIG OFFSET (MEASURED)` write-in field is in the left area, below TP3. Board text is 0.7 mm high or more (the new Rev 2 text is 0.8 mm).
+  except U9, C6, C7 and U24. Rev 3 shows `PiEBV Rev 3`; the J10 texts and the write-in field
+  `J12-TRIG OFFSET (MEASURED)` of Rev 2 are removed (the firmware stores the offset). Board text is 0.7 mm high or more (the new Rev 2 text is 0.8 mm).
 
 **JLCPCB order:** the board is set up for full assembly by JLCPCB, with every SMD and
 through-hole part fitted, so nothing needs soldering on delivery. `fab/jlc/JLC_ORDER.md` is the
 checklist: order-form settings, remarks to paste, rotations to
 check in the placement preview, the cost estimate, what to do on delivery (plug in a Pico 2 WH,
-flash the firmware, fit J10, wire the E-stop to J11), and enclosure notes. The JLC BOM carries an
+flash the firmware, fit the jumpers, wire the E-stop to J11), and enclosure notes. The JLC BOM carries an
 LCSC number on every line; through-hole parts sit in the placement file at their pad centre,
 because their footprint origins are on pin 1. The placement file was regenerated for the EuroCard
 layout: each part's JLC rotation and centre correction was carried to its new position, so check

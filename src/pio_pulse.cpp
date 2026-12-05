@@ -13,7 +13,8 @@ namespace {
 //   high time = width_loaded + 3 cycles
 //   period    = delay_loaded + width_loaded + tail_loaded + 8 cycles
 // The 7-cycle offset is the same for every channel, so it cancels between
-// CH1, CH2 and the marker.
+// the channels. The delay words carry a common lead (pulse_timing.h,
+// pulseOutputCycles()), which lets the External Sync Out channel rise before the trigger.
 constexpr uint kPulseWrapTarget = 5;
 constexpr uint kPulseWrap = 12;
 
@@ -152,6 +153,33 @@ bool PulseChannel::configure(const PulseCycles &t) {
     return true;
 }
 
+namespace {
+
+// A group of channels as CTRL masks: the state machines of the first channel's PIO
+// block, and those of the blocks one below and one above it (RP2350 PIO CTRL:
+// PREV_PIO_MASK / NEXT_PIO_MASK). One CTRL write of `pio` reaches all three blocks on
+// the same clock cycle.
+struct GroupMasks {
+    PIO pio;
+    uint32_t prev, own, next;
+};
+
+// A channel on a block that is not `pio` or one of its two neighbours is left out
+// (with three PIO blocks there is none).
+inline void addToMasks(GroupMasks &m, PIO pio, uint sm) {
+    const uint base = pio_get_index(m.pio);
+    const uint idx = pio_get_index(pio);
+    if (idx == base) {
+        m.own |= 1u << sm;
+    } else if (idx == (base + 1) % NUM_PIOS) {
+        m.next |= 1u << sm;
+    } else if (idx == (base + NUM_PIOS - 1) % NUM_PIOS) {
+        m.prev |= 1u << sm;
+    }
+}
+
+}  // namespace
+
 // In RAM, so no flash (XIP) cache miss can sit between the halt and the forced LOWs.
 void __not_in_flash_func(stopPulseChannelsLow)(PulseChannel *const *channels, size_t count) {
     if (count == 0) {
@@ -159,22 +187,32 @@ void __not_in_flash_func(stopPulseChannelsLow)(PulseChannel *const *channels, si
     }
     // Read everything first: the channel list may live in flash, and nothing between
     // the halt and the forced LOWs should touch flash.
-    PIO pio = channels[0]->pio();
-    uint sms[NUM_PIO_STATE_MACHINES];
-    const size_t n = count < NUM_PIO_STATE_MACHINES ? count : NUM_PIO_STATE_MACHINES;
-    uint32_t smMask = 0;
+    PIO pios[kPulseGroupMax];
+    uint sms[kPulseGroupMax];
+    const size_t n = count < kPulseGroupMax ? count : kPulseGroupMax;
+    GroupMasks m{channels[0]->pio(), 0, 0, 0};
     for (size_t i = 0; i < n; ++i) {
+        pios[i] = channels[i]->pio();
         sms[i] = channels[i]->sm();
-        smMask |= 1u << sms[i];
+        addToMasks(m, pios[i], sms[i]);
     }
+    const uint32_t halt = PIO_CTRL_NEXTPREV_SM_DISABLE_BITS |
+                          ((m.prev << PIO_CTRL_PREV_PIO_MASK_LSB) & PIO_CTRL_PREV_PIO_MASK_BITS) |
+                          ((m.next << PIO_CTRL_NEXT_PIO_MASK_LSB) & PIO_CTRL_NEXT_PIO_MASK_BITS);
+    const uint32_t keep = PIO_CTRL_SM_ENABLE_BITS & ~(m.own << PIO_CTRL_SM_ENABLE_LSB);
+    const uint32_t setLow = pio_encode_set(pio_pins, 0);
     const uint32_t irq = save_and_disable_interrupts();
-    pio_set_sm_mask_enabled(pio, smMask, false);  // one CTRL write halts them all
+    // One CTRL write halts them all, on this block and on its neighbours: the write of
+    // the SDK's pio_set_sm_multi_mask_enabled(..., false), made here directly so that no
+    // call can land in flash. The other state machines of this block keep their enable
+    // bit; the other fields of CTRL are strobes that read as 0.
+    m.pio->ctrl = (m.pio->ctrl & keep) | halt;
     // The output latch is PIO-block state (RP2350 datasheet 11.5.6): a halted SM
     // leaves it wherever it was. `SET PINS, 0` written to each SM's own SMx_INSTR
     // runs on the disabled SM, drives that SM's own pin (PINCTRL is loaded at
     // begin()) and leaves its PC alone -- one store per channel, no PINCTRL swap.
     for (size_t i = 0; i < n; ++i) {
-        pio_sm_exec(pio, sms[i], pio_encode_set(pio_pins, 0));
+        pios[i]->sm[sms[i]].instr = setLow;  // = pio_sm_exec()
     }
     restore_interrupts(irq);
 }
@@ -183,10 +221,11 @@ void startPulseChannelsInSync(PulseChannel *const *channels, size_t count) {
     if (count == 0) {
         return;
     }
-    PIO pio = channels[0]->pio();
-    uint32_t mask = 0;
+    GroupMasks m{channels[0]->pio(), 0, 0, 0};
     for (size_t i = 0; i < count; ++i) {
-        mask |= 1u << channels[i]->sm();
+        addToMasks(m, channels[i]->pio(), channels[i]->sm());
     }
-    pio_enable_sm_mask_in_sync(pio, mask);
+    // One CTRL write: SM_ENABLE and CLKDIV_RESTART for this block, and the same for the
+    // neighbour blocks through NEXTPREV_SM_ENABLE / NEXTPREV_CLKDIV_RESTART.
+    pio_enable_sm_multi_mask_in_sync(m.pio, m.prev, m.own, m.next);
 }

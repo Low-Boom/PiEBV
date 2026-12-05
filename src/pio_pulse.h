@@ -3,10 +3,17 @@
 //
 // One PIO program shape covers every timed output:
 //  - PulseChannel: free-running "delay, then pulse-high, then idle-low" loop.
-//    Used for the two laser outputs (CH1/CH2), the camera trigger marker and
-//    the pixel-reset gate. Channels started together stay phase-locked forever,
-//    because their periods are exact integer cycle counts on a common clock
-//    (all of them run at the laser period, so the marker rises with every CH1).
+//    Used for the two laser outputs (CH1/CH2), the camera trigger (the marker, or
+//    a copy of the CH1 pulse), the pixel-reset gate (all on pio0) and the External
+//    Sync Out channel (on pio1: pio0 has only four state machines). Channels
+//    started together stay phase-locked forever, because their periods are exact
+//    integer cycle counts on a common clock (all of them run at the laser period,
+//    so the trigger rises with every CH1). The group may span one PIO block and
+//    its two neighbours: the RP2350 starts and stops state machines of
+//    neighbouring blocks with one CTRL write (pio_enable_sm_multi_mask_in_sync()).
+//    That the two blocks act on the same clock cycle is taken from the RP2350
+//    datasheet (PIO CTRL, NEXTPREV_SM_ENABLE); it is not measured on a board. A
+//    fixed difference would show as a constant in the J12 offset calibration.
 // The continuous camera SYNC clock is not here: the RP2350 clock generator makes it
 // (sync_clock.h).
 //
@@ -21,7 +28,7 @@
 //
 // Pin ownership: the laser pins (CH1/CH2) are routed to PIO only by
 // laser_gate's gateOpen(), so PulseChannel::begin() leaves them alone; the
-// marker pin is routed to PIO at begin().
+// trigger pin and the External Sync Out pin are routed to their PIO block at begin().
 
 #include <cstddef>
 #include <cstdint>
@@ -71,16 +78,20 @@ private:
 // later for lack of instruction memory. Returns false if it does not fit.
 bool pulseReserveDualProgram(PIO pio);
 
+// Most channels one group can hold (stopPulseChannelsLow() copies the list to its stack).
+constexpr size_t kPulseGroupMax = 8;
+
 // Halts every listed channel's state machine with a single CTRL write, then
 // forces each pin's PIO output latch LOW through its own state machine. Runs from
 // RAM with interrupts masked, so a pulse in flight is stretched by at most the
 // few instructions between the halt and its SET (a few tens of ns) -- which is
 // why callers gate the laser pads closed (laser_gate) BEFORE calling this; only
-// the MARKER output and the pixel-reset gate see that tiny stretch. All channels
-// must be on the same PIO block.
+// the trigger output, External Sync Out and the pixel-reset gate see that tiny
+// stretch. The channels must be on the PIO block of the first one or on one of its
+// two neighbours (pio0 and pio1 here), and at most kPulseGroupMax of them.
 void stopPulseChannelsLow(PulseChannel *const *channels, size_t count);
 
 // Enables every listed channel's state machine on the same clock cycle, so
-// their configured delays stay in exact relative phase. All channels must be
-// on the same PIO block.
+// their configured delays stay in exact relative phase. Same rule for the PIO
+// blocks as stopPulseChannelsLow().
 void startPulseChannelsInSync(PulseChannel *const *channels, size_t count);

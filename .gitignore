@@ -44,3 +44,13 @@ tools/eurocard/KiCadRoutingTools/
 tools/eurocard/.venv/
 tools/eurocard/work/
 tools/rev2/work/
+
+# calibration store check (tools/cal_check) build artifacts
+tools/cal_check/cal_check
+tools/cal_check/cal_check.exe
+tools/cal_check/*.pdb
+
+# J12 self-calibration check (tools/extsync_cal_check) build artifacts
+tools/extsync_cal_check/extsync_cal_check
+tools/extsync_cal_check/extsync_cal_check.exe
+tools/extsync_cal_check/*.pdb

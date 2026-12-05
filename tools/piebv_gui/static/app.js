@@ -15,6 +15,12 @@ const META = {
   COMBINE: { group: "timing", label: "Outputs", kind: "select", scpi: ":OUTP:COMB",
     options: [[0, "Split"], [1, "Combined"]] },  // the realized line spells out the routing
   MARKERWIDTH: { group: "timing", label: "Marker width", kind: "ns", scpi: ":MARK:WIDT", help: "camera trigger marker" },
+  TRIGSOURCE: { group: "timing", label: "Camera trigger and Sync Out", kind: "select", scpi: ":OUTP:TRIG:SOUR",
+    options: [[0, "Marker"], [1, "Copy of CH1"]] },
+  // A calibration of the board: the board stores it in flash and refuses it while ARMED.
+  // "Calibrate Sync Out" (calibrateJ12()) lets the board measure and set it; the field stays
+  // for a value set by hand.
+  EXTSYNCOFFSET: { group: "timing", label: "Sync Out offset to the trigger", kind: "sns", unit: "ns", scpi: ":OUTP:EXTS:OFFS" },
   PIXGATE: { group: "pix", label: "Gate", kind: "select", scpi: ":PIX:GATE",
     options: [[0, "Off"], [1, "While ARMED"], [2, "Always"]] },
   PIXLEAD: { group: "pix", label: "Release before CH1", kind: "ns", scpi: ":PIX:LEAD" },
@@ -33,6 +39,17 @@ function parseWithUnits(text, kind) {
   if (kind === "count" || kind === "select") {
     if (!/^\d+$/.test(s)) throw new Error("whole number");
     return parseInt(s, 10);
+  }
+  if (kind === "sns") {
+    // A signed time of a few clock cycles, in ns. The page does not round it: the digits
+    // go to the board as typed (as text, so that no digit changes), and the board rounds
+    // the value once, to whole clock cycles.
+    const sm = /^([-+]?)(\d{0,9})(?:\.(\d{0,9}))?(?:ns)?$/i.exec(s);
+    if (!sm || !(sm[2] || sm[3])) throw new Error("e.g. -10, 13.3 ns");
+    const whole = sm[2].replace(/^0+(?=\d)/, "") || "0";
+    const frac = (sm[3] || "").replace(/0+$/, "");
+    const zero = /^0*$/.test(whole + frac);
+    return (sm[1] === "-" && !zero ? "-" : "") + whole + (frac ? "." + frac : "");
   }
   const m = /^(\d+(?:\.\d*)?|\.\d+)([a-zA-Zµ]*)$/.exec(s);
   if (!m) throw new Error(kind === "ns" ? "e.g. 10000, 10us, 2.5 ms" : "e.g. 1000, 20k, 1 MHz");
@@ -185,7 +202,7 @@ async function armClicked() {
   const btn = $("armBtn");
   if (Date.now() > armConfirmUntil) {
     armConfirmUntil = Date.now() + 3000;
-    btn.textContent = "Click again to ARM";
+    btn.textContent = "Click Again to ARM";
     btn.classList.add("confirm");
     setTimeout(() => { if (Date.now() > armConfirmUntil) { btn.textContent = "ARM"; btn.classList.remove("confirm"); } }, 3100);
     return;
@@ -251,14 +268,30 @@ function fieldRow(name) {
   err.className = "error";
   if (meta.kind === "select") { row.classList.add("wide"); row.append(label, wrap, realized, err); }
   else row.append(label, wrap, unit, realized, err);
+  if (name === "EXTSYNCOFFSET") {
+    // The self-calibration: a button and its result, between the realized line and the error.
+    const cal = document.createElement("div");
+    cal.className = "cal";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "calJ12";
+    btn.textContent = "Calibrate Sync Out";
+    btn.addEventListener("click", calibrateJ12);
+    const msg = document.createElement("span");
+    msg.className = "cal-msg";
+    msg.id = "calJ12Msg";
+    msg.setAttribute("role", "status");
+    cal.append(btn, msg);
+    row.insertBefore(cal, err);
+  }
   const markDirty = () => {
     dirty[name] = input.value;
     row.classList.add("dirty");
     err.textContent = "";
-    if (meta.kind === "ns" || meta.kind === "hz") {
+    if (meta.kind === "ns" || meta.kind === "hz" || meta.kind === "sns") {
       try {
         const v = parseWithUnits(input.value, meta.kind);
-        realized.textContent = "→ " + v.toLocaleString("en-US") + (meta.kind === "ns" ? " ns" : " Hz") + " (press Enter or Apply)";
+        realized.textContent = "→ " + v.toLocaleString("en-US") + (meta.kind === "hz" ? " Hz" : " ns") + " (press Enter or Apply)";
       } catch (e) { realized.textContent = e.message; }
     }
   };
@@ -305,13 +338,53 @@ async function applyNames(names) {
       if (res.ok) {
         delete dirty[res.name];
         row.classList.remove("dirty");
-        row.querySelector(".error").textContent = "";
+        // Error 101 is a warning: the value is in use, but the board did not store it.
+        row.querySelector(".error").textContent = /^0,/.test(res.reply) ? "" : fmtErr(res.reply);
       } else {
         row.querySelector(".error").textContent = fmtErr(res.reply);
       }
     }
     if (r.state) snap = r.state;
   } catch (e) { toast(String(e.message || e)); }
+  render();
+}
+
+// The J12 self-calibration (:OUTP:EXTS:CAL?): the board measures the time from the camera
+// trigger to J12 with its phase detector and sets the J12 offset. It needs the 15 V
+// supply, takes about 0.2 s, and sends its own pulses to the camera trigger and to J12.
+let calBusy = false;
+const fmtSignedNs = (v) => (v > 0 ? "+" : "") + v.toFixed(3) + " ns";
+async function calibrateJ12() {
+  if (calBusy || !snap || !snap.connected) return;
+  const row = fieldRow("EXTSYNCOFFSET");
+  const msg = $("calJ12Msg");
+  const err = row.querySelector(".error");
+  calBusy = true;
+  msg.textContent = "Measuring…";
+  err.textContent = "";
+  render();
+  try {
+    const r = await api("/api/calibrate", {});
+    const res = r.result;
+    if (r.state) snap = r.state;
+    if (!res) {
+      msg.textContent = "";
+      err.textContent = r.error || "no result";
+    } else if (res.ok) {
+      delete dirty.EXTSYNCOFFSET;  // the field shows the offset that the board set
+      row.classList.remove("dirty");
+      msg.textContent = "Measured: Sync Out " + fmtSignedNs(res.d_ns) + " from the trigger · offset set " + fmtSignedNs(res.offset_ns) +
+        " · remaining " + fmtSignedNs(res.remaining_ns) + (res.stored ? " · stored" : "");
+      err.textContent = res.stored ? "" : "In use, but not stored: " + (res.text || "no reason given");
+    } else {
+      msg.textContent = res.d_ns === null ? "" : "Measured: Sync Out " + fmtSignedNs(res.d_ns) + " from the trigger · offset not changed";
+      err.textContent = "Not calibrated: " + (res.text || "error " + res.code);
+    }
+  } catch (e) {
+    msg.textContent = "";
+    err.textContent = String(e.message || e);
+  }
+  calBusy = false;
   render();
 }
 
@@ -483,6 +556,17 @@ function render() {
       row.querySelector(".realized").textContent = realizedText(name, f, clk);
     }
   }
+  const calBtn = $("calJ12");
+  if (calBtn) {
+    calBtn.disabled = !connected || !!sys.ARMED || calBusy;
+    calBtn.title = sys.ARMED ? "DISARM first: the board refuses the calibration while ARMED."
+      : "The board measures the time from the camera trigger to Sync Out and sets this offset. It needs the 15 V supply. " +
+        "The cameras receive a burst of trigger pulses for about 0.2 s.";
+    if (!("EXTSYNCOFFSET" in dirty)) {
+      const realized = fieldRow("EXTSYNCOFFSET").querySelector(".realized");
+      realized.textContent += sys.EXTSYNC_STORED === "1" ? " · stored in flash" : " · not in flash";
+    }
+  }
   $("pixCard").hidden = !st.fields.PIXGATE;
   $("otherCard").hidden = !$("otherFields").children.length;
   if (st.pixreset) {
@@ -582,18 +666,20 @@ function timingModel(st, clk) {
   const c = (k) => (f[k] && f[k].cycles !== undefined ? f[k].cycles : 0);
   const m = {
     clk, P: c("FREQ"), W: c("WIDTH"), D: c("DELAY"), MW: c("MARKERWIDTH"),
+    trigCh1: !!(f.TRIGSOURCE && f.TRIGSOURCE.value),  // the camera trigger is a copy of the CH1 pulse
     combine: f.COMBINE ? f.COMBINE.value : 0,
     gate: f.PIXGATE ? f.PIXGATE.value : null,
     L: c("PIXLEAD"), G: c("PIXLAG"),
     armed: !!sys.ARMED,
   };
+  m.TW = m.trigCh1 ? m.W : m.MW;  // width of the camera trigger pulse
   m.s = (cyc) => cyc / clk;  // cycles -> seconds
   return m;
 }
 
 // The rows of the diagram for pairs k0..k1 (pair k starts at k x period).
 function buildRows(m, k0, k1) {
-  const P = m.s(m.P), W = m.s(m.W), D = m.s(m.D), MW = m.s(m.MW), L = m.s(m.L), G = m.s(m.G);
+  const P = m.s(m.P), W = m.s(m.W), D = m.s(m.D), MW = m.s(m.TW), L = m.s(m.L), G = m.s(m.G);
   const ch1 = [], ch2 = [], mk = [], free = [];
   for (let k = k0; k <= k1; k++) {
     const t = k * P;
@@ -608,7 +694,10 @@ function buildRows(m, k0, k1) {
   const rows = [
     { name: "Laser 1", sub: "J7" + (m.combine ? " · both pulses" : " · CH1"), color: 1, highs: l1, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
     { name: "Laser 2", sub: "J8" + (m.combine ? " · both pulses" : " · CH2"), color: 2, highs: l2, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
-    { name: "Marker", sub: "J10 MKR", color: 3, highs: mk, state: ["LOW", "HIGH"] },
+    m.trigCh1
+      ? { name: "Trigger", sub: "copy of CH1", color: 3, highs: mk, inactive: !m.armed, state: ["LOW", "HIGH"],
+          note: m.armed ? "" : "The camera trigger (:OUTP:TRIG:SOUR CH1) runs only while ARMED (drawn faint)." }
+      : { name: "Marker", sub: "camera trigger", color: 3, highs: mk, state: ["LOW", "HIGH"] },
   ];
   if (m.gate !== null) {
     const on = m.gate > 0;
@@ -835,7 +924,7 @@ function renderEdges(m) {
     [2, "Laser 2", "rise", m.D], [2, "Laser 2", "fall", m.D + m.W],
   ];
   if (m.combine) rows.push([1, "Laser 1", "rise (CH2)", m.D], [1, "Laser 1", "fall (CH2)", m.D + m.W], [2, "Laser 2", "rise (CH1)", 0], [2, "Laser 2", "fall (CH1)", m.W]);
-  rows.push([3, "Marker", "rise", 0], [3, "Marker", "fall", m.MW]);
+  rows.push([3, m.trigCh1 ? "Trigger" : "Marker", "rise", 0], [3, m.trigCh1 ? "Trigger" : "Marker", "fall", m.TW]);
   if (m.gate) rows.push([4, "Pixel reset", "released (TDRSTN high)", -m.L], [4, "Pixel reset", "asserted (TDRSTN low)", Math.max(m.W, m.D + m.W) + m.G]);
   rows.push([1, "Next pair", "CH1 rise", m.P]);
   rows.sort((a, b) => a[3] - b[3]);
