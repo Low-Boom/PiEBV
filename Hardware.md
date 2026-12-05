@@ -623,7 +623,7 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 | Path | What |
 |---|---|
 | `PiEBV_Pico.kicad_sch` | schematic |
-| `PiEBV_Pico.kicad_pcb` | board, Rev 3. The copper fingerprint in this row is that of the Rev 2 board before the re-route: `2c12e2118b08f34c` (note 1 below) |
+| `PiEBV_Pico.kicad_pcb` | board, Rev 3. Copper fingerprint `e5ced45105f0b39c` (note 1 below) |
 | `fab/PiEBV_Pico_BOM.csv` | master parts list with the design-constraint NOTE rows (hand-maintained; KiCad's `export_bom` ignores DNP attributes). The JLC BOM in `fab/jlc/` is derived from it. |
 | `fab/jlc/PiEBV_Pico_JLC_BOM.csv`, `fab/jlc/PiEBV_Pico_JLC_CPL.csv`, `fab/jlc/JLC_ORDER.md` | JLCPCB full-assembly upload files (all 175 placed parts, LCSC numbers) and the order checklist |
 | `fab/gerbers/`, `fab/PiEBV_Pico_Gerbers.zip` | gerbers, Excellon drill files (plated and unplated), drill maps and job file of the Rev 2 board, made by `tools/rev2/fab.sh` (note 2 below) |
@@ -644,7 +644,8 @@ The manufacturing notes, the JLCPCB order notes and the hot-plate assembly are o
 Notes on the table:
 
 1. **Copper fingerprint** (`tools/rev2/stats.py`: SHA-256 of the sorted track and via lines, first 16 digits).
-   - Rev 2: `2c12e2118b08f34c`: 1468 segments / 3007.8 mm / 228 vias / 0 duplicates.
+   - Rev 3: `e5ced45105f0b39c`: 1544 segments / 3322.8 mm / 249 vias / 2 duplicates (two short segments, GND and +12V, that are drawn two times at the same place; they have no electrical effect).
+   - Rev 2 before the re-route: `2c12e2118b08f34c`: 1468 segments / 3007.8 mm / 228 vias / 0 duplicates.
    - The Rev 1 EuroCard board (`4381eab`) gives `27ee9924ec2199bf` with this tool: 1015 segments / 2489.2 mm / 173 vias.
    - Rev 1 text quoted `98a60c3b4332d6e9` from a tool `fp.py` that is not in the repository, and 194 vias from before the stitching lattice was removed.
 2. **Gerber package.**

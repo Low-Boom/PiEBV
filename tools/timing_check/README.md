@@ -35,7 +35,8 @@ python check_pixgate.py
 python check_extsync.py
 ```
 
-Set `PIDG_HARNESS` to use a harness binary somewhere else. Expected key lines:
+Set `PIDG_HARNESS` to use a harness binary somewhere else. On Windows, give a native path
+(`C:\...\harness.exe`): an MSYS-style path (`/c/...`) fails with `WinError 2`. Expected key lines:
 
 | Script | Look for |
 |---|---|

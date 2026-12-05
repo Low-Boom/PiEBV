@@ -21,7 +21,8 @@ the [hardware reference](../Hardware.md). The JLCPCB order checklist is
 - **Ground stitching:** edge-fence vias at 10 mm pitch (two gaps on the left edge where parts
   intrude), 1.5 mm in from the outline, plus a tap via at every SMD GND pad and at the pads of
   each power rail. The Rev 2 board has 228 vias in total: GND 139, +5V 13, +3V3 7, +1V8 2, +VCAM 5,
-  +12V 9, other nets 53 (`tools/rev2/stats.py`). The Rev 1 EuroCard board had 173; the interior
+  +12V 9, other nets 53 (`tools/rev2/stats.py`). The Rev 3 board has 249 vias: GND 117, +5V 16, +3V3 18,
+  +VCAM 17, +12V 15, other nets 66 (+1V8 has no via: it is a track on one layer). The Rev 1 EuroCard board had 173; the interior
   stitching lattice was removed on 2026-11-07, and the count of 194 in earlier text was from
   before that.
 - **Silkscreen** shows the Pico outline, the `CONTROL / PROGRAM` and `POWER ONLY` port labels, and a
