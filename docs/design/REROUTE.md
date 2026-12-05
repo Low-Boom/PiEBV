@@ -445,6 +445,32 @@ Done on 2026-12-04 on the files in `fab/`.
   equal to those of the board. A picture of each side showed no layer offset. This is not a
   full visual inspection: examine the files in the viewer of the manufacturer also.
 
+## Rev 3 fab-prep (2026-12-05)
+
+A review before the Rev 3 order found two file faults. Both are corrected; `fab/` is
+regenerated.
+
+- **Silkscreen text.** 20 graphic texts on F.SilkS (the legend lines at J22, the rail names,
+  the status names and the `+` and `−` marks at J23) were 0.8 mm high: smaller than the
+  1.0 mm that JLCPCB gives for good legibility. They are now 1.0 mm, with the line width of
+  0.15 mm they already had. After the change, `VCAM` moved 0.7 mm up and the text
+  `J23  FAN 12V` moved 1.5 mm left, to keep the texts apart. No silkscreen text is smaller
+  than 1.0 mm now.
+- **Field parity.** 19 footprints (C1-C7, J1-J6, J11, R2, R3, R8, R9 and TP3) had the library
+  placeholder `~` in the Datasheet field, where the schematic symbol has nothing. The field
+  is now empty on the board.
+- **Checks.** DRC with zones filled again and schematic parity, all severities: 0 violations,
+  0 unconnected items, 0 parity differences. `fab.sh` wrote the Gerbers, the drill files and
+  the zip again; the drill content is unchanged. The copper files gained a hole-flash block
+  because this package was written by KiCad 10.0.6 and the previous package came from
+  10.0.8; that difference is explained and has no copper effect. The independent gate
+  (`tools/fab_check/`, the tool kicad-fab-check) finds the released files equal to the
+  board: all 385 plated holes and 4 slots match, every layer agrees, all 844 pads and vias
+  connect as designed, and the placement file agrees under the two JLC conventions
+  explained in that design file.
+- **Still open for the order:** U26 (C402161) has no JLC class and assembly stock read
+  (`fab/jlc/JLC_ORDER.md`); check it when you order.
+
 ## Known limits
 
 - The four middle Sync vias at U2 have no GND via nearer than 2.1 mm.
