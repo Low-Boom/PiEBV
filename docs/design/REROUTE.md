@@ -461,11 +461,13 @@ regenerated.
   is now empty on the board.
 - **Checks.** DRC with zones filled again and schematic parity, all severities: 0 violations,
   0 unconnected items, 0 parity differences. `fab.sh` wrote the Gerbers, the drill files and
-  the zip again; the drill files and all copper changed nothing in content. An independent
-  gate (`tools/fab_check/`, the tool kicad-fab-check) finds the released files equal to the
-  board: all 385 plated holes and
-  4 slots match, every layer matches, all 844 pads and vias connect as designed, and the
-  placement file agrees under the two JLC conventions explained in that design file.
+  the zip again; the drill content is unchanged. The copper files gained a hole-flash block
+  because this package was written by KiCad 10.0.6 and the previous package came from
+  10.0.8; that difference is explained and has no copper effect. The independent gate
+  (`tools/fab_check/`, the tool kicad-fab-check) finds the released files equal to the
+  board: all 385 plated holes and 4 slots match, every layer agrees, all 844 pads and vias
+  connect as designed, and the placement file agrees under the two JLC conventions
+  explained in that design file.
 - **Still open for the order:** U26 (C402161) has no JLC class and assembly stock read
   (`fab/jlc/JLC_ORDER.md`); check it when you order.
 
