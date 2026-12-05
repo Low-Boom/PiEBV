@@ -2049,7 +2049,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -3861,7 +3861,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7001,7 +7001,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -11306,7 +11306,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11984,7 +11984,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12789,7 +12789,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -15471,7 +15471,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16094,7 +16094,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16910,7 +16910,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17519,7 +17519,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -19971,7 +19971,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -23585,7 +23585,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -24476,7 +24476,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -25271,7 +25271,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26385,7 +26385,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -28397,7 +28397,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -34554,7 +34554,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -35016,7 +35016,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -35157,7 +35157,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -36417,7 +36417,7 @@
 		(uuid "3575b1d1-d4bc-db0e-0725-b191c0da59b6")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify left)
@@ -36429,7 +36429,7 @@
 		(uuid "2605cbea-73fa-4edd-99e7-af3864a15d81")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify left)
@@ -36441,7 +36441,7 @@
 		(uuid "a772df0d-a105-9773-e692-a616d2848e12")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify left)
@@ -36453,19 +36453,19 @@
 		(uuid "7fcdeca5-ce03-69b7-4ac3-8316f00e3f4a")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify left)
 		)
 	)
 	(gr_text "J23  FAN 12V"
-		(at 241 121.03125 0)
+		(at 239.5 121.03125 0)
 		(layer "F.SilkS")
 		(uuid "ab1f911c-d1a4-ea58-7025-85a06914e6fa")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify left)
@@ -36477,7 +36477,7 @@
 		(uuid "6c780ebf-ea5d-c580-c249-280acc4bc5fe")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36488,7 +36488,7 @@
 		(uuid "728379e8-8290-e367-128a-8ceb6b88c1f3")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36499,7 +36499,7 @@
 		(uuid "40a648de-e597-4708-a6f7-16d6a0fb9864")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36510,7 +36510,7 @@
 		(uuid "7bdffe9c-404a-593b-599d-e3513e924ab0")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36521,7 +36521,7 @@
 		(uuid "9b633477-427d-ebe7-850d-57da7cfa3b69")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36532,7 +36532,7 @@
 		(uuid "9f1caf0b-e8d6-2bf3-9066-53fc592e82f5")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36543,7 +36543,7 @@
 		(uuid "ecb27b41-216a-4fa3-0ee7-6ac6b7b0e13a")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36554,7 +36554,7 @@
 		(uuid "f5913311-8be5-4f0c-4eef-4f100f34fe2d")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36565,7 +36565,7 @@
 		(uuid "eeba70bf-f3d1-d6bb-e6fe-0aaba42fb825")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36576,7 +36576,7 @@
 		(uuid "55a1be7f-eb0e-5285-94f0-533f01af56d2")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36587,7 +36587,7 @@
 		(uuid "85ac1d11-e1e0-aaa8-09de-87cc5c704e8d")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36598,7 +36598,7 @@
 		(uuid "1d293ee6-aa3c-8b61-78a9-9fa7b930f6c2")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 		)
@@ -36609,19 +36609,19 @@
 		(uuid "eb356fa1-8439-7574-31c1-5636f96b5578")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify right)
 		)
 	)
 	(gr_text "VCAM"
-		(at 229.2 50.9 0)
+		(at 229.2 51.6 0)
 		(layer "F.SilkS")
 		(uuid "ab549c13-63b6-2e83-0bd2-68aa1fe3ab9a")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify right)
@@ -36633,7 +36633,7 @@
 		(uuid "1c31a868-9639-f5f1-33ab-9ec7127510bd")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1.0 1.0)
 				(thickness 0.15)
 			)
 			(justify right)
