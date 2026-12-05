@@ -120,6 +120,18 @@ for width in (0.25, 0.2):
         break
 print('not complete:', left)
 print('pruned:', brd.prune(set(left) | {'/LASER_PWR_OK', 'Net-(U17-ADJ)', 'Net-(U17-BYP)'}), ' tees split:', brd.split_tees())
+# Remove segments that are drawn two times (same net, layer, ends and width).
+seen, dup = set(), []
+for t in b.Tracks():
+    if t.Type() == pcbnew.PCB_VIA_T:
+        continue
+    k = (t.GetNetname(), t.GetLayer(), t.GetWidth()) + tuple(sorted([(t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)]))
+    if k in seen:
+        dup.append(t)
+    seen.add(k)
+for t in dup:
+    b.Remove(t)
+print('duplicate segments removed:', len(dup))
 if '--fill' in sys.argv:
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 brd.save()
