@@ -53,6 +53,9 @@ Conclusion: `main` stands; no KRT output was adopted. The router is useful here
 as a **checker**: it confirms all rip sets are routable 2-point-shortest with 0
 DRC, i.e. no net is routed in an impossible way.
 
+Decision (2026-12-06, Louis): the main routing is better; it is kept. This branch
+carries only this comparison document — no copper changes.
+
 Commands to repeat: see this branch's git log and run the table rows' flags
 against `PiEBV_Pico.kicad_pcb` copies in a scratch directory (a `.kicad_pro`
 copy must sit beside the board so KRT loads the real 0.2 mm class rules).
