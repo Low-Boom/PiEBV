@@ -7,6 +7,7 @@ operating rules are in the [hardware reference](../Hardware.md).
 | Page | Contents |
 |---|---|
 | [design/REROUTE.md](design/REROUTE.md) | Branch `pcb-reroute`: the re-routed board, the VBUS gate, new lengths, new In2.Cu islands, the routing scripts |
+| [design/KRT_COMPARE.md](design/KRT_COMPARE.md) | Branch `krt-reroute`: KiCadRoutingTools autorouter test per subsystem; why it does not beat the scripted routes |
 | [design/LAYOUT.md](design/LAYOUT.md) | Board images of the layers, stackup, finish and footprints, EuroCard mechanics, routing, power islands (In2.Cu), reference planes, KiCad checks |
 | [design/POWER.md](design/POWER.md) | USB-C PD input, +5 V, +12 V supply and power-good gate, fan supply, +VCAM mux and data-sheet values, camera supply budget, +3.3 V, board output rating |
 | [design/SIGNALS.md](design/SIGNALS.md) | Camera signal chains, trigger source and CH1/CH2 skew, pixel reset, laser outputs, amplitude budget, output mode, External Sync Out timing, camera line series resistors, laser interlock, status LED circuits |
