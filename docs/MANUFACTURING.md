@@ -33,7 +33,7 @@ the [hardware reference](../Hardware.md). The JLCPCB order checklist is
   `J23  FAN 12V` / `0.2 A MAX` with `+` beside pin 1 and `-` beside pin 2. The reference
   designators of the new parts (R52–R69 included) are on F.Fab only, not on the silkscreen,
   except U9, C6, C7 and U24. Rev 3 shows `PiEBV Rev 3`; the J10 texts and the write-in field
-  `J12-TRIG OFFSET (MEASURED)` of Rev 2 are removed (the firmware stores the offset). Board text is 0.7 mm high or more (the new Rev 2 text is 0.8 mm).
+  `J12-TRIG OFFSET (MEASURED)` of Rev 2 are removed (the firmware stores the offset). All silkscreen text is 1.0 mm high.
 
 **JLCPCB order:** the board is set up for full assembly by JLCPCB, with every SMD and
 through-hole part fitted, so nothing needs soldering on delivery. `fab/jlc/JLC_ORDER.md` is the
@@ -43,8 +43,11 @@ flash the firmware, fit the jumpers, wire the E-stop to J11), and enclosure note
 LCSC number on every line; through-hole parts sit in the placement file at their pad centre,
 because their footprint origins are on pin 1. The placement file was regenerated for the EuroCard
 layout: each part's JLC rotation and centre correction was carried to its new position, so check
-JLC's placement preview as before. Rev 2 adds 70 placed parts to the BOM and the placement file (154 rows; the JLC BOM has 54 lines: the header line and 53 part lines);
-`tools/jlc_cpl` was run on the final Rev 2 board and its result is the committed placement file. It read JLC's footprint of every one of the 154 parts. It changed the rotation of D1 (270 to 90), D2 (180 to 0), D6 (0 to 180), Q1 and Q2 (90 to 270), U20 (180 to 90) and U21–U23 (180 to 0). D3, D4 and D5 need no correction. The rows of the 84 Rev 1 parts did not change. The pad fit of these parts is 0.10 mm or better (`tools/jlc_cpl/rot_report.txt`). The tool was run again on this board (154 parts) after the fan supply changed. The rows of the fan supply are C37, C38, D7, J23 and U24. U24 has the rotation 0 (KiCad rotation 0, no correction): JLC's footprint for the ST part has another zero orientation than the footprint of the earlier CJ part. The tool still flags the pad fit of U24 (0.65 mm, above its 0.2 mm limit). The reviewer checked this difference: it is only the centre of the tab pad (JLC's tab pad is 6.95 mm from the leads, KiCad's is 6.30 mm), and the lead pads coincide. It is a land-pattern difference, not a placement error. D7 has the rotation 270 (no correction, pad fit 0.085 mm). Check these parts in JLC's placement preview also (see `fab/jlc/JLC_ORDER.md`). Check U24 there: the tab must point toward J23 and the two leads toward D7, C37 and C38. Check D7 there: its cathode mark must point up, toward U14 (away from the bottom board edge). U24 (C61534) is a JLC extended part. D7 (C81598) is a JLC basic part. R51–R70 are two-pad parts and need no rotation check. The back silkscreen carries JLC's
+JLC's placement preview as before. The Rev 3 placement file has 175 part rows, and the JLC BOM has
+60 lines (the header line and 59 part lines). `tools/jlc_cpl` was run on the Rev 3 board and its
+result is the committed placement file (`tools/jlc_cpl/rot_report.txt`). It read JLC's footprint
+of 172 parts; R25, R26 and R31 have the rotation 0 by convention. The parts to check in JLC's
+placement preview, with their orientations, are in `fab/jlc/JLC_ORDER.md` only. The back silkscreen carries JLC's
 `JLCJLCJLCJLC` order-number placeholder.
 
 ## Hot-plate assembly

@@ -149,7 +149,7 @@ Ordered by what would bite hardest.
    test under
    [Clock jumper](../Hardware.md#clock-jumper-j20-300-mhz-overclock) for each Pico before you rely on it.
 
-7. **Camera I/O level `+VCAM` (Rev 2), before any camera is connected.** With the Pico fitted and
+7. **Camera I/O level `+VCAM`, before any camera is connected.** With the Pico fitted and
    J22 **open**, measure TP8 (`VCAM`) with a meter: it must be 1.76–1.84 V, and D1 must be dark.
    TP7 (`1V8`) must be the same. TP6 (`3V3`) must be 3.2–3.4 V. Measure U20 pin 4 (PR1): it must
    be at the level of TP6 (R34 and R70 pull it up). Then fit J22: TP8 must go to TP6 less
@@ -160,14 +160,14 @@ Ordered by what would bite hardest.
    Bench test of a failed U9 (the TPS2116 data sheet does not state this case): with J22 open
    and no camera connected, hold the U9 output (TP7) low and confirm that +VCAM (TP8) does not
    go to 3.3 V.
-8. **Status LEDs (Rev 2).** With J17 on a 15 V charger, D2 (`12V OK`) must light when `LASER_PWR_OK`
+8. **Status LEDs.** With J17 on a 15 V charger, D2 (`12V OK`) must light when `LASER_PWR_OK`
    goes high, and stay dark on a 5 V-only supply. D3 (`ARMED`) must light only with all three of:
    `:OUTP ON` sent, J11 on 1-2, D2 lit. Check each one alone: `DISARM`, J11 on 2-3, J17 unplugged
    must each turn D3 off. With the outputs into 50 Ω: D4 and D5 must flash once for each pulse
    pair at `:FREQ 1` and be on continuously at `:FREQ 1000`, and be dark when DISARMED; D6 must
    follow the marker. Send `:PULS:WIDT 20 NS` and check that D4 and D5 still light. The levels at J7 and J8 (check 1)
    must be inside 4.53–5.14 V with the sense dividers fitted.
-9. **EVK4 harness (Rev 2), if you use EVK4 cameras.** Do the continuity table and the powered
+9. **EVK4 harness, if you use EVK4 cameras.** Do the continuity table and the powered
    check of [docs/EVK4_HARNESS.md](EVK4_HARNESS.md) before you connect a camera. With the
    camera connected, the level between SYNC_IN_P and SYNC_IN_N must be 2.5 V or more when high.
    The harness has no resistors: the series resistors are on the board (R52–R63).
