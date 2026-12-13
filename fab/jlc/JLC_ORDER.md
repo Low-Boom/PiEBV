@@ -2,8 +2,9 @@
 
 **Board revision 3 (2026-12-04).** Rev 3 is the re-routed Rev 2 board without the trigger jumper
 J10 and the resistor R19, and with the new resistor R77 (4.7 kΩ 0805). The pull-downs R9, R17, R18 and R77 are 4.7 kΩ (C17673, the BOM line of R23). The
-silkscreen shows `PiEBV Rev 3`. The items that came with Rev 2 are marked "Rev 2". Before an
-order, do the three Rev 2 actions under [Rev 2: do before ordering](#rev-2-do-before-ordering).
+silkscreen shows `PiEBV Rev 3`. This document is for Rev 3 only. Before an order, read
+[Re-routed board](#re-routed-board-2026-12-04-read-this-first) and do the actions under
+[Parts that need action before ordering](#parts-that-need-action-before-ordering).
 
 ## Re-routed board (2026-12-04): read this first
 
@@ -23,7 +24,9 @@ the re-routed board. Where this section and a later section disagree, this secti
 - **Rev 3, J12 self-calibration:** U26, R78–R82 and C43–C46 are new (10 parts, one new BOM
   line: U26). See `Hardware.md`, section J12 self-calibration.
 - **Files:** JLC BOM 60 lines (the header line and 59 part lines), placement file 175 part rows.
-  `tools/jlc_cpl` read JLC's footprint of all 175 parts on this board.
+  `tools/jlc_cpl` read JLC's footprint of 172 of the 175 parts on this board. JLC has no
+  footprint for R25, R26 and R31 (C7209419, 2512): their rotation 0 is by convention, as for
+  R6, R7 and R30. Check that each of the three lies on its two pads in the placement preview.
 
 **New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
 
@@ -88,8 +91,8 @@ pad overlap is 88 %: the pads are on the same lead positions. Check U17 in the p
 - Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. Pad fit 0.28 mm, pad overlap
   95 %: JLC's footprint for this part has shorter pads on the same lead positions. The board pads also contain the lead foot range of the AOS package drawing PO-00001 (lead span 2.60 mm to 3.00 mm). The rotation is the same as for Q1, Q2 and U25.
 - U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
-- D7: the cathode mark now points **down**, toward the bottom board edge (the earlier text below
-  says "up"). The cathode is on `VBUS_SW`, the input of U24.
+- D7: the cathode mark points **down**, toward the bottom board edge. The cathode (pad 1) is on
+  `VBUS_SW`, the input of U24. CPL rotation 90, pad fit 0.085 mm.
 - U24: the tab points left, toward J23; the two leads point right, toward D7, C37 and C38. Its land pattern is the pattern of the ST data sheet (project footprint `TO-252-2_ST_DPAK`); pad fit to the JLC footprint 0.30 mm at the tab, pad overlap 97 %.
 - J17: the opening points toward the **right** board edge.
 - U14, U15, U16, L1: these parts turned by 180° with the power group. Check pin 1 of each.
@@ -143,51 +146,13 @@ order.
 
 | Option | Setting |
 |---|---|
-| PCBA type | Economic (the cheaper service; a 4-layer, one-sided board; Rev 1 had 0.65 mm finest pitch and qualified. Rev 2 has one 0.5 mm part (U20, SOT-583): confirm in the order form that Economic still accepts the board). Economic covers the through-hole parts (hand-soldered); decline Standard if JLC suggests it (it costs more and needs edge rails, which J17, TP3 and the BNCs block). Every BOM line is "economic-and-standard" (checked 2026-10-05). |
+| PCBA type | Economic (the cheaper service; a 4-layer, one-sided board; Rev 1 had 0.65 mm finest pitch and qualified. Rev 3 has one 0.5 mm part (U20, SOT-583): confirm in the order form that Economic still accepts the board). Economic covers the through-hole parts (hand-soldered); decline Standard if JLC suggests it (it costs more and needs edge rails, which J17, TP3 and the BNCs block). Every BOM line is "economic-and-standard" (checked 2026-10-05). |
 | Side | Top |
 | Assembled quantity | 5 (or fewer) |
 | Edge rails | None requested (see the remarks below) |
 | Confirm parts placement | Yes |
 
 **Order remarks:** use the text in [Re-routed board](#re-routed-board-2026-12-04-read-this-first).
-
-## Rev 2: do before ordering
-
-1. **Placement rotations.** `tools/jlc_cpl` was run on the final Rev 2 board and its result is the committed placement file. It read JLC's footprint of every one of the 154 parts. It changed the rotation of D1 (270 to 90), D2 (180 to 0), D6 (0 to 180), Q1 and Q2 (90 to 270), U20 (180 to 90) and U21–U23 (180 to 0). D3, D4 and D5 need no correction. The rows of the 84 Rev 1 parts did not change. The pad fit of these parts is 0.10 mm or better (`tools/jlc_cpl/rot_report.txt`). The tool was run again on this board (154 parts) after the fan supply changed. The rows of the fan supply are C37, C38, D7, J23 and U24. U24 has the rotation 0 (KiCad rotation 0, no correction): JLC's footprint for the ST part has another zero orientation than the footprint of the earlier CJ part. The tool still flags the pad fit of U24 (0.65 mm, above its 0.2 mm limit). The reviewer checked this difference: it is only the centre of the tab pad (JLC's tab pad is 6.95 mm from the leads, KiCad's is 6.30 mm), and the lead pads coincide. It is a land-pattern difference, not a placement error. D7 has the rotation 270 (no correction, pad fit 0.085 mm).
-   If the layout changes, run `tools/rev2/cpl.py` and then `tools/jlc_cpl` again (`cpl.py` alone
-   writes the KiCad rotation for the new polarised parts), and copy `cpl_new.csv` over
-   `PiEBV_Pico_JLC_CPL.csv`. A wrong rotation puts an LED in backwards or an IC on the wrong
-   pins, so check these parts one by one in JLC's placement preview also:
-   the cathode marks of D1–D6 (seen from the top side with the BNCs on the right: the cathode of
-   D3, D4, D5 and D6 is the left pad, the cathode of D2 is the right pad, the cathode of D1 is the
-   top pad), pin 1 of U20 (lower right of the part) and of U21–U23 (lower right), and the
-   single-pad side of Q1 and Q2 (toward the top edge), U24 (the tab toward J23; the two leads
-   toward D7, C37 and C38) and the cathode mark of D7 (it must point up, toward U14, away from
-   the bottom board edge).
-2. **Check stock and part type** of the new lines (table below; numbers from a web search on
-   2026-11-12, not from JLC's live library).
-3. **Remark for the order:** add `D1 must be the blue LED C2293 (do not substitute another
-   colour). U20 is TPS2116DRLR in SOT-583 (0.5 mm pitch): check for solder bridges.`
-
-| Ref | Part | LCSC | Type (2026-11-12) | Notes |
-|---|---|---|---|---|
-| U20 | TI TPS2116DRLR, SOT-583-8 | C3235557 | extended | Power mux for the camera signal level. LCSC stock 9,800–79,000 in different snapshots. |
-| U21–U23 | TI SN74LVC1G123DCTR, SSOP-8 (SM8) | C123302 | extended | Pulse stretchers of the activity LEDs. LCSC stock about 16,600–18,800. Not C26159249 (another maker, out of stock). |
-| Q1, Q2 | 2N7002, SOT-23 | C8545 | basic | |
-| D1 | blue LED 0805, KT-0805B | C2293 | not in the current basic list (it was basic earlier): extended fee likely | Must be blue (or white): see the BOM note. |
-| D2 | green LED 0805, KT-0805G | C2297 | basic | |
-| D3, D4, D5 | red LED 0805, NCD0805R1 | C84256 | basic | |
-| D6 | yellow LED 0805 | C2296 | basic | |
-| C31, C33, C35 | 12 pF 50 V C0G 0805 | C1792 | basic | |
-| C32, C34, C36 | 22 pF 50 V C0G 0805 (was 18 pF, C1797) | C1804 | not checked | Lower capacitor of the sense dividers. |
-| U24 | ST L78M12ABDT-TR, DPAK / TO-252-2 | C61534 | extended | 12 V regulator of the fan supply (J23). Stock 22 325 on 2026-11-15. Check its placement in the preview (step 1). |
-| D7 | 1N4148W, SOD-123 | C81598 | basic | Diode in parallel with U24, from the output to the input. Check its cathode mark in the preview (step 1). |
-| R52–R69 | 47 Ω 1 % 0805 | C17714 | basic | Series resistors in the camera lines: R52–R57 Sync, R58–R63 Trigger, R64–R69 TDRSTN. 18 parts. |
-| R51 | 4.7 kΩ 1 % 0805 | C17673 | – | Discharge resistor of `+VCAM`. Same BOM line as the other 4.7 kΩ resistors (R9, R17, R18, R23, R40, R44, R48, R77). |
-| C23–C30, C37, C38, R33–R50, R70, J22, J23 | same LCSC parts as the Rev 1 lines with these values | – | – | 0.1 µF, 1 µF, 100 Ω, 750 Ω, 1 kΩ, 4.7 kΩ, 10 kΩ, 100 kΩ, 150 kΩ, 1×2 header. C37 and C38 are on the 1 µF 50 V line (C28323). J23 is on the line of J20 and J22 (C32713268). |
-
-"Basic" was checked against a public copy of JLC's basic and preferred parts list dated
-2026-11-12. JLC's own parts library could not be opened from the machine that made Rev 2.
 
 ## Parts that need action before ordering
 
@@ -202,8 +167,8 @@ PCBA order; the order then uses them from your parts inventory. Stock on 2026-10
 
 | Ref | Part | LCSC | Stock | Pre-order |
 |---|---|---|---|---|
-| U9 | onsemi NCP718BSN180T1G | C892792 | 162 | 6 pcs. Replaces NCP718ASN180T1G (C513024, 0 in stock): same datasheet, ±2 % 1.8 V output and TSOT-23-5 pinout, without the active output discharge (unused here). The TECH PUBLIC copy (C18212639) is not the specified part. |
-| U17 | Analog Devices LT3065EMSE#PBF (MSOP-12-EP, adjustable) | C670156 | 36 (2026-11-02) | 6 pcs. Same part on tape: LT3065EMSE#TRPBF (C670157, 50). Not a fixed-voltage LT3065-x. |
+| U9 | onsemi NCP718BSN180T1G | C892792 | 152 (2026-12-13) | 6 pcs. Replaces NCP718ASN180T1G (C513024, 0 in stock): same datasheet, ±2 % 1.8 V output and TSOT-23-5 pinout, without the active output discharge (unused here). The TECH PUBLIC copy (C18212639) is not the specified part. |
+| U17 | Analog Devices LT3065EMSE#TRPBF (MSOP-12-EP, adjustable, tape) | C670157 | 39 (2026-12-13) | 6 pcs. Not a fixed-voltage LT3065-x. The tube listing C670156 is not the BOM line. |
 | J7/J8/J12 | Kinghelm KH-BNC50-3511 | C2837587 | 5,636 | 18 pcs (single listing). |
 | U2/U4/U6 | TI SN74LVC04ADR | C485074 | 3,115 | 18 pcs, optional (no in-stock substitute with Ioff). |
 
@@ -213,26 +178,27 @@ CH224A table also gives 15 V. Check U14's rotation in the placement preview — 
 model may differ from other CH224 variants.
 
 Everything else was in stock in quantity on 2026-09-25 (J17 TYPE-C-31-M-17, C283540: 11,333 on 2026-11-02).
-Thirteen lines are JLC basic parts and two preferred extended (no loading fee); the other 26 are
-extended (about $3 loading fee each in Economic). Rev 2 adds 12 lines: 7 basic (2N7002, green,
-red and yellow LED, 12 pF, 47 Ω, 1N4148W), 4 extended (TPS2116, SN74LVC1G123, blue LED,
-L78M12ABDT-TR) and the 22 pF line (C1804), whose type was not checked.
+The part classes of the BOM lines are in [Re-routed board](#re-routed-board-2026-12-04-read-this-first).
 
 ## Placement preview — check before approving
 
-The CPL rotations and centres of the 84 Rev 1 parts are corrected to JLC's own LCSC footprints (`tools/jlc_cpl`,
-see its README; re-run it after any layout change). For the EuroCard layout the CPL was regenerated
-by carrying each part's correction to its new position; `tools/jlc_cpl` run on the Rev 1 EuroCard board gave
-the same CPL for all 84 Rev 1 parts. `tools/jlc_cpl` was run on the final Rev 2 board and its result is the committed placement file. It read JLC's footprint of every one of the 154 parts. It changed the rotation of D1 (270 to 90), D2 (180 to 0), D6 (0 to 180), Q1 and Q2 (90 to 270), U20 (180 to 90) and U21–U23 (180 to 0). D3, D4 and D5 need no correction. The rows of the 84 Rev 1 parts did not change. The pad fit of these parts is 0.10 mm or better (`tools/jlc_cpl/rot_report.txt`). The tool was run again on this board (154 parts) after the fan supply changed. The rows of the fan supply are C37, C38, D7, J23 and U24. U24 has the rotation 0 (KiCad rotation 0, no correction): JLC's footprint for the ST part has another zero orientation than the footprint of the earlier CJ part. The tool still flags the pad fit of U24 (0.65 mm, above its 0.2 mm limit). The reviewer checked this difference: it is only the centre of the tab pad (JLC's tab pad is 6.95 mm from the leads, KiCad's is 6.30 mm), and the lead pads coincide. It is a land-pattern difference, not a placement error. D7 has the rotation 270 (no correction, pad fit 0.085 mm). R51–R70 are two-pad parts and need no rotation check. Check these in the preview against the
-board's pin-1 marks before approving:
+The CPL rotations and centres are corrected to JLC's own LCSC footprints (`tools/jlc_cpl`, see
+its README). The result for each part is in `tools/jlc_cpl/rot_report.txt`. If the layout
+changes, run `tools/rev2/cpl.py` and then `tools/jlc_cpl` again, and copy `cpl_new.csv` over
+`PiEBV_Pico_JLC_CPL.csv`. A wrong rotation puts an LED in backwards or an IC on the wrong pins.
+Check these parts in the preview against the board's pin-1 marks before approving (positions
+seen from the top side, BNCs on the right). The two-pad resistors and capacitors need no
+rotation check.
 
 - SOT-23-5: U1, U3, U5, U7, U8, U9, U10 · TSOT-23-6: U15 · SOT-23-6: U18 · SC-70-6: U16
 - SOIC-8: U13, U19 · SOIC-14: U2, U4, U6 · ESSOP-10 with exposed pad: U14 · MSOP-12 with exposed pad: U17
 - J17 USB-C (opening toward the right edge) · J1–J6 IDC headers (key notch as on the silkscreen)
 - J7/J8/J12 BNCs (barrels past the right edge) · TP3 (pins pointing toward the left edge, ending inside it)
-- Rev 2: D1–D7, Q1, Q2, U20, U21–U23 (see [Rev 2: do before ordering](#rev-2-do-before-ordering)) · J22 and J23 (as J20) · C6, C7 and U9 at their new place at the top centre
-- Rev 2, TO-252-2: U24. The tool flags its pad fit (0.65 mm, above its 0.2 mm limit). This is a land-pattern difference at the tab pad, not a placement error. The tab must point toward J23, the two leads toward D7, C37 and C38.
-- Rev 2, SOD-123: D7. The cathode mark must point up, toward U14 (away from the bottom board edge).
+- LEDs D1–D6: the cathode of D3, D4, D5 and D6 is the left pad, the cathode of D2 is the right pad, the cathode of D1 is the top pad
+- SOT-583: U20 (pin 1 at the lower right) · SSOP-8: U21–U23 (pin 1 at the lower right) · SOT-23: Q1, Q2 (the single pad toward the top edge)
+- J22 and J23 (as J20) · C6, C7 and U9 at the top centre
+- Q3, U25, D7, U24, J17, U14, U15, U16, L1 and U17: see the list in [Re-routed board](#re-routed-board-2026-12-04-read-this-first)
+- 2512 resistors R25, R26, R31: each must lie on its two pads (no JLC footprint was compared)
 
 ## Cost estimate (5 boards, before shipping and Japanese consumption tax)
 
@@ -303,7 +269,7 @@ Positions are as seen from the top side, with the board landscape (160 mm wide, 
     sitting on the board surface, centre 79.50 mm below the top edge. Needs a cut-out sized for
     the plug overmould (USB-C: up to 12.35 × 6.5 mm).
 - **Inside the enclosure, reached from above:**
-  - The six camera IDC headers stand upright in one row along the bottom of the board (12 mm
+  - The six camera IDC headers stand upright in one row along the bottom of the board (15 mm
     pitch), not on an edge, so the ribbons leave upward.
   - J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
     resistors and the BNCs).

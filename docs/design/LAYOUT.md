@@ -6,7 +6,9 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 
 > **Branch `pcb-reroute`:** the board was routed again. The routing, the lengths, the island shapes
 > and the build steps on this page are those of the board before the re-route. The facts of the
-> new board are in [REROUTE.md](REROUTE.md).
+> new board are in [REROUTE.md](REROUTE.md). The positions of J17, J23 and J1–J6 on this page are
+> also those before the re-route: on Rev 3, J17 is on the right edge below J12 and J1–J6 are at
+> 15 mm pitch (`fab/jlc/JLC_ORDER.md`).
 >
 > **Rev 3:** the jumper J10, the resistor R19 and the nets `PWM_TRIG_TAP` and `CH1_J10` are
 > removed. The text about that copper is removed from this page. The Rev 3 lines `PWM_Trig`,

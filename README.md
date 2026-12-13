@@ -309,7 +309,7 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `libs/`, `fp-lib-table`, `sym-lib-table` | Project-local KiCad symbols and footprints |
 | `tools/jlc_cpl/` | Corrects the JLC placement file to JLC's own footprints (see its README) |
 | `tools/eurocard/` | Builds the Rev 1 EuroCard board from the 126 × 126 mm hand layout: placement, KiCadRoutingTools routing, checks (see its README) |
-| `tools/rev2/` | Builds the current Rev 2 board from the Rev 1 EuroCard board: camera level select, series resistors in the camera lines, new camera routing with equal lengths, status LEDs, power islands, cooling fan supply, checks, fab export (see its README) |
+| `tools/rev2/` | Builds the Rev 2 board (the board before the Rev 3 re-route, `tools/reroute/`) from the Rev 1 EuroCard board: camera level select, series resistors in the camera lines, new camera routing with equal lengths, status LEDs, power islands, cooling fan supply, checks, fab export (see its README) |
 | `docs/` | The documentation pages (see [Documentation](#documentation)), the [EVK4 camera harness](docs/EVK4_HARNESS.md) and the board images (`docs/img/`) |
 | `docs/reports/` | Earlier design review reports |
 
