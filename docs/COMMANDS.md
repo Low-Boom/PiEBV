@@ -132,7 +132,7 @@ See [Pixel-reset gate](#pixel-reset-gate).
 
 | Command | What it does |
 |---|---|
-| `*IDN?` | Identification: `PiEBV,<board>,<board ID>,<firmware version>`. `<board>` is `Pico 2 W` or `Pico 2`. `<board ID>` is the unique ID of the Pico's flash chip, in hexadecimal. The version is that of the git checkout from `git describe --always --dirty`: `-dirty` = tracked files had changes that were not committed (new files that were never added to git do not count); `unknown` = built without git. |
+| `*IDN?` | Identification: `PiEBV,<board>,<board ID>,<firmware version>`. `<board>` is `Pico 2 W` or `Pico 2`. `<board ID>` is the unique ID of the RP2350 chip (from its OTP memory), in hexadecimal. The version is that of the git checkout from `git describe --always --dirty`: `-dirty` = tracked files had changes that were not committed (new files that were never added to git do not count); `unknown` = built without git. |
 | `*RST` | Disarms and sets all pulse settings to their defaults. It does not change the External Sync Out offset, the Wi-Fi set-up, the error queue, the status registers or the echo switch. |
 | `*CLS` | Clears the error queue and the standard event status register of this link |
 | `*ESE <n>`, `*ESE?` | The standard event status enable register (0 to 255) |
@@ -866,7 +866,7 @@ FOO
 | -200 | `Execution error` | A Wi-Fi `WLAN ON`, `OFF` or `CLEar` that was refused (see [Wi-Fi set-up](#wi-fi-set-up)); `*RST` when the defaults did not load |
 | -203 | `Command protected` | A Wi-Fi setting that did not come over the Pico's USB cable |
 | -221 | `Settings conflict` | A setting that does not fit together with the other settings (the reasons are below); `:OUTP:COMB` or `:OUTP:EXTS:OFFS` changed while armed; `:OUTP:EXTS:CAL` while armed; `WLAN ON` without a network name |
-| -222 | `Data out of range` | A negative time (only `:OUTP:EXTS:OFFS` accepts one); a time longer than 4.29 s or a frequency above 4.29 GHz; a number too large; `:OUTP:EXTS:OFFS` of more than 2.147 s; `*ESE` or `*SRE` outside 0 to 255; a Wi-Fi name or passphrase that does not obey the [text rules](#wi-fi-set-up); at start (USB link), a stored [offset](#external-sync-out-offset) that is outside the range of the present clock |
+| -222 | `Data out of range` | A negative time (only `:OUTP:EXTS:OFFS` accepts one); a time longer than 4.29 s or a frequency above 4.29 GHz; a number too large or too long for the parser; `:OUTP:EXTS:OFFS` of more than 2.147 s; `*ESE` or `*SRE` outside 0 to 255; a Wi-Fi name or passphrase that does not obey the [text rules](#wi-fi-set-up); at start (USB link), a stored [offset](#external-sync-out-offset) that is outside the range of the present clock |
 | -224 | `Illegal parameter value` | `MIN` or `MAX`; a boolean that is not `ON`, `OFF` or a number; a pixel gate that is not `OFF`, `ARMed` or `ALWays`; a trigger source that is not `MARKer` or `CH1` |
 | -240 | `Hardware error` | `:OUTP ON` refused because the pulse hardware did not start or did not load a setting; a problem of the pulse hardware or of the J12 output at start (USB link); `:OUTP:EXTS:CAL` when the pulse hardware or the J12 output does not run |
 | -241 | `Hardware missing` | A Wi-Fi setting in the `pico2` image (no radio); `:OUTP:EXTS:CAL` when the [phase detector](#external-sync-out-calibration) gives no response (for example no 15 V supply) |

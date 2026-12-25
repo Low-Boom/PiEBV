@@ -7,10 +7,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 KICAD_CLI="${KICAD_CLI:-kicad-cli}"; KICAD_PY="${KICAD_PY:-python3}"
 B="$ROOT/PiEBV_Pico.kicad_pcb"; G="$ROOT/fab/gerbers"; T="$(mktemp -d)"
 # 1. DRC with the project rules on a copy with refilled zones (the board file is not changed; build.sh saved it
-#    with filled zones). Any error or unconnected item stops the script.
+#    with filled zones). Any error, unconnected item or schematic parity issue stops the script.
 "$KICAD_CLI" pcb drc --schematic-parity --severity-all --refill-zones --format json -o "$T/drc.json" "$B" >/dev/null
-"$KICAD_PY" "$ROOT/tools/eurocard/drc_gate.py" "$T/drc.json"
-# 2. Reference planes: no timing net may have a track over a gap between two In2 islands.
+"$KICAD_PY" "$ROOT/tools/eurocard/drc_gate.py" "$T/drc.json" --parity
+# 2. Reference planes: no timing net may have a track over a gap between two In2 islands, or an open length above
+#    the limit in plane_check.py (exit 1).
 if ! "$KICAD_PY" "$HERE/plane_check.py" "$B" "$T/plane.json" > "$T/plane.txt" 2> "$T/plane.err"; then cat "$T/plane.err"; echo "fab: plane_check.py failed"; exit 1; fi
 tail -1 "$T/plane.txt"
 # 3. Gerbers (the board's stored plot settings), Excellon drill files with map PDFs, job file.

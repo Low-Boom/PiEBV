@@ -439,10 +439,9 @@ an LED. This model is an estimate that fits the two currents in the manual.
 
 Open points of the harness design:
 
-- **Plug termination type.** The manual gives the plug part numbers `IX30G-B-10S-CV(7.0)` and
-  `IX31G-B-10S-CV(7.0)`. The pin table of the manual agrees with the table of the harness page (pins 7–10 are
-  "No Use"). Confirm the termination type and the cable diameter in the Hirose ix Industrial
-  data sheet. That data sheet was not examined for this document.
+- **Plug termination and cable.** Use `IX30G-B-10S-CV(7.0)` with AWG 26–28 cable W1. The EVK4 manual also
+  permits `IX31G-B-10S-CV(7.0)` for AWG 24–25; do not use it with W1. The plug and cable sizes are verified in
+  [the harness page](../EVK4_HARNESS.md).
 - **Input model.** The 296 Ω + LED model is an estimate. On the first harness, measure the level
   between P2.3 and P2.4 with the camera connected: it must be 2.5 V or more when high. If it is
   lower, the remedy is a lower value for R52–R63 on the board. The harness has no part to change.

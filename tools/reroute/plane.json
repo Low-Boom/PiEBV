@@ -6,7 +6,8 @@
   "over": {
    "GND": 20.31
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/SYNC_SENSE": {
   "F.Cu": 24.38,
@@ -16,7 +17,8 @@
    "GND": 58.43,
    "own hole": 2.46
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/EXT_SYNC_OUT": {
   "F.Cu": 11.9,
@@ -49,7 +51,8 @@
     267.35,
     90.45
    ]
-  ]
+  ],
+  "island": []
  },
  "/CH1_DRIVE_RAW": {
   "F.Cu": 12.9,
@@ -58,7 +61,8 @@
   "over": {
    "GND": 12.9
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH1_SENSE": {
   "F.Cu": 23.15,
@@ -67,7 +71,8 @@
   "over": {
    "GND": 23.15
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN4": {
   "F.Cu": 3.52,
@@ -77,7 +82,8 @@
    "own hole": 2.46,
    "GND": 58.14
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN4_C": {
   "F.Cu": 5.09,
@@ -96,7 +102,8 @@
     186.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(D2-A)": {
   "F.Cu": 2.61,
@@ -105,7 +112,8 @@
   "over": {
    "GND": 2.61
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN6": {
   "F.Cu": 3.52,
@@ -115,7 +123,8 @@
    "GND": 58.14,
    "own hole": 2.46
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN6_C": {
   "F.Cu": 5.09,
@@ -134,7 +143,8 @@
     216.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger1_C": {
   "F.Cu": 7.0,
@@ -153,7 +163,8 @@
     146.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger1": {
   "F.Cu": 58.62,
@@ -162,7 +173,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U21A-RCext)": {
   "F.Cu": 4.48,
@@ -171,7 +183,8 @@
   "over": {
    "GND": 4.48
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U21A-Cext)": {
   "F.Cu": 2.62,
@@ -180,7 +193,8 @@
   "over": {
    "GND": 2.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/+5V_PD": {
   "F.Cu": 48.94,
@@ -189,7 +203,8 @@
   "over": {
    "GND": 48.94
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/LASER_EN_JMP": {
   "F.Cu": 20.55,
@@ -208,7 +223,8 @@
     201.72,
     76.72
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(D1-A)": {
   "F.Cu": 1.98,
@@ -217,7 +233,8 @@
   "over": {
    "GND": 1.98
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN2": {
   "F.Cu": 3.73,
@@ -227,7 +244,8 @@
    "GND": 58.19,
    "own hole": 2.41
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN2_C": {
   "F.Cu": 5.09,
@@ -246,7 +264,8 @@
     156.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "/VCAM_SEL": {
   "F.Cu": 16.61,
@@ -273,6 +292,15 @@
     226.87,
     37.77
    ]
+  ],
+  "island": [
+   [
+    "B.Cu",
+    "+3V3",
+    "GND",
+    227.97,
+    38.87
+   ]
   ]
  },
  "/SYNC_N": {
@@ -282,7 +310,8 @@
   "over": {
    "GND": 28.03
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync1": {
   "F.Cu": 13.57,
@@ -292,7 +321,8 @@
    "GND": 100.04,
    "own hole": 2.44
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync2": {
   "F.Cu": 10.91,
@@ -302,7 +332,8 @@
    "GND": 100.02,
    "own hole": 2.47
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync3": {
   "F.Cu": 8.25,
@@ -312,7 +343,8 @@
    "own hole": 2.49,
    "GND": 99.99
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync4": {
   "F.Cu": 7.1,
@@ -322,7 +354,8 @@
    "GND": 99.99,
    "own hole": 2.49
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync5": {
   "F.Cu": 9.64,
@@ -332,7 +365,8 @@
    "GND": 100.02,
    "own hole": 2.47
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync6": {
   "F.Cu": 12.3,
@@ -342,7 +376,8 @@
    "own hole": 2.44,
    "GND": 100.04
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U14-CFG1)": {
   "F.Cu": 12.08,
@@ -351,7 +386,8 @@
   "over": {
    "GND": 12.08
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CAL_PD": {
   "F.Cu": 2.35,
@@ -360,7 +396,8 @@
   "over": {
    "GND": 2.35
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CAL_ADC": {
   "F.Cu": 13.16,
@@ -430,6 +467,15 @@
     208.38,
     89.88
    ]
+  ],
+  "island": [
+   [
+    "B.Cu",
+    "+5V",
+    "+VCAM",
+    193.1,
+    74.6
+   ]
   ]
  },
  "/EXT_SYNC_GPIO": {
@@ -449,7 +495,8 @@
     161.15,
     58.55
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U22A-RCext)": {
   "F.Cu": 4.48,
@@ -458,7 +505,8 @@
   "over": {
    "GND": 4.48
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U22A-Cext)": {
   "F.Cu": 2.62,
@@ -467,7 +515,8 @@
   "over": {
    "GND": 2.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN3_C": {
   "F.Cu": 5.09,
@@ -486,7 +535,8 @@
     171.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger3_C": {
   "F.Cu": 7.0,
@@ -505,7 +555,8 @@
     176.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "/Sync3_C": {
   "F.Cu": 4.85,
@@ -524,7 +575,8 @@
     171.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "/LASER_EN": {
   "F.Cu": 12.34,
@@ -535,7 +587,8 @@
    "own hole": 5.98,
    "+5V": 31.42
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/_PULSE_OUT_CH1": {
   "F.Cu": 54.32,
@@ -554,7 +607,8 @@
     173.2,
     58.22
    ]
-  ]
+  ],
+  "island": []
  },
  "/CH1_GATED": {
   "F.Cu": 11.21,
@@ -563,7 +617,8 @@
   "over": {
    "GND": 11.21
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(Q3-G)": {
   "F.Cu": 10.42,
@@ -572,7 +627,8 @@
   "over": {
    "GND": 10.42
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U25-K)": {
   "F.Cu": 4.92,
@@ -581,7 +637,8 @@
   "over": {
    "GND": 4.92
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/ARMED_LED": {
   "F.Cu": 6.05,
@@ -615,6 +672,15 @@
     196.05,
     40.4
    ]
+  ],
+  "island": [
+   [
+    "B.Cu",
+    "+5V",
+    "GND",
+    178.95,
+    40.75
+   ]
   ]
  },
  "Net-(D2-K)": {
@@ -626,7 +692,8 @@
    "own hole": 2.52,
    "+5V": 1.27
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(D3-K)": {
   "F.Cu": 2.97,
@@ -635,7 +702,8 @@
   "over": {
    "GND": 2.97
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH2_TERM": {
   "F.Cu": 4.01,
@@ -654,7 +722,8 @@
     268.5,
     66.44
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U18-INA+)": {
   "F.Cu": 10.42,
@@ -663,7 +732,8 @@
   "over": {
    "GND": 10.42
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH2_DRIVE_RAW": {
   "F.Cu": 13.36,
@@ -672,7 +742,8 @@
   "over": {
    "GND": 13.36
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH2_SENSE": {
   "F.Cu": 12.58,
@@ -714,6 +785,15 @@
     249.2,
     48.5
    ]
+  ],
+  "island": [
+   [
+    "B.Cu",
+    "+12V",
+    "+3V3",
+    253.27,
+    44.43
+   ]
   ]
  },
  "Net-(U21A-Q)": {
@@ -723,7 +803,8 @@
   "over": {
    "GND": 2.13
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U17-ADJ)": {
   "F.Cu": 8.13,
@@ -734,7 +815,8 @@
    "own hole": 2.97,
    "+12V": 2.42
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(J17-CC1)": {
   "F.Cu": 9.43,
@@ -743,7 +825,8 @@
   "over": {
    "GND": 9.43
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/VBUS_PD": {
   "F.Cu": 57.5,
@@ -753,7 +836,8 @@
    "GND": 57.72,
    "own hole": 5.86
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(J17-CC2)": {
   "F.Cu": 6.0,
@@ -762,7 +846,8 @@
   "over": {
    "GND": 6.0
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/+12V_FAN": {
   "F.Cu": 22.27,
@@ -781,7 +866,8 @@
     255.07,
     122.43
    ]
-  ]
+  ],
+  "island": []
  },
  "/TDRSTN3": {
   "F.Cu": 3.73,
@@ -791,7 +877,8 @@
    "GND": 58.19,
    "own hole": 2.41
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(D4-A)": {
   "F.Cu": 2.2,
@@ -800,7 +887,8 @@
   "over": {
    "GND": 2.2
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH2_DRIVE": {
   "F.Cu": 21.5,
@@ -819,7 +907,8 @@
     267.4,
     72.67
    ]
-  ]
+  ],
+  "island": []
  },
  "/CH2_OUT": {
   "F.Cu": 11.9,
@@ -852,7 +941,8 @@
     275.45,
     70.13
    ]
-  ]
+  ],
+  "island": []
  },
  "/PWM_1MHz": {
   "F.Cu": 47.09,
@@ -886,7 +976,8 @@
     181.18,
     60.43
    ]
-  ]
+  ],
+  "island": []
  },
  "/Sync2_C": {
   "F.Cu": 4.85,
@@ -905,7 +996,8 @@
     156.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "/PIXRST_GATE": {
   "F.Cu": 41.9,
@@ -925,7 +1017,8 @@
     181.49,
     42.4
    ]
-  ]
+  ],
+  "island": []
  },
  "/PIXRST_N": {
   "F.Cu": 25.64,
@@ -934,7 +1027,8 @@
   "over": {
    "GND": 25.64
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U17-IMAX)": {
   "F.Cu": 8.16,
@@ -943,7 +1037,8 @@
   "over": {
    "GND": 8.16
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CAL_DIV": {
   "F.Cu": 7.66,
@@ -952,7 +1047,8 @@
   "over": {
    "GND": 7.66
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CAL_SYNC": {
   "F.Cu": 21.25,
@@ -1016,6 +1112,15 @@
     242.88,
     88.22
    ]
+  ],
+  "island": [
+   [
+    "B.Cu",
+    "+5V",
+    "+VCAM",
+    232.35,
+    89.5
+   ]
   ]
  },
  "Net-(U15-SW)": {
@@ -1025,7 +1130,8 @@
   "over": {
    "GND": 8.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync1_C": {
   "F.Cu": 4.85,
@@ -1044,7 +1150,8 @@
     141.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(D6-A)": {
   "F.Cu": 2.2,
@@ -1053,7 +1160,8 @@
   "over": {
    "GND": 2.2
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U17-BYP)": {
   "F.Cu": 5.45,
@@ -1062,7 +1170,8 @@
   "over": {
    "GND": 5.45
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CAL_TRIG": {
   "F.Cu": 2.22,
@@ -1071,7 +1180,8 @@
   "over": {
    "GND": 2.22
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync6_C": {
   "F.Cu": 4.85,
@@ -1090,7 +1200,8 @@
     216.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U25-REF)": {
   "F.Cu": 8.2,
@@ -1099,7 +1210,8 @@
   "over": {
    "GND": 8.2
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Trigger6": {
   "F.Cu": 58.62,
@@ -1108,7 +1220,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/LASER_EN_PU": {
   "F.Cu": 3.55,
@@ -1128,7 +1241,8 @@
     198.85,
     76.9
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(D3-A)": {
   "F.Cu": 2.61,
@@ -1137,7 +1251,8 @@
   "over": {
    "GND": 2.61
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH1_DRIVE": {
   "F.Cu": 24.33,
@@ -1156,7 +1271,8 @@
     267.4,
     47.91
    ]
-  ]
+  ],
+  "island": []
  },
  "/CH1_OUT": {
   "F.Cu": 11.9,
@@ -1189,7 +1305,8 @@
     267.35,
     50.45
    ]
-  ]
+  ],
+  "island": []
  },
  "/CH1_TERM": {
   "F.Cu": 4.01,
@@ -1208,7 +1325,8 @@
     268.5,
     54.14
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger5_C": {
   "F.Cu": 7.0,
@@ -1227,7 +1345,8 @@
     206.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger5": {
   "F.Cu": 58.62,
@@ -1236,7 +1355,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/LASER_PWR_OK": {
   "F.Cu": 122.09,
@@ -1245,7 +1365,8 @@
   "over": {
    "GND": 122.09
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(D5-A)": {
   "F.Cu": 2.2,
@@ -1254,7 +1375,8 @@
   "over": {
    "GND": 2.2
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/CH2_GATED": {
   "F.Cu": 10.44,
@@ -1263,7 +1385,8 @@
   "over": {
    "GND": 10.44
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TRIG_N": {
   "F.Cu": 25.59,
@@ -1272,7 +1395,8 @@
   "over": {
    "GND": 25.59
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Trigger2": {
   "F.Cu": 58.62,
@@ -1281,7 +1405,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Trigger3": {
   "F.Cu": 58.62,
@@ -1290,7 +1415,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Trigger4": {
   "F.Cu": 58.62,
@@ -1299,7 +1425,8 @@
   "over": {
    "GND": 58.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(J22-Pin_2)": {
   "F.Cu": 13.32,
@@ -1318,7 +1445,8 @@
     230.39,
     37.01
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger6_C": {
   "F.Cu": 7.0,
@@ -1337,7 +1465,8 @@
     221.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "+1V8": {
   "F.Cu": 24.84,
@@ -1346,7 +1475,8 @@
   "over": {
    "GND": 24.84
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U14-DM)": {
   "F.Cu": 1.01,
@@ -1355,7 +1485,8 @@
   "over": {
    "GND": 1.01
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U23A-RCext)": {
   "F.Cu": 4.48,
@@ -1364,7 +1495,8 @@
   "over": {
    "GND": 4.48
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U23A-Cext)": {
   "F.Cu": 2.62,
@@ -1373,7 +1505,8 @@
   "over": {
    "GND": 2.62
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/EXT_SYNC_DRIVE": {
   "F.Cu": 18.0,
@@ -1392,7 +1525,8 @@
     267.4,
     87.91
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger4_C": {
   "F.Cu": 7.0,
@@ -1411,7 +1545,8 @@
     191.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "/Trigger2_C": {
   "F.Cu": 7.0,
@@ -1430,7 +1565,8 @@
     161.18,
     113.09
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U18-INB-)": {
   "F.Cu": 7.06,
@@ -1441,7 +1577,8 @@
    "own hole": 2.43,
    "+5V": 2.0
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync5_C": {
   "F.Cu": 4.85,
@@ -1460,7 +1597,8 @@
     201.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "/CLK_SEL": {
   "F.Cu": 32.69,
@@ -1479,7 +1617,8 @@
     166.21,
     60.21
    ]
-  ]
+  ],
+  "island": []
  },
  "/PWM_Trig": {
   "F.Cu": 60.66,
@@ -1498,7 +1637,8 @@
     168.74,
     60.24
    ]
-  ]
+  ],
+  "island": []
  },
  "/_PULSE_OUT_CH2": {
   "F.Cu": 57.09,
@@ -1517,7 +1657,8 @@
     170.49,
     60.55
    ]
-  ]
+  ],
+  "island": []
  },
  "/TDRSTN5": {
   "F.Cu": 3.52,
@@ -1527,7 +1668,8 @@
    "GND": 58.19,
    "own hole": 2.41
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN5_C": {
   "F.Cu": 5.09,
@@ -1546,7 +1688,8 @@
     201.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "/CLK_SEL_JMP": {
   "F.Cu": 2.01,
@@ -1566,7 +1709,8 @@
     187.15,
     70.0
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U23A-Q)": {
   "F.Cu": 2.12,
@@ -1575,7 +1719,8 @@
   "over": {
    "GND": 2.13
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/TDRSTN1_C": {
   "F.Cu": 5.09,
@@ -1594,7 +1739,8 @@
     141.89,
     114.25
    ]
-  ]
+  ],
+  "island": []
  },
  "/TDRSTN1": {
   "F.Cu": 3.73,
@@ -1604,7 +1750,8 @@
    "own hole": 2.36,
    "GND": 58.24
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "Net-(U22A-Q)": {
   "F.Cu": 2.12,
@@ -1613,7 +1760,8 @@
   "over": {
    "GND": 2.13
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/Sync4_C": {
   "F.Cu": 4.85,
@@ -1632,7 +1780,8 @@
     186.88,
     116.81
    ]
-  ]
+  ],
+  "island": []
  },
  "/EXT_SYNC_TERM": {
   "F.Cu": 4.01,
@@ -1651,7 +1800,8 @@
     268.5,
     94.14
    ]
-  ]
+  ],
+  "island": []
  },
  "Net-(U15-BST)": {
   "F.Cu": 2.81,
@@ -1660,7 +1810,8 @@
   "over": {
    "GND": 2.81
   },
-  "changes": []
+  "changes": [],
+  "island": []
  },
  "/LASER_EN_TAP": {
   "F.Cu": 5.65,
@@ -1669,6 +1820,7 @@
   "over": {
    "GND": 5.65
   },
-  "changes": []
+  "changes": [],
+  "island": []
  }
 }

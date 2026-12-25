@@ -291,8 +291,10 @@ bool parseNumber(ScpiCtx &c, const ScpiParam &p, Unit unit, double *value) {
     size_t i = 0;
     char num[48];
     size_t n = 0;
+    bool truncated = false;
     auto take = [&](char ch) {
         if (n + 1 < sizeof(num)) num[n++] = ch;
+        else truncated = true;
     };
     if (i < p.n && (p.p[i] == '+' || p.p[i] == '-')) take(p.p[i++]);
     size_t digits = 0;
@@ -320,6 +322,10 @@ bool parseNumber(ScpiCtx &c, const ScpiParam &p, Unit unit, double *value) {
         }
     }
     num[n] = '\0';
+    if (truncated) {
+        error(c, -222, "number too long");
+        return false;
+    }
     while (i < p.n && (p.p[i] == ' ' || p.p[i] == '\t')) ++i;
     double mult = 1.0;
     if (i < p.n) {
@@ -420,6 +426,10 @@ bool parseBool(ScpiCtx &c, const ScpiParam &p, bool *out) {
     if (!parseNumber(c, p, Unit::None, &v)) {
         return false;
     }
+    if (v < -9223372036854775808.0 || v >= 9223372036854775808.0) {
+        error(c, -222, "number too large");
+        return false;
+    }
     *out = llround(v) != 0;
     return true;
 }
@@ -428,6 +438,10 @@ bool parseBool(ScpiCtx &c, const ScpiParam &p, bool *out) {
 bool parseByte(ScpiCtx &c, const ScpiParam &p, uint8_t *out) {
     double v;
     if (!parseNumber(c, p, Unit::None, &v)) {
+        return false;
+    }
+    if (v < -9223372036854775808.0 || v >= 9223372036854775808.0) {
+        error(c, -222, "number too large");
         return false;
     }
     const long long r = llround(v);

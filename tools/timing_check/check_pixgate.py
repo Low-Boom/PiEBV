@@ -45,7 +45,7 @@ for clk in clks:
                              random.randint(0, max(1, per_ns))])
         cases.append((clk, f, w, max(0, d), 2000, cb, pg, max(0, lead), max(0, lag)))
 inp = "".join("%d %d %d %d %d %d %d %d %d\n" % c for c in cases)
-out = subprocess.run([HARNESS], input=inp, capture_output=True, text=True).stdout.splitlines()
+out = subprocess.run([HARNESS], input=inp, capture_output=True, text=True, check=True).stdout.splitlines()
 assert len(out) == len(cases), (len(out), len(cases))
 
 nacc = nrej = nsim = ngate = 0
@@ -117,7 +117,8 @@ def ns(cycles):  # a whole number of ns that realizes to `cycles` at 150 MHz
 bad = []
 rows = ((13, 0, True), (12, 0, False), (13, P - 13 - D - W - 3, True), (13, P - 13 - D - W - 2, False))
 inp = "".join("150000000 150000 %d %d 2000 0 2 %d %d\n" % (ns(W), ns(D), ns(L), ns(G)) for L, G, _ in rows)
-lines = subprocess.run([HARNESS], input=inp, capture_output=True, text=True).stdout.splitlines()
+lines = subprocess.run([HARNESS], input=inp, capture_output=True, text=True, check=True).stdout.splitlines()
+assert len(lines) == len(rows), (len(lines), len(rows))  # zip() would pass over missing lines
 for (L, G, want), line in zip(rows, lines):
     if line.startswith("OK") != want:
         bad.append((L, G, line))

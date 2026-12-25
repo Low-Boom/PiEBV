@@ -3,15 +3,21 @@
 
     kicad-cli sch export netlist --format kicadsexpr -o X.net PiEBV_Pico.kicad_sch
     python3 sync_pcb.py PiEBV_Pico.kicad_pcb X.net
+
+All positions are absolute, so a second run changes nothing. The work is done on a copy beside the board; the
+board is replaced only at the end of a run without error. KICAD_FOOTPRINT_DIR: the KiCad footprint libraries.
 """
+import atexit
+import glob
 import os
+import shutil
 import subprocess
 import sys
 import pcbnew
 from schlib import parse, get, getall
 
 PCB, NET = sys.argv[1:3]
-FPLIB = '/usr/share/kicad/footprints'
+FPLIB = os.environ.get('KICAD_FOOTPRINT_DIR', '/usr/share/kicad/footprints')   # as tools/rev2/build.sh
 MM = pcbnew.FromMM
 
 # new parts; the VBUS gate is one row between R32 and the buck input capacitor C12
@@ -55,10 +61,11 @@ REFSIZE = ('C6', 'C7', 'U9', 'U24')
 NOTES = []
 REF_H, REF_W = 1.0, 0.15                   # reference text height and line width, mm
 
-# older parts that move: ref -> (dx, dy). U24: the ST land pattern is 0.45 mm longer at the leads; clear of D7
+# older parts that move: ref -> (x, y), the positions on the released board (start board of commit 32b87e4:
+# U24 262.5 123.5, R9 210 56, R17 191 46, R18 194 66.5). U24: the ST land pattern is 0.45 mm longer at the leads; clear of D7
 # R9: the pull-down of the camera trigger line, now at the U5 input. R17 and R18: the pull-downs of the two
 # laser pulse lines, each 1.8 mm from its lane at x = 190 (R17 above the CH1 lane, R18 below the CH2 lane), so that the two lines have equal branches.
-SHIFT = {'U24': (-0.5, 0.0), 'R9': (-1.6, 34.7), 'R17': (0.0, 6.0), 'R18': (-3.0, -0.4)}
+PLACE = {'U24': (262.0, 123.5), 'R9': (208.4, 90.7), 'R17': (191.0, 52.0), 'R18': (191.0, 66.1)}
 
 tree = parse(open(NET).read())
 comps = {}
@@ -74,6 +81,9 @@ for n in getall(get(tree, 'nets'), 'net'):
         padnet[(str(get(nd, 'ref')[1]), str(get(nd, 'pin')[1]))] = name
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+OUT, PCB = PCB, '.sync_tmp'.join(os.path.splitext(PCB))     # beside the board: swap_fp.py reads libs/ there
+atexit.register(lambda: [os.remove(p) for p in glob.glob(os.path.splitext(PCB)[0] + '.*') if os.path.exists(p)])   # also KiCad's project files of the copy
+shutil.copyfile(OUT, PCB)
 subprocess.run([sys.executable, os.path.join(HERE, 'prune_pcb.py'), PCB], check=True)   # J10, R19 and their texts
 if '--no-swap' not in sys.argv:             # a separate process: wrappers of removed footprints are not safe
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swap_fp.py'), PCB, NET], check=True)
@@ -97,8 +107,8 @@ for ref, (x, y, rot, ty) in NEW.items():
     t.SetTextThickness(MM(REF_W))
     t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(ty)))
     fps[ref] = f
-for ref, (dx, dy) in SHIFT.items():       # the footprint and its reference text move together
-    fps[ref].Move(pcbnew.VECTOR2I(MM(dx), MM(dy)))
+for ref, (x, y) in PLACE.items():         # the footprint and its reference text move together
+    fps[ref].SetPosition(pcbnew.VECTOR2I(round(x * 1e6), round(y * 1e6)))    # MM() cuts 66.1 to 66.099999
 for ref in REFSIZE:
     fps[ref].Reference().SetTextSize(pcbnew.VECTOR2I(MM(REF_H), MM(REF_H)))
     fps[ref].Reference().SetTextThickness(MM(REF_W))
@@ -149,4 +159,5 @@ for ref, f in fps.items():
         p.SetNet(nets[name])
 b.BuildListOfNets()
 b.Save(PCB)
+os.replace(PCB, OUT)
 print('pads with a new net name:', changed)
