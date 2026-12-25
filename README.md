@@ -133,7 +133,7 @@ and the test points are in [Hardware.md](Hardware.md).
 the network name and the passphrase and click **Join and Store**. The card then shows the address.
 A Wi-Fi host cannot change this set-up.
 
-The details, the network limits, the scripts and the optional Python GUI are in
+The details, the network limits and the scripts are in
 [docs/CONNECTING.md](docs/CONNECTING.md).
 
 ## Most-used commands
@@ -184,7 +184,7 @@ it. All commands, limits and errors are in [docs/COMMANDS.md](docs/COMMANDS.md).
 |---|---|
 | [docs/FIRMWARE_BUILD.md](docs/FIRMWARE_BUILD.md) | Build the firmware and run its checks |
 | [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md) | Index of the design notes: reasons, analysis, verification, earlier board revisions |
-| [tools/piebv_gui](tools/piebv_gui/README.md), [tools/piebv_sim](tools/piebv_sim/README.md) | The optional Python GUI, and the simulator to try it without a board |
+| [tools/web_page.py](tools/web_page.py), [tools/piebv_sim](tools/piebv_sim/README.md) | The board control-page build step, and the simulator for SCPI checks without a board |
 
 ## Repository layout
 
@@ -194,7 +194,7 @@ it. All commands, limits and errors are in [docs/COMMANDS.md](docs/COMMANDS.md).
 | `PiEBV_Pico.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | KiCad project of the 4-layer board |
 | `libs/`, `fp-lib-table`, `sym-lib-table` | Project-local KiCad symbols and footprints |
 | `fab/` | Master parts list, gerbers and drill files, JLCPCB assembly files |
-| `tools/` | Control page and Python GUI, example script (`piebv_example.py`), simulator, checks, and board scripts. Most folders have a README. |
+| `tools/` | Control page assets, example script (`piebv_example.py`), simulator, checks, and board scripts. Most folders have a README. |
 | `docs/` | The documentation pages, the design notes (`docs/design/`), the images (`docs/img/`) and earlier review reports (`docs/reports/`) |
 
 ## License

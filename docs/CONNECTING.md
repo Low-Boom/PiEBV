@@ -10,7 +10,6 @@ PiEBV documentation. The overview and the list of all pages are in the [README](
 | [Serial terminal](#usb-serial) | A terminal program | Commands by hand |
 | [Python script](#scripting-python) | Python and pyserial | Automatic measurements |
 | [TCP port 4242](#tcp-port-4242) | The Wi-Fi set-up done once | Scripts and terminals over the network |
-| [Python GUI](#python-gui-optional) | Python and pyserial | Optional: the simulator, or a plain Pico 2 |
 
 All ways use the same [commands](COMMANDS.md), and they work at the same time. Only one program at a
 time can open the serial port.
@@ -56,7 +55,7 @@ time: all boards have the same USB address.
   DISARM failed or was not confirmed, stop the lasers in hardware.
 - **Commands:** type any [command](COMMANDS.md) in the console at the bottom of the page.
 
-The [description of the page](../tools/piebv_gui/README.md#the-page) lists all its parts.
+The page source is in [`tools/web_static`](../tools/web_static/index.html).
 
 ### Limits of the control page
 
@@ -311,7 +310,7 @@ the network support mDNS.
 
 | From | How |
 |---|---|
-| A script | Open `socket://192.168.1.37:4242` with `serial.serial_for_url()` of pyserial. `tools/piebv_example.py --port` takes this URL also. With the client of the GUI (`tools/piebv_gui/piebv_device.py`): `PiEBV("socket://192.168.1.37:4242")`. |
+| A script | Open `socket://192.168.1.37:4242` with `serial.serial_for_url()` of pyserial. `tools/piebv_example.py --port` takes this URL also. |
 | A terminal | `nc 192.168.1.37 4242`, or PuTTY with connection type *Raw* and port 4242 |
 
 - **One host at a time.** A second connection gets `ERR busy: another host is connected` (not an
@@ -327,19 +326,3 @@ the network support mDNS.
 - A reply that the host does not take in time is dropped, as on USB (`:DIAG:TXDR?` counts the bytes).
 - A browser cannot use this port: the board resets a connection that starts as an HTTP request.
 - The [limits of the network](#limits) apply: no password, and a lost link does not disarm.
-
-## Python GUI (optional)
-
-[`tools/piebv_gui`](../tools/piebv_gui/README.md) is a program that shows the same page from a small web
-server on your computer. You need it only for the simulator, for a board with the `pico2` image, or to
-use the page through the serial port or port 4242:
-
-```
-python -m pip install pyserial
-python tools/piebv_gui/piebv_gui.py --connect auto        # then open http://127.0.0.1:8765
-```
-
-- It opens the Pico's serial port itself, so close any other terminal first.
-- `--connect sim` runs it against [`tools/piebv_sim`](../tools/piebv_sim) instead: the firmware's real
-  command code, built for your computer, with no board needed.
-- Closing the page or stopping the program does not disarm.

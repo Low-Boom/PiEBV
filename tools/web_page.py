@@ -1,4 +1,4 @@
-# PlatformIO post script: packs the control page (tools/piebv_gui/static) into one gzip file
+# PlatformIO post script: packs the control page (tools/web_static) into one gzip file
 # and writes it as web_page.h in the build directory, for src/web_link.cpp. One file,
 # because the board serves few connections at a time.
 import gzip
@@ -6,7 +6,7 @@ import os
 
 Import("env", "projenv")  # noqa: F821 -- provided by PlatformIO's SCons environment
 
-static = os.path.join(env.subst("$PROJECT_DIR"), "tools", "piebv_gui", "static")  # noqa: F821
+static = os.path.join(env.subst("$PROJECT_DIR"), "tools", "web_static")  # noqa: F821
 
 
 def read(name):

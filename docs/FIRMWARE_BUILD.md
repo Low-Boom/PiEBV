@@ -36,7 +36,7 @@ the compiler.
   users who do not build. After a change of the firmware or of the control page, commit the change, build
   both (`pio run -e pico2w -e pico2`) with no uncommitted change, copy each `firmware.uf2` to `firmware/`
   and commit the two files. `*IDN?` of these images then shows the commit that they were built from.
-- **Control page.** `tools/web_page.py` packs the page of `tools/piebv_gui/static` into the firmware in each
+- **Control page.** `tools/web_page.py` packs the page of `tools/web_static` into the firmware in each
   build. There is no extra step: change the page, then build.
 - **Version.** `tools/firmware_version.py` puts the git version into the reply of `*IDN?`. The version ends in
   `-dirty` if a tracked file has a change that is not committed.
@@ -111,7 +111,7 @@ python scpi_check.py
 ```
 
 Expected result: `scpi_check: all checks passed`. A failed check prints its name, the reply and the expected
-reply, and the exit code is 1. The same program is the simulated board of the GUI: see
+reply, and the exit code is 1. The same program is the simulated board for SCPI checks: see
 [its README](../tools/piebv_sim/README.md).
 
 ## Calibration store check
@@ -208,7 +208,7 @@ The run takes about 1.5 minutes and writes `results_rev3.md`. The other scripts 
 | `src/wifi_config.h` | Wi-Fi set-up values and flash record |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2`) |
 | `tools/web_page.py`, `tools/firmware_version.py` | Build steps that `pio run` starts itself |
-| [`tools/piebv_gui/`](../tools/piebv_gui/README.md) | Control page and Python GUI. How it works: [design/GUI.md](design/GUI.md) |
+| [`tools/web_static/`](../tools/web_static/index.html) | Control page source. How it works: [design/GUI.md](design/GUI.md) |
 | `tools/piebv_example.py` | Python example script |
 | [`tools/piebv_sim/`](../tools/piebv_sim/README.md), [`tools/timing_check/`](../tools/timing_check/README.md), `tools/cal_check/`, [`tools/extsync_cal_check/`](../tools/extsync_cal_check/README.md), [`tools/net_check/`](../tools/net_check/README.md) | The simulator and the checks of this page |
 | [`tools/signal_sim/`](../tools/signal_sim/README.md) | Signal simulation |

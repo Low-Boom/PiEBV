@@ -3,7 +3,7 @@
 // control page and runs its commands. Only net_link.cpp uses it. Like tcp_link.h it is on
 // lwIP's callback interface, so nothing waits for a host, and tools/net_check can test it.
 //
-//   GET /       the control page (tools/piebv_gui/static, packed by tools/web_page.py)
+//   GET /       the control page (tools/web_static, packed by tools/web_page.py)
 //   POST /scpi  the body is SCPI program messages, one per line; the reply body is their
 //               response lines. Needs the header "X-PiEBV", which a page of another site
 //               cannot send (the browser asks the board first, and the board refuses),

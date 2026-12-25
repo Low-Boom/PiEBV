@@ -5,7 +5,7 @@
 // (arming, the restart hold-off, applying a parameter set), with the PIO hardware
 // calls removed. It reads the serial byte stream on stdin and writes the replies to
 // stdout, so every reply, error message and realized value is exactly what the board
-// prints. The PiEBV web GUI (tools/piebv_gui) starts it when you choose "Simulator".
+// prints. It is also useful for SCPI checks without a board.
 //
 // It is a protocol simulator only: nothing is timed, and the reset registers in the
 // DIAGnostic queries are placeholders. Keep the hook emulation in step with src/main.cpp.

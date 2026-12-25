@@ -1,13 +1,13 @@
 "use strict";
-// PiEBV web GUI. Talks to piebv_gui.py (same origin) over a small JSON API; every value
-// shown comes from the board's own replies to its SCPI queries (realized values, whole PIO
-// cycles), never from local math on the requested values.
+// PiEBV control page. The board-page adapter in board.js provides the SCPI-backed API;
+// every value shown comes from the board's own replies to its SCPI queries (realized values,
+// whole PIO cycles), never from local math on the requested values.
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
 
 // ---------------------------------------------------------------- field metadata
-// The keys are the GUI server's setting names; scpi is the board's command header.
+// The keys are the board page's setting names; scpi is the board's command header.
 const META = {
   FREQ: { group: "timing", label: "Pair rate", kind: "hz", scpi: ":FREQ", help: "pulse pairs per second" },
   WIDTH: { group: "timing", label: "Pulse width", kind: "ns", scpi: ":PULS:WIDT", help: "both laser pulses" },
@@ -80,7 +80,7 @@ function fmtErr(raw) {
   return (i < 0 ? text : text.slice(0, i) + ": " + text.slice(i + 1)) + " (error " + m[1] + ")";
 }
 
-// The same rule as mask_secret() in piebv_device.py: from the first token that starts
+// Mask from the first token that starts
 // with PASS (the passphrase header, any case and form) to the end of the line.
 function maskSecret(line) {
   const m = /(^|[:;\s*])(pass(?:word)?)/i.exec(line);
@@ -100,13 +100,8 @@ function fmtHz(hz) {
 }
 
 // ---------------------------------------------------------------- API
-async function api(path, body) {
-  if (window.boardApi) return window.boardApi(path, body);  // the page that the board serves (board.js)
-  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const r = await fetch(path, opt);
-  const j = await r.json().catch(() => ({ error: "bad reply from the GUI server" }));
-  if (!r.ok && !j.state) throw new Error(j.error || r.statusText);
-  return j;
+function api(path, body) {
+  return window.boardApi(path, body);
 }
 
 function toast(msg) {
@@ -117,51 +112,6 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-// ---------------------------------------------------------------- connection
-async function loadPorts() {
-  const sel = $("target");
-  const keep = sel.value;
-  let info = { ports: [], sim: false };
-  try { info = await api("/api/ports"); } catch (e) { /* server not reachable */ }
-  sel.replaceChildren();
-  for (const p of info.ports) {
-    const o = document.createElement("option");
-    o.value = p.device;
-    o.textContent = p.device + (p.piebv ? " — PiEBV" : p.description ? " — " + p.description : "");
-    sel.appendChild(o);
-  }
-  if (info.sim) sel.appendChild(new Option("Simulator (no hardware)", "sim"));
-  sel.appendChild(new Option("Other port or URL…", "__custom"));
-  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
-  $("customTarget").hidden = sel.value !== "__custom";
-}
-
-async function toggleConnect() {
-  const btn = $("connectBtn");
-  btn.disabled = true;
-  try {
-    if (snap && snap.connected) {
-      snap = await api("/api/disconnect", {});
-      wifiForget();
-    } else {
-      let target = $("target").value;
-      if (target === "__custom") target = $("customTarget").value.trim();
-      if (!target) throw new Error("choose a port");
-      snap = await api("/api/connect", { target });
-      // After any log fetch still on its way (it holds the old link's sequence numbers).
-      logFetch = logFetch.then(() => { logSeq = 0; $("console").replaceChildren(); });
-      dirty = {};
-      wifiSsidDirty = false;
-      $("wifiPass").value = "";
-      wifiMessage("");
-    }
-  } catch (e) {
-    toast(String(e.message || e));
-  }
-  btn.disabled = false;
-  render();
-}
-
 // ---------------------------------------------------------------- polling
 // The console log is fetched from one place at a time: two fetches with the same
 // `since` would show their entries twice.
@@ -169,7 +119,7 @@ let logFetch = Promise.resolve();
 function fetchLog() {
   logFetch = logFetch.then(async () => {
     let lg = await api("/api/log?since=" + logSeq);
-    // A counter below ours: the GUI server or the link was started again. Take its log
+    // A counter below ours: the board page or the link was started again. Take its log
     // from the start.
     if (typeof lg.next === "number" && lg.next < logSeq) { logSeq = 0; lg = await api("/api/log?since=0"); }
     appendLog(lg.entries || []);
@@ -178,7 +128,7 @@ function fetchLog() {
   return logFetch;
 }
 
-let unreachablePolls = 0;  // polls in a row that did not reach the GUI server
+let unreachablePolls = 0;  // polls in a row that did not reach the board page
 async function poll() {
   if (polling) return;
   polling = true;
@@ -190,7 +140,7 @@ async function poll() {
       await fetchLog();
     }
   } catch (e) {
-    snap = { connected: false, error: "GUI server not reachable", unreachable: ++unreachablePolls };
+    snap = { connected: false, error: "board page not reachable", unreachable: ++unreachablePolls };
     render();
   } finally {
     polling = false;
@@ -473,7 +423,7 @@ function renderWifi(sys, connected) {
   if (!state) {
     wifiBlocked = "not connected";
     // The link is closed: nothing typed stays. A single poll that did not reach the
-    // GUI server is not that (the link may still be open); three in a row are.
+    // A single missed poll is not a closed link (the link may still be open); three in a row are.
     if (!connected && !(snap && snap.unreachable && snap.unreachable < 3)) wifiForget();
     return;
   }
@@ -520,9 +470,6 @@ function renderWifi(sys, connected) {
 function render() {
   const connected = !!(snap && snap.connected);
   document.body.classList.toggle("disconnected", !connected);
-  $("connectBtn").textContent = connected ? "Disconnect" : "Connect";
-  $("target").disabled = connected;
-  $("customTarget").disabled = connected;
   $("ident").textContent = connected ? (fmtIdentity(snap.identity) || snap.target) : (snap && snap.error ? snap.error : "Not connected");
   $("ident").title = $("ident").textContent;
   // No ARM while a Wi-Fi action runs: it would wait behind it for seconds.
@@ -600,7 +547,7 @@ function renderSysline(sys, clk) {
       " (" + (1e9 / clk).toFixed(3) + " ns steps)", false],
   );
   if (overclockOff) items.push([overclockOff[1], true]);
-  // A restart that the GUI saw (piebv_device: the board's uptime went back).
+  // A restart that the page saw (the board's uptime went back).
   if (sys.RESTART_AT) {
     const at = new Date(sys.RESTART_AT * 1000).toLocaleTimeString();
     items.push(["board restarted (seen at " + at + ", reset cause " + (sys.RESTART_CAUSE || "?") + ")", true]);
@@ -652,9 +599,9 @@ async function sendCommand() {
     const r = await api("/api/command", { line });
     if (r.error) toast(r.error);
     if (r.state) snap = r.state;
-  } catch (e) {  // refused by the GUI server, or the server is unreachable
-    // The line never reached the server's console log: show it here, without a
-    // passphrase (the server masks its own log entries the same way).
+  } catch (e) {  // refused by the board page, or the page is unreachable
+    // The line never reached the board page's console log: show it here, without a
+    // passphrase (the page masks its own log entries the same way).
     appendLog([{ dir: ">", text: maskSecret(line) }, { dir: "<", text: "ERR " + maskSecret(String(e.message || e)) }]);
   }
   render();
@@ -962,9 +909,6 @@ function setFit(mode) {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
-  $("target").addEventListener("change", () => { $("customTarget").hidden = $("target").value !== "__custom"; });
-  $("connectBtn").addEventListener("click", toggleConnect);
-  $("refreshPorts").addEventListener("click", loadPorts);
   $("armBtn").addEventListener("click", armClicked);
   $("disarmBtn").addEventListener("click", () => disarm());
   $("disarmBtn2").addEventListener("click", () => disarm());
@@ -994,7 +938,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (fit === "window" || fit === "pulses") setFit(fit);
   let resizeTimer = 0;
   new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 80); }).observe($("timingCard"));
-  await loadPorts();
   await poll();
   setInterval(poll, 1000);
 });
