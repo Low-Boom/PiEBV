@@ -13,6 +13,8 @@
 #include "lwip_wrap.h"
 #include "protocol.h"
 #include "tcp_link.h"
+#include "dhcp_reply.h"
+#include "usb_net.h"
 #include "web_link.h"
 #include "web_page.h"
 
@@ -312,11 +314,40 @@ static std::string content(const tcp_pcb *pcb) {
     return strtoul(pcb->out.c_str() + len + 16, nullptr, 10) == body.size() ? body : "BAD";
 }
 
+static bool g_usbInput = false;  // the host is on the USB cable
+bool usbnet::inputIsUsb() {
+    return g_usbInput;
+}
+
+static void dhcpChecks() {
+    g_case = "DHCP server of the USB link";
+    const uint8_t server[4] = {192, 168, 242, 1}, host[4] = {192, 168, 242, 2};
+    uint8_t out[kDhcpReplySize];
+    auto ask = [&](std::string options, size_t cut = 0) {
+        std::string m(240, '\0');
+        m[0] = 1, m[1] = 1, m[2] = 6, m[4] = 0x5A, m[28] = 0x02;
+        m.replace(236, 4, "\x63\x82\x53\x63");
+        m += options;
+        return dhcpReply((const uint8_t *)m.data(), m.size() - cut, server, host, out);
+    };
+    const std::string request("\x35\x01\x03", 3), mine("\x32\x04\xC0\xA8\xF2\x02", 6);
+    CHECK(ask(std::string("\x00\x35\x01\x01\xFF", 5)) == kDhcpReplySize && out[242] == 2);  // DISCOVER: OFFER
+    CHECK(out[0] == 2 && out[4] == 0x5A && out[28] == 0x02 && memcmp(out + 16, host, 4) == 0);
+    for (size_t i = 240; out[i] != 255; i += 2 + out[i + 1]) {
+        CHECK(i < kDhcpReplySize && out[i] != 3 && out[i] != 6);  // no gateway, no DNS server
+    }
+    CHECK(ask(request + mine + "\xFF") && out[242] == 5);                                    // ACK
+    CHECK(ask(request + std::string("\x32\x04\xC0\xA8\x08\x09\xFF", 7)) && out[242] == 6);  // another address: NAK
+    CHECK(ask(request + mine + "\x36\x04\xC0\xA8\x08\x01\xFF") == 0);                       // for another server
+    CHECK(ask(request + mine, 1) == 0 && ask(request + "\x32") == 0 && ask("") == 0 && ask("", 1) == 0);  // cut off
+}
+
 static void webChecks() {
     err_t r = ERR_OK;
     auto connect = [&r] { return hostConnects(&r, g_webListener); };
     auto passes = [](int n) { while (n--) webPass(); };
     CHECK(weblink::start(80) && g_webListener);
+    weblink::radioUp();
 
     g_case = "web: the page, through a send queue that is shorter";
     tcp_pcb *a = connect();
@@ -424,18 +455,31 @@ static void webChecks() {
     g_case = "web: radio fault and radio off";
     a = connect();
     hostSends(a, post("OUTP ON"));
-    weblink::stop(false);
+    weblink::radioDown(false);
     passes(3);
     CHECK(!g_armed && a->aborted);
     connect();
     CHECK(r == ERR_ABRT);
-    CHECK(weblink::start(80));
+    weblink::radioUp();
     g_armed = true;
     a = connect();
     hostSends(a, post("DISARM"));
-    weblink::stop(true);
+    weblink::radioDown(true);
     passes(3);
     CHECK(!g_armed && a->aborted);
+
+    g_case = "web: a host on the USB cable, radio off";
+    g_usbInput = true;
+    a = connect();
+    hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));  // the hook calls radioDown(false)
+    passes(3);
+    CHECK(content(a) == "0,\"No error\"\r\n");
+    g_usbInput = false;
+    weblink::radioUp();
+    a = connect();
+    hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));
+    passes(3);
+    CHECK(content(a).compare(0, 5, "-203,") == 0);
 }
 
 static bool linkHasHost() {
@@ -458,6 +502,12 @@ int main() {
     hooks.wifiSet = [](const WifiConfig &, const char **notSaved) -> const char * {
         ++wifiSets;
         *notSaved = nullptr;
+        return nullptr;
+    };
+    hooks.wifiGet = [](WifiConfig *c) { *c = WifiConfig{}; };
+    hooks.wifiSet = [](const WifiConfig &, const char **notSaved) -> const char * {
+        *notSaved = nullptr;
+        weblink::radioDown(false);
         return nullptr;
     };
     hooks.systemInfo = [](SystemInfo *s) { *s = SystemInfo{}; };
@@ -674,6 +724,7 @@ int main() {
     tcplink::stop(true);  // twice is harmless
 
     webChecks();
+    dhcpChecks();
 
     CHECK(LWIPMutex::depth == 0 && g_pbufsLive == 0);
     if (g_failures) {

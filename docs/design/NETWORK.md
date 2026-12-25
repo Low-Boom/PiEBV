@@ -130,6 +130,23 @@ rules as the TCP link.
 | Lost frames | First repeat after at most 0.5 s, not lwIP's 3 s | Measured at -74 dBm: about 1 % of the requests lost a frame and took 2 s to 2.5 s; now 0.5 s at most |
 | `DISARM` in the page | Sent at once, and again behind the exchange that is under way | An `:OUTP ON` request that is late on the network must not act last |
 
+## USB network
+
+`usb_net.cpp` makes the board a network adapter (USB CDC-NCM) on the Pico's USB cable, beside the
+serial port. The control page is at `http://192.168.242.1/`, with Wi-Fi on or off.
+
+| Subject | Design | Reason |
+|---|---|---|
+| Driver | TinyUSB's NCM class with our own lwIP interface, not the core's `lwIP_USB_NCM` library | In the pinned core, the library's send function repeats without a limit while the computer takes no data. That would hold up `DISARM` until the watchdog restarts the board. |
+| Frames | The callbacks only copy a frame. `loop()` moves the frames: one buffer in, eight out. | No code waits, and none holds the USB lock and the lwIP lock together |
+| Divisors | `GET_NTB_PARAMETERS` is answered in `usb_net.cpp`, with 4 and not the driver's 1 (`--wrap` in `platformio.ini`) | Windows 11 since KB5124008 does not start the adapter with 1 (Code 10). TinyUSB #3914 corrects this; remove the function with a core that has it. |
+| Address | Fixed: 192.168.242.1. `dhcp_reply.h` gives the computer 192.168.242.2, with no gateway and no DNS server. | The computer must not send its internet traffic to the board |
+| Wi-Fi set-up | A request that came over the cable may change it | The same rule as for the serial port. The interface that the connection came in on decides, not its address. |
+| Port 4242 | Only while Wi-Fi is on | Not needed on USB, where the serial port has the same commands |
+
+When the radio stops, `net_link.cpp` also stops the mDNS timers that lwIP leaves behind for the
+removed interface. They write through a null pointer.
+
 ## Two links and `DISARM`
 
 `loop()` reads the USB link, then the TCP link, in turns of at most 128 characters and 5 ms.

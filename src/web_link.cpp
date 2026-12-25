@@ -6,6 +6,7 @@
 #include <lwip/tcp.h>
 #include <lwip_wrap.h>  // LWIPMutex
 #include <strings.h>    // strncasecmp
+#include "usb_net.h"
 #include "web_page.h"   // kWebPage, kWebPageLen: made by tools/web_page.py
 
 // The lwIP callbacks only copy input and note what happened. Everything else is done
@@ -29,6 +30,7 @@ struct Slot {
     State state = State::Free;
     tcp_pcb *pcb = nullptr;   // nullptr: the connection is gone
     bool peerClosed = false;  // the host closed its sending side
+    bool usb = false;         // the host is on the USB cable
     uint32_t lastMs = 0;      // last progress
     char rx[kRequestMax + 1];
     size_t rxLen = 0, bodyAt = 0, bodyLen = 0, bodyPos = 0;
@@ -43,7 +45,7 @@ struct Slot {
 Slot g_slots[kSlots];
 Slot *g_run = nullptr;        // the request that the protocol is reading
 tcp_pcb *g_listen = nullptr;  // made once and kept, see tcp_link.cpp
-bool g_accepting = false;
+bool g_radioUp = false;
 
 // Replies go to memory, so they never wait.
 class WebSink final : public ReplySink {
@@ -61,7 +63,7 @@ public:
     }
 };
 WebSink g_sink;
-ProtocolLink g_link(g_sink, false);
+ProtocolLink g_link(g_sink, false), g_usbLink(g_sink, true);
 
 // ---------------------------------------------------------------- lwIP callbacks
 err_t onRecv(void *arg, tcp_pcb *pcb, pbuf *p, err_t) {
@@ -122,12 +124,14 @@ err_t onAccept(void *, tcp_pcb *pcb, err_t err) {
             slot = &s;
         }
     }
-    if (!g_accepting || !slot) {
+    const bool usb = usbnet::inputIsUsb();
+    if ((!usb && !g_radioUp) || !slot) {
         tcp_abort(pcb);
         return ERR_ABRT;
     }
     resetConn(*slot);
     slot->pcb = pcb;
+    slot->usb = usb;
     slot->peerClosed = false;
     slot->rxLen = 0;
     slot->lastMs = millis();
@@ -271,20 +275,27 @@ bool start(uint16_t port) {
         g_listen = listen;
         tcp_accept(listen, onAccept);
     }
-    g_accepting = true;
     return true;
 }
 
-void stop(bool keepInput) {
+void radioUp() {
     LWIPMutex lock;
-    g_accepting = false;
+    g_radioUp = true;
+}
+
+void radioDown(bool keepInput) {
+    LWIPMutex lock;
+    g_radioUp = false;
     for (Slot &s : g_slots) {
+        if (s.usb) {
+            continue;  // one of them can be the request that switches the radio
+        }
         resetConn(s);
         if (!keepInput) {
             s.state = State::Free;
         }
     }
-    if (!keepInput) {
+    if (!keepInput && g_run && !g_run->usb) {
         g_run = nullptr;
     }
 }
@@ -309,7 +320,7 @@ void service() {
             s.txFull = false;
             s.state = State::Running;
             g_run = &s;
-            g_link.reset();
+            link().reset();
         }
         if (s.state == State::Sending && s.pcb) {
             send(s);
@@ -338,7 +349,7 @@ bool inputPending() {
 }
 
 ProtocolLink &link() {
-    return g_link;
+    return g_run && g_run->usb ? g_usbLink : g_link;
 }
 
 }  // namespace weblink

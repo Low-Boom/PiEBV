@@ -245,8 +245,9 @@ or WPA2 with a shared passphrase). Set it up one time over USB, with the lasers 
 :SYST:COMM:WLAN:LINK?;IPAD?      ->  CONNECTED,"";"192.168.1.37"
 ```
 
-Then open `http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives) in a browser: the
-board serves its own control page. For scripts, use TCP port 4242, for example
+With the Pico's USB cable connected, open `http://192.168.242.1/` in a browser: the board serves its own
+control page, without Wi-Fi and without a program. On Wi-Fi, open
+`http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives). For scripts, use TCP port 4242, for example
 `python tools/piebv_gui/piebv_gui.py --connect socket://192.168.1.37:4242`. The web GUI has a card
 for the same set-up.
 
@@ -294,7 +295,7 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `web_link.*` (its web server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `web_link.*` (its web server), `usb_net.*` and `dhcp_reply.h` (the network on the USB cable), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
 | `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser. `tools/web_page.py` packs its page into the firmware. |

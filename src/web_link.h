@@ -18,14 +18,22 @@
 
 namespace weblink {
 
-// As in tcp_link.h.
+// Starts the server on `port`, for hosts on the USB cable (usb_net.h). Call once.
 bool start(uint16_t port);
-void stop(bool keepInput);
+
+// Wi-Fi hosts: taken from radioUp() to radioDown(). radioDown() resets their connections;
+// `keepInput` as in tcplink::stop(). Hosts on the USB cable are not affected.
+void radioUp();
+void radioDown(bool keepInput);
+
+// As in tcp_link.h.
 void service();
 
 // The next byte of the request that is being run, or -1.
 int read();
 bool inputPending();
+// The link of that request. One on the USB cable may change the Wi-Fi set-up, as the USB
+// serial port may.
 ProtocolLink &link();
 
 }  // namespace weblink

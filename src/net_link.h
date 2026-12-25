@@ -2,7 +2,8 @@
 // Network link of the PiEBV firmware: the Pico 2 W's radio as a Wi-Fi station on an
 // existing network, and a TCP server (tcp_link.h) that carries the command protocol
 // (protocol.h) for one host at a time on port kNetPort. A web server (web_link.h) gives
-// browsers the control page on port kHttpPort. The image for a plain Pico 2
+// browsers the control page on port kHttpPort, over Wi-Fi and over the USB cable, where the
+// board is also a network adapter (usb_net.h). The image for a plain Pico 2
 // has none of this (net::kAvailable is false, and every function here does nothing).
 //
 // The command loop must not be held up, because DISARM and the watchdog feed depend on
@@ -55,7 +56,7 @@ constexpr bool kAvailable = true;
 constexpr bool kAvailable = false;
 #endif
 
-// Reads the stored set-up. No radio call. Call before Protocol::begin().
+// Reads the stored set-up, and starts the USB network and the web server. No radio call. Call before Protocol::begin().
 void begin();
 
 // Joins the network if the stored set-up asks for it. `allowed` false (after a watchdog

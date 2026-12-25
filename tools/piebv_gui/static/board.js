@@ -5,7 +5,8 @@
 // settings, the status messages and the texts in step with piebv_device.py.
 (() => {
   document.documentElement.classList.add("onboard");
-  const target = "socket://" + location.host;  // app.js: "socket:" = no Wi-Fi changes from here
+  // app.js: "socket:" = no Wi-Fi changes from here. The address is that of src/usb_net.cpp.
+  const target = location.hostname === "192.168.242.1" ? "usb" : "socket://" + location.host;
 
   // ---- link
   async function post(text, timeoutMs = 4000) {
@@ -202,6 +203,38 @@
     };
   }
 
+  // As wifi_setup() in piebv_device.py. The board checks the lengths and the characters.
+  async function wifi({ action, ssid, passphrase }) {
+    const quote = (s) => '"' + s.replace(/"/g, '""') + '"';
+    for (const [what, text] of [["network name", ssid], ["passphrase", passphrase]]) {
+      if (text && (/[\x00-\x1f\x7f]/.test(text) || text !== text.trim() || /disarm/i.test(text))) {
+        throw new Error("the " + what + " cannot have control characters, a space at its start or end, or the letters 'disarm'");
+      }
+    }
+    const steps = [];
+    let sec = passphrase ? "WPA2" : "NONE";
+    if (action === "on" && passphrase === undefined) {  // the board keeps the passphrase in use
+      const [name, pending, now] = splitUnits((await run(":SYST:COMM:WLAN:SSID?;PEND?;SEC?")).got[0]);
+      if (ssid !== unquote(name) || pending !== "0") throw new Error("type the passphrase of this network, or choose an open network");
+      sec = now;
+    } else if (action === "on") {
+      steps.push(":SSID " + quote(ssid), ":PASS " + quote(passphrase));
+    }
+    steps.push({ on: " ON", off: " OFF", clear: ":CLE" }[action]);
+    let warning = "";
+    for (const s of steps) {
+      const { errs } = await run(":SYST:COMM:WLAN" + s, 12000);  // the radio's power-up takes seconds
+      if (errs.length && code(errs[0]) !== 101) return { ok: false, replies: [fmtErr(errs[0])] };
+      if (errs.length) warning = fmtErr(errs[0]);  // in use, but not stored
+    }
+    if (action === "on") {
+      const [name, now] = splitUnits((await run(":SYST:COMM:WLAN:SSID?;SEC?")).got[0]);
+      if (unquote(name) !== ssid || now !== sec) return { ok: false, replies: ["the board uses another set-up than the one asked for"] };
+    }
+    const done = { on: "The board joins " + ssid + ".", off: "Radio off.", clear: "Set-up erased." }[action];
+    return { ok: true, warning: !!warning, replies: [done + " " + (warning || "Stored.")] };
+  }
+
   function command(line) {
     if (new TextEncoder().encode(line).length > 255 || /[\x00-\x1f\x7f]/.test(line)) {
       throw new Error("one program message without control characters, up to 255 bytes");
@@ -227,6 +260,7 @@
       case "/api/arm": { const r = await arm(); return { ...r, state: await state() }; }
       case "/api/apply": { const results = await queued(() => apply(body.settings)); return { results, state: await state() }; }
       case "/api/calibrate": { const result = await queued(calibrate); return { result, state: await state() }; }
+      case "/api/wifi": { const r = await queued(() => wifi(body)); return { ...r, state: await state() }; }
       case "/api/command": await command(body.line); return { state: await state() };
       default: throw new Error("not available on the page of the board");
     }

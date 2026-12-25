@@ -181,14 +181,24 @@ All Wi-Fi commands and their rules are in the [command reference](COMMANDS.md#wi
 
 ### Control page of the board
 
-When the board is on the network, open `http://<address>/` in a browser (the address from
-`:SYST:COMM:WLAN:IPAD?`, or `http://piebv.local/` where mDNS works). The board serves the page
-itself: the computer needs no Python and no other program. It is the page of the
+| Connection | Open in a browser |
+|---|---|
+| The Pico's USB cable (`pico2w` firmware) | `http://192.168.242.1/` |
+| Wi-Fi | `http://<address>/` (the address from `:SYST:COMM:WLAN:IPAD?`), or `http://piebv.local/` where mDNS works |
+
+The board serves the page itself: the computer needs no Python and no other program. It is the page of the
 [web GUI](../tools/piebv_gui/README.md), without the device list.
 
 - The USB port and TCP port 4242 stay in use at the same time. All of them set the same board, and
   the page shows a change from another link at its next poll (1 s).
-- The Wi-Fi set-up changes only over USB: the page shows it, but cannot change it.
+- On the USB cable the board is a network adapter (`PiEBV network`, USB CDC-NCM) beside the serial
+  port. It gives the computer the address 192.168.242.2, and no gateway and no DNS server, so the
+  computer's internet connection does not change. Tested with Windows 11, which needs no driver.
+  Linux and macOS have a driver for this type of adapter, but were not tested.
+- One board at a time: each board has the same USB address. The address also does not work if the
+  computer is on another network that uses 192.168.242.x.
+- The Wi-Fi set-up changes only over USB: with the page on the USB cable, or over the serial port. On
+  Wi-Fi the page shows it, but cannot change it.
 - More than one browser can have the page open. The board takes three connections at a time; two
   or three open pages are a practical limit.
 - **There is no password.** Every computer that can reach the board can open the page and arm the
