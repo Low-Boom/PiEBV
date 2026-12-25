@@ -146,6 +146,7 @@ print("extsync: accepted", nacc, "rejected", nrej, "simulated", nsim, "(marker %
       "mismatches", len(mism))
 for m in mism[:10]:
     print(m)
+failed = bool(mism)
 
 # Boundary 1: +-8 cycles, in fs. The limit is 8.5 cycles: 56666666.67 fs at 150 MHz and
 # 28333333.33 fs at 300 MHz. The last fs below it realizes as 8 cycles, the first fs above
@@ -172,6 +173,7 @@ for r, (kind, val), line in zip(rows, want, harness(rows)):
     elif not line.startswith("ERR") or "EXTSYNCOFFSET" not in line or val not in line:
         bad.append((r, line))
 print("boundary EXTSYNCOFFSET within +-8 cycles (150 and 300 MHz):", "ok" if not bad else bad)
+failed = failed or bool(bad)
 
 # Boundary 2: one rounding, to the nearest cycle; a tie rounds away from 0. Ties that a
 # decimal value can hit: 150 MHz 10, 30, 50 ns (1.5, 4.5, 7.5 cycles); 300 MHz 5, 15, 25 ns.
@@ -192,6 +194,7 @@ cases += [(300000000, 1600000, 0), (300000000, -1600000, 0), (300000000, 1700000
 got = [int(line.split()[28]) if line.startswith("OK") else None for line in harness([base(c, eo) for c, eo, _ in cases])]
 bad = [(c, g) for c, g in zip(cases, got) if g != c[2]]
 print("boundary EXTSYNCOFFSET rounds once, to the nearest cycle, a tie away from 0:", "ok" if not bad else bad)
+failed = failed or bool(bad)
 
 # Boundary 3: a positive offset takes its cycles from the largest trigger width. 7.5 MHz at
 # 150 MHz is 20 cycles; offset +13 ns = 2 cycles. Marker: 5 cycles (33 ns) fit, 6 (40 ns) do
@@ -209,6 +212,7 @@ ok = (lines[0].startswith("OK") and lines[2].startswith("OK") and lines[4].start
       lines[3].startswith("ERR") and "with this EXTSYNCOFFSET (WIDTH <= 1/FREQ - 15 cycles)" in lines[3] and
       "max WIDTH 33.333 ns" in lines[3])
 print("boundary trigger width <= 1/FREQ - 13 cycles - offset:", "ok" if ok else lines)
+failed = failed or not ok
 
 # Boundary 4: as the CH1 copy, MARKERWIDTH is not checked: 0 ns and 600 us at 1 kHz are
 # accepted, and both are rejected with the marker as the source.
@@ -217,3 +221,5 @@ lines = harness(rows)
 ok = lines[0].startswith("OK") and lines[1].startswith("OK") and all("MARKERWIDTH" in x for x in lines[2:]) and \
     all(x.startswith("ERR") for x in lines[2:])
 print("boundary MARKERWIDTH unchecked while the source is CH1:", "ok" if ok else lines)
+failed = failed or not ok
+raise SystemExit(1 if failed else 0)

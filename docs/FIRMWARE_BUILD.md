@@ -95,8 +95,8 @@ python check_pixgate.py
 python check_extsync.py
 ```
 
-**Read the output.** The scripts end with exit code 0 also when they print mismatches. Each result line must
-end in `mismatches 0` or `bad 0` (`bad = 0`), and each `boundary` line in `ok`. The full expected lines are in the
+**Read the output.** The scripts exit nonzero when they print mismatches or a boundary failure. Each result line
+must still end in `mismatches 0` or `bad 0` (`bad = 0`), and each `boundary` line in `ok`. The full expected lines are in the
 [README of the timing checks](../tools/timing_check/README.md#running).
 
 ## Protocol check (simulator)

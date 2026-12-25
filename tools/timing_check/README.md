@@ -39,8 +39,8 @@ No C++ compiler? In an activated Python environment, `uv pip install ziglang`, t
 `python -m ziglang c++` in place of `g++` and leave out `-fsanitize=…`. On Windows, give the output file the ending
 `.exe`.
 
-**Read the output.** Each script ends with exit code 0 also when it prints mismatches. A run is good only if
-each result line ends in `mismatches 0` (or `bad 0`, `bad = 0`) and each `boundary` line in `ok`.
+**Read the output.** Each script exits nonzero when it prints mismatches or a boundary failure. A successful run
+exits 0; each result line still ends in `mismatches 0` (or `bad 0`, `bad = 0`) and each `boundary` line in `ok`.
 
 Set `PIDG_HARNESS` to use a harness binary somewhere else. On Windows, give a native path
 (`C:\...\harness.exe`): an MSYS-style path (`/c/...`) fails with `WinError 2`. Expected key lines:

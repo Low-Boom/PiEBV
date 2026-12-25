@@ -41,6 +41,7 @@ for c, line in zip(cases, out):
     nok += 1
 print("marker rises with every CH1 and CH2-CH1 = DELAY for", nok, "configs;", nrej, "rejected (MARKERWIDTH too long)")
 
+failed = False
 # Boundary 1: at most 50 % duty, 2 x MARKERWIDTH <= period (the firmware's own rule, R30/J12).
 # 100 kHz at 150 MHz: period 1500 cycles. 5000 ns -> 750 cycles (fits), 5004 ns -> 751 (does not).
 lines = subprocess.run([HARNESS], input="150000000 100000 100 1000 5000\n150000000 100000 100 1000 5004\n",
@@ -48,6 +49,7 @@ lines = subprocess.run([HARNESS], input="150000000 100000 100 1000 5000\n1500000
 ok = lines[0].startswith("OK") and lines[1].startswith("ERR") and "half the period" in lines[1] \
     and "max MARKERWIDTH 5000.000 ns" in lines[1]
 print("boundary 2 x MARKERWIDTH <= 1/FREQ:", "ok" if ok else lines)
+failed = failed or not ok
 
 # Boundary 2: the marker must fit the program, MARKERWIDTH <= period - 13 cycles. Tighter than
 # the duty rule only below 26 cycles: 7.5 MHz at 150 MHz is 20 cycles, so 7 fits and 8
@@ -57,3 +59,5 @@ lines = subprocess.run([HARNESS], input="150000000 7500000 20 0 47\n150000000 75
 ok = lines[0].startswith("OK") and lines[1].startswith("ERR") and "1/FREQ - 13 cycles" in lines[1] \
     and "max MARKERWIDTH 46.667 ns" in lines[1]
 print("boundary MARKERWIDTH <= 1/FREQ - 13 cycles:", "ok" if ok else lines)
+failed = failed or not ok
+raise SystemExit(1 if failed else 0)

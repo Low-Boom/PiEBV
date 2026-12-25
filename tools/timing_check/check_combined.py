@@ -98,3 +98,4 @@ for W in (3, 15, 150):
         if n != want_pulses or (n == 1 and widths != [2 * W]) or (n == 2 and widths != [W, W]):
             bad.append((W, D, n, widths))
 print("boundary DELAY=WIDTH merges, DELAY=WIDTH+1 cycle separates:", "ok" if not bad else bad)
+raise SystemExit(1 if mism or bad else 0)

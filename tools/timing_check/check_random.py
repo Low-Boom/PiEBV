@@ -61,3 +61,4 @@ for c, line in zip(cases, out):
     if not good: mism.append(("sim", c, r1[:3], r2[:3]))
 print("accepted", nacc, "rejected", nrej, "simulated", nsim, "mismatches", len(mism))
 for m in mism[:10]: print(m)
+raise SystemExit(1 if mism else 0)
