@@ -42,12 +42,17 @@ Ordered by what would bite hardest.
    allows.
    IDS documents the pins as 1.8 V
    but publishes no VIH/VIL, input pull or absolute maximum. With one camera, measure TDRSTN,
-   Trigger and Sync at the camera end of the harness, and confirm pin 5 is not being driven by the
+   Trigger and Sync at the camera end of the harness (Trigger runs only while ARMED: open J11, so
+   that the lasers stay off, and send `:OUTP ON`), and confirm pin 5 is not being driven by the
    camera (i.e. that it is configured as a sync slave).
-4. **External Sync Out (J12), board Rev 3.** With J17 on the charger, J21 on 1-2 and
+4. **External Sync Out (J12), board Rev 3.** The camera trigger lines and J12 carry pulses only
+   while ARMED. For each scope measurement in this check, open J11 (the lasers stay off) and send
+   `:OUTP ON`. Send `DISARM` before you change the offset or calibrate.
+   With J17 on the charger, J21 on 1-2 and
    `:OUTP:TRIG:SOUR MARK` (the default), scope J12
    through a **50 Ω-terminated** input: 0 V to 4.53–5.14 V, one pulse of MARKERWIDTH with every CH1
-   period, also while DISARMED, and rising with the camera trigger lines.
+   period, and rising with the camera trigger lines. After a restart and after `DISARM`, J12 and
+   the camera trigger lines must stay at 0 V, and Sync must keep running.
    - **Calibrate the J12-to-camera offset (the normal procedure for each board).** The board
      measures the offset itself with its phase detector (GP26). You do not need an oscilloscope
      for this step.
@@ -85,9 +90,10 @@ Ordered by what would bite hardest.
      `-221`. Send `DISARM`.
    - **Settings after a calibration (first board).** Set values that are not the defaults
      (for example `:FREQ 2 KHZ`, `:MARK:WIDT 5 US`, `:PIX:GATE ALW`), send `:OUTP:EXTS:CAL?`,
-     and check with the scope that the marker has the set period and width again, and that the
-     queries give the set values. During the calibration, Laser 1 and Laser 2 (J7, J8) must stay
-     at 0 V.
+     and check that the queries give the set values. During the calibration, Laser 1 and Laser 2
+     (J7, J8) must stay at 0 V (do this with J11 on 1-2). After it, the camera trigger lines and
+     J12 must be at 0 V. Then open J11, send `:OUTP ON`, and check with the scope that the marker
+     has the set period and width again.
    - **Optional: compare with an oscilloscope (do this on the first board).** Send
      `:OUTP:EXTS:OFFS 0`. Measure J12 through the 50 Ω-terminated
      input, Trigger1 at J1 pin 4 with a 10× probe and a short ground spring, at the 50 % points of
@@ -120,11 +126,11 @@ Ordered by what would bite hardest.
    - These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
      and the camera edge is about 2.6 ns earlier (typical; `tools/signal_sim/rev3_sim.py`). Calibrate
      again (`:OUTP:EXTS:CAL?`) after a change of J22 or J21.
-   - **CH1 copy.** Send `:OUTP:TRIG:SOUR CH1`: Trigger1 and J12 must be at 0 V while DISARMED.
+   - **CH1 copy.** While DISARMED, send `:OUTP:TRIG:SOUR CH1`: Trigger1 and J12 must stay at 0 V.
      With J11 open, send `:OUTP ON`: both must carry one pulse of WIDTH with every period, with
      the same offset as before, and return to 0 V after `DISARM`. Send `:OUTP:TRIG:SOUR MARK`.
    - With J21 on 2-3 and the scope at 1 MΩ: 4.55–5.08 V, peak at most ~5.3 V at the end of a 2 m
-     cable. With the Pico's USB alone (J17 unplugged), J12 must stay at 0 V. `:DIAG:HARD?` must
+     cable. With the Pico's USB alone (J17 unplugged), J12 must stay at 0 V, also while ARMED. `:DIAG:HARD?` must
      give `"OK"`.
    - With `:PIX:GATE OFF`, TDRSTN at every camera port must stay high (no other source of pixel
      reset).
@@ -165,7 +171,7 @@ Ordered by what would bite hardest.
    `:OUTP ON` sent, J11 on 1-2, D2 lit. Check each one alone: `DISARM`, J11 on 2-3, J17 unplugged
    must each turn D3 off. With the outputs into 50 Ω: D4 and D5 must flash once for each pulse
    pair at `:FREQ 1` and be on continuously at `:FREQ 1000`, and be dark when DISARMED; D6 must
-   follow the marker. Send `:PULS:WIDT 20 NS` and check that D4 and D5 still light. The levels at J7 and J8 (check 1)
+   follow the marker, and be dark when DISARMED. Send `:PULS:WIDT 20 NS` and check that D4 and D5 still light. The levels at J7 and J8 (check 1)
    must be inside 4.53–5.14 V with the sense dividers fitted.
 9. **EVK4 harness, if you use EVK4 cameras.** Do the continuity table and the powered
    check of [docs/EVK4_HARNESS.md](EVK4_HARNESS.md) before you connect a camera. With the
@@ -236,5 +242,5 @@ these checks with J11 open (no laser output), at 150 MHz first.
     +3V3 islands run under the whole module, including its antenna, and F.Cu and B.Cu carry GND
     fill and some tracks there; this copper shortens the radio's range. The board has no antenna
     keep-out.
-12. **Interference.** Check the camera sync, trigger and pixel-reset lines and the laser outputs
+12. **Interference.** While ARMED, check the camera sync, trigger and pixel-reset lines and the laser outputs
     with a scope while the radio transmits (a host that sends queries continuously).

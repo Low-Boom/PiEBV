@@ -753,7 +753,7 @@ void printFieldHint(Print &out, const FieldDesc &f, uint32_t value, const Realiz
                                    : F(" (pixels reset between pulse pairs, also while disarmed)"));
             break;
         case FieldKind::TrigSource:
-            out.print(value == 0 ? F(" (camera trigger and Sync Out: the marker, also while disarmed)")
+            out.print(value == 0 ? F(" (camera trigger and Sync Out: the marker, only while armed)")
                                  : F(" (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)"));
             break;
     }

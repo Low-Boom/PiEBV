@@ -57,8 +57,9 @@ static void checkMeasurementSet() {
                 PulseWords w;
                 CHECK(computePulseCounts(pulseOutputCycles(rt, out), &w) == PulseFit::Ok);
             }
-            // The trigger and J12 run while DISARMED; the gate state machine does not.
-            CHECK(pulseOutputRuns(rt, PulseOutput::Trigger, false) && pulseOutputRuns(rt, PulseOutput::ExtSync, false));
+            // Nothing of this set runs by the arm rule while DISARMED: the calibration
+            // (CalBench in src/main.cpp) starts the trigger and J12 itself.
+            CHECK(!pulseOutputRuns(rt, PulseOutput::Trigger, false) && !pulseOutputRuns(rt, PulseOutput::ExtSync, false));
             CHECK(!pulseOutputRuns(rt, PulseOutput::PixGate, false));
             // The XOR pulses of the two edges stay apart: |x| < width for the largest D.
             CHECK(rt.trigWidthCycles > kExtSyncLeadCycles + (uint32_t)(32e-9 * clk) + 1);

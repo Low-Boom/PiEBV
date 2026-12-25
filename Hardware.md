@@ -362,9 +362,10 @@ Rev 3 has no trigger jumper. GP11 drives the camera trigger buffers (U5), GP9 dr
 
 | `:OUTP:TRIG:SOUR` | Camera trigger and J12 | Notes |
 |---|---|---|
-| **`MARK`** (the default: set at each start and by `*RST`) | the marker: it rises with CH1 and has its own `MARKERWIDTH` | Runs also while DISARMED. |
-| **`CH1`** | a copy of the CH1 laser pulse: the same rise, `WIDTH` wide, one for each pulse pair (also with `:OUTP:COMB ON`) | Only dependable with `WIDTH` ≥ 500 ns. The copy runs only while ARMED: with the lasers disarmed the cameras get no trigger (use `MARK`, or arm with J11 on 2-3, for camera-only work). |
+| **`MARK`** (the default: set at each start and by `*RST`) | the marker: it rises with CH1 and has its own `MARKERWIDTH` | |
+| **`CH1`** | a copy of the CH1 laser pulse: the same rise, `WIDTH` wide, one for each pulse pair (also with `:OUTP:COMB ON`) | Only dependable with `WIDTH` ≥ 500 ns. |
 
+- **Both sources run only while ARMED.** While DISARMED the camera trigger and J12 are LOW. The one exception is the [J12 self-calibration](#j12-self-calibration). For camera-only work, open J11 (or put it on 2-3) first, then arm: the lasers stay off and the cameras get the trigger.
 - R9 (4.7 k) holds `PWM_Trig` low and R77 (4.7 k) holds `EXT_SYNC_GPIO` low before the Pico drives them, and with no Pico fitted.
 - The laser pulse lines have no branch to a jumper. `_PULSE_OUT_CH1` goes only to U7 and R17, and `_PULSE_OUT_CH2` only to U8 and R18, on equal branches.
 - **Rev 2 board:** the jumper J10 does this (2-3 = the marker, 1-2 = the CH1 pulse through R19, 100 Ω; never all three pins). Keep J10 on 2-3 with this firmware. See [Trigger source](docs/design/SIGNALS.md#trigger-source).
@@ -416,7 +417,7 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 
 - **Levels:** the same circuit as a laser output (U19 channel A, R30 68 Ω, R31 47 Ω, R32 82 Ω, J21). J21 on 1-2 gives 4.53–5.14 V into 50 Ω. J21 on 2-3 gives 4.55–5.08 V open circuit from a 47–50 Ω source. Ship with J21 on 1-2.
 - **Power:** J12 is live only with a 15 V PD charger on J17. On the Pico's USB alone it stays at 0 V.
-- **Not gated by the laser interlock.** Arming and J11 act only on the laser pulses (U7/U8). With the marker as the source, J12 keeps pulsing while the lasers are disarmed, as the camera triggers do. With `CH1` as the source, J12 and the camera triggers pulse only while the firmware is ARMED, also with J11 open.
+- **Gated by the arm state, not by the laser interlock.** J12 and the camera triggers pulse only while the firmware is ARMED, with both trigger sources. J11 acts only on the laser pulses (U7/U8): with J11 open and the firmware ARMED, J12 and the camera triggers pulse and the lasers stay off.
 - **Timing: the board measures the offset to the cameras and stores the correction** ([J12 self-calibration](#j12-self-calibration)).
   - J12 minus camera trigger with `:OUTP:EXTS:OFFS 0`, simulated (min / typ / max): **−8.3 / +10.8 / +25.7 ns** rising, **−9.0 / +9.8 / +24.4 ns** falling. Conditions: 4 mA default drive, `+VCAM` 1.8 V, J21 on 1-2, J12 into 50 Ω. Over both camera levels, both U19 dies and both J21 settings the range is −9.4 to +27.6 ns (`tools/signal_sim/results_rev3.md`).
   - `:OUTP:EXTS:OFFS` moves the J12 pulse against the camera trigger in whole clock cycles (6.667 ns; range ±8 cycles). `:OUTP:EXTS:CAL?` measures the offset and sets this value. The firmware keeps it in flash.
@@ -431,7 +432,7 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 Rev 3 has a phase detector that lets the firmware measure the offset between J12 and the camera trigger. No oscilloscope is necessary.
 
 - **Circuit:** U26 (SN74LVC1G86, an XOR gate on `+VCAM`) compares camera trigger line 6 at the output of U6 (through R78, 750 Ω) with the output of the J12 driver U19 (through the divider R79/R80, 10 k/4.7 k, with C44/C45, 12 pF each, and the series resistor R82, 47 Ω, at the start of the 46 mm track to U26). R81 (10 k) and C46 (0.1 µF) give the average of the gate output to the Pico ADC pin GP26 (`CAL_ADC`).
-- **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate Sync Out" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s.
+- **Use:** `:OUTP:EXTS:CAL?` ([command reference](docs/COMMANDS.md#external-sync-out-calibration)), or the "Calibrate Sync Out" button of the GUI. The board must be DISARMED, and the 15 V charger must be connected. The cameras and J12 get measurement pulses for approximately 0.2 s: this is the one case with pulses on these outputs while DISARMED. Both are LOW again when the calibration ends.
 - **Normal operation:** the circuit does not change the function. R78 isolates the gate input from trigger line 6. In the simulation, the tap makes trigger line 6 later than lines 1 to 5 by 10 to 97 ps (typical 30 ps at 1.8 V, 17 ps at 3.3 V), and the detector load makes J12 later by less than 0.05 ns.
 - **Board constant:** the detector inputs and the connectors are not at the same points, so the measured value has a fixed difference to the value at the connectors. The firmware adds `kExtSyncCalBiasFs` = 3.46 ns (`src/board.h`). This value is the typical result of the simulation for J21 on 1-2 (`tools/signal_sim/results_cal.md`). Over the part tolerances the difference is 1.0 to 6.3 ns (to 7.0 ns in Hi-Z mode); the largest part is the input capacitance of U26.
 - **Limits:**
@@ -588,15 +589,15 @@ What the firmware changes at 300 MHz, and why: [Clock jumper](docs/design/FIRMWA
 
 ## Boot and arming
 
-| State | Laser pins GP12/GP13 | SYNC, MARKER |
-|---|---|---|
-| Reset, start-up | LOW (driven LOW right after the chip's peripheral reset) | start when `setup()` applies the defaults (trigger source `MARK`) |
-| DISARMED (after every start) | LOW | run |
-| ARMED | pulses, after a restart hold-off of one pulse period (≤ 1 s) | run; MARKER pauses during the hold-off |
+| State | Laser pins GP12/GP13 | Camera trigger GP11, J12 GP9 | SYNC |
+|---|---|---|---|
+| Reset, start-up | LOW (driven LOW right after the chip's peripheral reset) | LOW (R9, R77, then the firmware) | starts in `setup()` |
+| DISARMED (after every start) | LOW | LOW | runs |
+| ARMED | pulses, after a restart hold-off of one pulse period (≤ 1 s) | pulses, started together with the laser pins; LOW during the hold-off | runs |
 
-- **The firmware starts DISARMED.** GP12/GP13 stay LOW until the host sends `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and MARKER keep running while DISARMED. (With `:OUTP:TRIG:SOUR CH1` the camera trigger and J12 carry a copy of the CH1 pulse instead of the marker, and are LOW while DISARMED.)
+- **The firmware starts DISARMED.** GP12/GP13 stay LOW until the host sends `:OUTP ON` (over USB, or over the network link if it is set up). The camera trigger and J12 also stay LOW, with both trigger sources (exception: the [J12 self-calibration](#j12-self-calibration)). SYNC keeps running while DISARMED.
 - **J7/J8 pulse only when all three are true:** firmware ARMED, J11 on 1-2 (hardware interlock), and `LASER_PWR_OK` (12 V rail in its window).
-- **`:OUTP ON`** (arming) restarts CH1, CH2 and MARKER together. The command ends at once; the pulses start after the restart hold-off. Changing pulse settings while armed goes through the same restart and hold-off. A host that loops `:OUTP ON` / `DISARM` can't fire faster than FREQ.
+- **`:OUTP ON`** (arming) starts CH1, CH2, the camera trigger and J12 together. The command ends at once; the pulses start after the restart hold-off. Changing pulse settings while armed goes through the same restart and hold-off. A host that loops `:OUTP ON` / `DISARM` can't fire faster than FREQ.
 - **`DISARM` can never be refused and acts at once.** The six characters `DISARM` (any case) anywhere in the input disarm as soon as the firmware reads them, and cancel a pending start. This is a safety extension, not SCPI. `:OUTP OFF`, `:ABORt` and `*RST` also disarm. Lines may end with CR, LF or CRLF.
 - **Watchdog.** A 3 s hardware watchdog restarts the chip if the firmware hangs. The period is 8 s in place of 3 s while the radio chip of a Pico 2 W starts (at power-up if Wi-Fi is set up, and during `:SYST:COMM:WLAN ON`, `OFF` and `:SYST:COMM:WLAN:CLE`); the lasers are DISARMED in that time. It comes back DISARMED, `:DIAG:RES:CAUS?` gives `WATCHDOG`, and `:DIAG:WATC:RES?` gives the count.
 - **A host that reads replies slowly, or not at all,** delays a DISARM queued on its own link by at most about 0.55 s, however many commands are queued before it, and by about 1.2 s in all if the host of the other link (USB or network) is slow also. These times are from tests on a computer; they were not measured on a board. A radio fault can add more ([network limits](docs/CONNECTING.md#limits)). Dropped reply bytes are counted for each link (`:DIAG:TXDR?`).

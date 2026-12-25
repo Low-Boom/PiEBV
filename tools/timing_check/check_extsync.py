@@ -14,8 +14,8 @@
    is MARKERWIDTH (marker) or WIDTH (CH1 copy) wide; External Sync Out rises exactly the
    realized offset later (earlier if negative), with the same width. J12's duty is
    <= 50 % in both modes.
-3. pulseOutputRuns(): the trigger and External Sync Out run while DISARMED only as the
-   marker; as the CH1 copy they run only with live lasers.
+3. pulseOutputRuns(): for both sources the trigger and External Sync Out are off while
+   DISARMED and run with live lasers.
 """
 import os
 import random
@@ -121,7 +121,7 @@ for c, line in zip(cases, out):
         continue
     gate0 = 8 if pg == 2 else 0
     gate1 = 8 if pg else 0
-    want_run = [3 + (20 if ts == 0 else 0) + gate0, 3 + 20 + gate1]
+    want_run = [3 + gate0, 3 + 20 + gate1]
     if list(map(int, t[33:35])) != want_run:
         mism.append(("run masks", c, t[33:35], want_run))
         continue
