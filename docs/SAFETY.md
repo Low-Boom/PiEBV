@@ -24,7 +24,8 @@ overview and the list of all pages are in the [README](../README.md).
 - **Losing the USB link does not disarm.** If the Pico's USB cable is pulled, the PC goes to sleep
   or a script is killed while ARMED, the board keeps running from J17 and the lasers keep pulsing,
   with no way to send `DISARM`. Stop them in hardware: take the J11 shunt off 1-2, or unplug J17.
-- **With Wi-Fi on, arming (`:OUTP ON`) can come from the network.** The network link has no password and no
+- **With Wi-Fi on, arming (`:OUTP ON`) can come from the network,** also from the control page that the
+  board serves to every browser on it. The network link has no password and no
   encryption: every computer that can reach the board can arm it. Losing the network link does not
   disarm. `DISARM` over USB stays available, but the network link can delay it: by design by about
   0.6 s for a slow network host, and by 1 s to 2 s, at most twice, if the radio chip stops

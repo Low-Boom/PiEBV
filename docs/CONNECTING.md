@@ -179,7 +179,29 @@ commands in a serial terminal:
 
 All Wi-Fi commands and their rules are in the [command reference](COMMANDS.md#wi-fi-set-up).
 
-### Connecting
+### Control page of the board
+
+When the board is on the network, open `http://<address>/` in a browser (the address from
+`:SYST:COMM:WLAN:IPAD?`, or `http://piebv.local/` where mDNS works). The board serves the page
+itself: the computer needs no Python and no other program. It is the page of the
+[web GUI](../tools/piebv_gui/README.md), without the device list.
+
+- The USB port and TCP port 4242 stay in use at the same time. All of them set the same board, and
+  the page shows a change from another link at its next poll (1 s).
+- The Wi-Fi set-up changes only over USB: the page shows it, but cannot change it.
+- More than one browser can have the page open. The board takes three connections at a time; two
+  or three open pages are a practical limit.
+- **There is no password.** Every computer that can reach the board can open the page and arm the
+  lasers. Closing the page does not disarm.
+- A script can use the same path: `POST /scpi` with the header `X-PiEBV: 1` and SCPI lines as the
+  body. The reply holds the response lines. Each request starts with an empty error queue, so read
+  the errors in the same request. Headers and body together: 3072 bytes at most; replies: 4096.
+
+```
+curl -H "X-PiEBV: 1" --data-binary ":FREQ?;:OUTP?" http://192.168.1.37/scpi
+```
+
+### Connecting to port 4242
 
 Use the address from `:SYST:COMM:WLAN:IPAD?`, or the name `piebv.local` where the computer and
 the network support mDNS:

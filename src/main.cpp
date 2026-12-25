@@ -51,9 +51,10 @@
 // clock jumper is fitted at boot (clock_mode.h). All timing follows clock_get_hz().
 //
 // Host links. The command protocol runs on the USB serial port and, with Wi-Fi on,
-// on one TCP connection. Both links have the same commands, ARM included; only the
-// Wi-Fi set-up is limited to USB. loop() reads both in bounded turns, so that
-// neither link can keep a DISARM on the other one waiting.
+// on one TCP connection and from the control page that the board serves to browsers
+// (web_link.h). All links have the same commands, ARM included; only the Wi-Fi set-up is
+// limited to USB. loop() reads them in bounded turns, so that no link can keep a DISARM
+// on another one waiting.
 //
 // See src/pio_pulse.h for the PIO program design, src/pulse_timing.h for the
 // cycle math and timing checks, src/protocol.h for the command set, and
@@ -821,5 +822,6 @@ void loop() {
     feedWatchdog();
     net::service();
     serviceLink(net::link(), [] { return net::read(); }, [] { return net::inputPending(); });
+    serviceLink(net::webLink(), [] { return net::webRead(); }, [] { return net::webInputPending(); });
     net::flush();
 }

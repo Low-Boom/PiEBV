@@ -8,6 +8,7 @@
 #include <pico/cyw43_arch.h>
 #include "clock_mode.h"
 #include "tcp_link.h"
+#include "web_link.h"
 #include "hardware/clocks.h"
 #include "hardware/timer.h"
 #include "lwip/netif.h"
@@ -170,6 +171,7 @@ void radioStop(bool polite) {
         g_radioOff = true;
     }
     tcplink::stop(!polite);  // a failed radio: input that has arrived is still run
+    weblink::stop(!polite);
     if (running) {
         g_radio.end();  // DHCP stop, interface removed (mDNS follows through its callback)
     }
@@ -201,7 +203,7 @@ const char *radioStart() {
     }
     g_phase = Phase::Joining;  // from here on radioStop() takes the interface down
     cyw43_wifi_pm(&cyw43_state, kNoPowerSave);
-    if (!tcplink::start(kNetPort)) {
+    if (!tcplink::start(kNetPort) || !weblink::start(kHttpPort)) {
         radioStop(true);
         g_note = "the TCP server did not start";
         return g_note;
@@ -209,6 +211,7 @@ const char *radioStart() {
     if (!g_mdnsStarted) {  // once: it follows the interface from here on
         g_mdnsStarted = MDNS.begin(kNetHostname);
         MDNS.addService(kNetHostname, "tcp", kNetPort);
+        MDNS.addService("http", "tcp", kHttpPort);
     }
     g_lastJoinMs = millis();
     g_lastPollMs = g_lastJoinMs;
@@ -380,6 +383,7 @@ void service() {
         pollJoin(now);
     }
     tcplink::service();  // also with the radio off: the last input of a host is still read
+    weblink::service();
 }
 
 int read() {
@@ -396,6 +400,18 @@ void flush() {
 
 ProtocolLink &link() {
     return tcplink::link();
+}
+
+int webRead() {
+    return weblink::read();
+}
+
+bool webInputPending() {
+    return weblink::inputPending();
+}
+
+ProtocolLink &webLink() {
+    return weblink::link();
 }
 
 void netInfo(NetInfo *n) {
@@ -462,6 +478,15 @@ bool inputPending() {
 }
 void flush() {}
 ProtocolLink &link() {
+    return g_link;
+}
+int webRead() {
+    return -1;
+}
+bool webInputPending() {
+    return false;
+}
+ProtocolLink &webLink() {
     return g_link;
 }
 void netInfo(NetInfo *n) {

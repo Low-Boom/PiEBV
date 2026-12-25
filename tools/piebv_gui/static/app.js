@@ -101,6 +101,7 @@ function fmtHz(hz) {
 
 // ---------------------------------------------------------------- API
 async function api(path, body) {
+  if (window.boardApi) return window.boardApi(path, body);  // the page that the board serves (board.js)
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({ error: "bad reply from the GUI server" }));

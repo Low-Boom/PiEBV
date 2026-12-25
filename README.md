@@ -245,7 +245,8 @@ or WPA2 with a shared passphrase). Set it up one time over USB, with the lasers 
 :SYST:COMM:WLAN:LINK?;IPAD?      ->  CONNECTED,"";"192.168.1.37"
 ```
 
-Then connect to the address that `:SYST:COMM:WLAN:IPAD?` gives, for example
+Then open `http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives) in a browser: the
+board serves its own control page. For scripts, use TCP port 4242, for example
 `python tools/piebv_gui/piebv_gui.py --connect socket://192.168.1.37:4242`. The web GUI has a card
 for the same set-up.
 
@@ -293,10 +294,10 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `web_link.*` (its web server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
-| `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser |
+| `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser. `tools/web_page.py` packs its page into the firmware. |
 | `tools/piebv_sim/` | Simulator: the firmware's command code built for a computer, for trying the GUI and scripts without a board, and `scpi_check.py`, which checks the SCPI replies |
 | `tools/timing_check/` | Timing checks run on a computer |
 | `tools/cal_check/` | Check of the flash record of the J12 offset (`src/cal_store.h`), run on a computer |

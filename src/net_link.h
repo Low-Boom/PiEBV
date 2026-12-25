@@ -1,7 +1,8 @@
 #pragma once
 // Network link of the PiEBV firmware: the Pico 2 W's radio as a Wi-Fi station on an
 // existing network, and a TCP server (tcp_link.h) that carries the command protocol
-// (protocol.h) for one host at a time on port kNetPort. The image for a plain Pico 2
+// (protocol.h) for one host at a time on port kNetPort. A web server (web_link.h) gives
+// browsers the control page on port kHttpPort. The image for a plain Pico 2
 // has none of this (net::kAvailable is false, and every function here does nothing).
 //
 // The command loop must not be held up, because DISARM and the watchdog feed depend on
@@ -87,6 +88,11 @@ void flush();
 
 // The TCP host's protocol link (line buffer and reply path).
 ProtocolLink &link();
+
+// The same for the commands of the control page (web_link.h).
+int webRead();
+bool webInputPending();
+ProtocolLink &webLink();
 
 // The network link's state, for the SYSTem:COMMunicate:WLAN queries.
 void netInfo(NetInfo *n);

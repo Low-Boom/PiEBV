@@ -13,6 +13,9 @@ the serial commands do, and draws the timing of one PIV pulse pair above the set
 - **One server, many tabs.** The server owns the serial port, and any number of browser tabs can
   share it.
 
+The board can also serve this page itself, without Python: see
+[Control page of the board](../../docs/CONNECTING.md#control-page-of-the-board).
+
 ## Running
 
 Needs Python 3.8 or newer. For a real board you also need pyserial:
@@ -223,6 +226,7 @@ DISARMED. In the *Network (Wi-Fi)* card:
 | `piebv_gui.py` | Web server: static files plus the JSON API below. Start here. |
 | `piebv_device.py` | Device link: serial/URL and simulator transports, a thread-safe SCPI client (`PiEBV`) and the status read-out. Usable on its own from Python. |
 | `static/index.html`, `static/style.css`, `static/app.js` | The page. No build step and no external libraries; it works offline. |
+| `static/board.js` | Only for the page that the board serves: the part of `piebv_device.py` that the page needs, in the browser. A change of the settings or the status messages in `piebv_device.py` must be made here too. |
 
 JSON API (same origin, used by the page):
 

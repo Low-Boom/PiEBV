@@ -114,6 +114,22 @@ work. The link is a server on lwIP's callback interface (`tcp_link.cpp`):
 | Closed connection | Reset after 2 s if its host does not finish the close | It would hold its reply buffers for 2 minutes |
 | Silent host | TCP keep-alive: 5 s idle, then 3 probes 2 s apart | The link is free again after about 11 s |
 
+## Web server
+
+`web_link.cpp` serves the control page on port 80, on the same lwIP interface and with the same
+rules as the TCP link.
+
+| Subject | Design | Reason |
+|---|---|---|
+| Page | One gzip file in the firmware image, made by `tools/web_page.py` from `tools/piebv_gui/static`. `board.js` does in the browser what `piebv_device.py` does on a computer. | One page for both uses. A browser needs one connection for it. |
+| Commands | `POST /scpi`, run through a `ProtocolLink` of its own, in the same turns as the other links | The same commands, checks and `DISARM` match |
+| State | None between requests: each one starts with an empty error queue | Browsers do not get each other's errors |
+| Replies | Collected in memory, then sent | No reply waits for a host |
+| Other sites | A request without the header `X-PiEBV` is refused, and the page cannot be framed | A page of another site, open in a browser on the network, must not arm the lasers. (A DNS name that is made to point at the board gets past this.) |
+| Connections | Three, one request each. A connection that has sent nothing gives way to a new one. Reset after 5 s without progress. | lwIP has 5 connection blocks in all |
+| Lost frames | First repeat after at most 0.5 s, not lwIP's 3 s | Measured at -74 dBm: about 1 % of the requests lost a frame and took 2 s to 2.5 s; now 0.5 s at most |
+| `DISARM` in the page | Sent at once, and again behind the exchange that is under way | An `:OUTP ON` request that is late on the network must not act last |
+
 ## Two links and `DISARM`
 
 `loop()` reads the USB link, then the TCP link, in turns of at most 128 characters and 5 ms.
@@ -175,6 +191,7 @@ The GUI server (`tools/piebv_gui`) owns the link to the board, over USB or over 
 | `pio run`, `pio run -e pico2` | Both images compile without warnings |
 | [`tools/net_check`](../../tools/net_check/README.md) `net_check` | `tcp_link.cpp` and `protocol.cpp` against a model of lwIP that fails on a call without the lwIP lock and on use of a connection that is gone |
 | `tools/net_check/lwip` `lwip_check` | The same code linked with lwIP's own sources and the firmware's lwIP options: reset after `DISARM`, half-close, server restart, heap use, receive window, second hosts, keep-alive |
+| Web server on a board (Pico 2 W, not armed) | 60 s with two web clients, USB and port 4242 at the same time: no wrong reply. The page in a browser. Arming from the page was tested with the simulator only. |
 | [`tools/piebv_sim`](../../tools/piebv_sim/README.md) | The Wi-Fi commands and all replies, with a radio that joins at once; `scpi_check.py` checks the SCPI replies, the Wi-Fi set-up included |
 | USB replies against `main` | 1500 random inputs gave the same replies as before the network link (a check of the earlier text commands, before the change to SCPI) |
 | GUI against the simulator | The set-up paths, passphrase masking, arming behind a delayed join followed by `DISARM`, malformed requests, the page in a browser. Done with the earlier text commands, and again after the change to SCPI. |
