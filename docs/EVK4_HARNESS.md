@@ -1,98 +1,45 @@
 # EVK4 camera harness
 
-This document specifies the wire harness that connects one camera port of the PiEBV Rev 2 board
-(J1–J6) to one Prophesee EVK4 HD camera. One harness is necessary for each camera.
+This page tells you how to build and test the cable that connects one camera port of the PiEBV board (J1–J6) to one Prophesee EVK4 HD camera. Build one harness for each camera.
 
-**Status:** design only. No harness is built or tested. The items in
-[Open items](#open-items) must be closed before you build it.
+> **No harness was built or tested yet.** The levels on this page come from a simulation. Read [Open items](#open-items) before you order parts, and measure the first harness.
 
 ![EVK4 harness wiring](img/evk4_harness.png)
 
-## Conditions on the board
+## Settings on the board
 
-| Item | Setting | Why |
-|---|---|---|
-| J22 (camera I/O level) | **Shunt fitted** | The camera buffers U1–U6 then run from 3.3 V. With J22 open they run from 1.8 V, which is too low for the EVK4 inputs. |
-| D1 (white, `3V3`) | Lit | It shows that the camera lines are at 3.3 V. |
-| Camera types | EVK4 only on all six ports | J22 sets the level of all six ports. Do not connect an IDS camera while J22 is fitted: its 1.8 V pins would get 3.3 V. |
-| Pixel-reset gate (`:PIX:GATE`) | Not used | The EVK4 has no pixel-reset input. The `TDRSTN` line (pin 3) stays open in the harness. |
+| Item | Setting |
+|---|---|
+| J22 (camera signal level) | **Shunt fitted: 3.3 V.** At 1.8 V (J22 open) the level is too low for the EVK4 inputs. |
+| D1 (white LED, `3V3`) | Lit |
+| Cameras | **EVK4 only, on all six ports.** J22 sets the level of all six ports, and 3.3 V destroys the 1.8 V pins of an IDS camera. |
+| Pixel-reset gate (`:PIX:GATE`) | Not used: the EVK4 has no pixel-reset input. |
 
-## Signals
+Change J22 with the power off.
 
-| Board J1–J6 pin | Board signal | Harness | EVK4 pin | EVK4 signal |
+## Wiring
+
+| J1–J6 pin (P1) | Board signal | Wire | EVK4 pin (P2) | EVK4 signal |
 |---|---|---|---|---|
-| 5 | `Syncn`, 1 MHz (through R52–R57, 47 Ω, on the board) | pair 1, signal wire | 3 | SYNC_IN_P |
-| 7 | GND | pair 1, return wire | 4 | SYNC_IN_N |
-| 4 | `Triggern` (through R58–R63, 47 Ω, on the board) | pair 2, signal wire | 5 | TRIG_IN_P |
-| 2 | GND | pair 2, return wire | 6 | TRIG_IN_N |
-| 3 | `TDRSTNn` | not connected | – | (no pixel-reset input) |
-| 1, 6, 8, 9, 10 | not connected on the board | not connected | 1, 2 | SYNC_OUT_P / SYNC_OUT_N: not connected |
-| – | – | – | 7–10 | not connected |
+| 5 | `Syncn`, 1 MHz | pair 1, signal | 3 | SYNC_IN_P |
+| 7 | GND | pair 1, return | 4 | SYNC_IN_N |
+| 4 | `Triggern` | pair 2, signal | 5 | TRIG_IN_P |
+| 2 | GND | pair 2, return | 6 | TRIG_IN_N |
+| 3 | `TDRSTNn` | not connected | – | – |
+| 1, 6, 8, 9, 10 | not connected on the board | not connected | – | – |
+| – | – | not connected | 1, 2 | SYNC_OUT_P, SYNC_OUT_N |
+| – | – | not connected | 7–10 | not used |
 
-The EVK4 inputs are opto-coupled. Each input is a pair of pins (P and N) with no connection to the
-camera ground, so each signal has its own return wire. The harness makes no connection between the
-board ground and the camera ground. The harness contains wires only: it has no resistors.
+- **The harness has wires only. Do not add resistors:** the 47 Ω series resistors are on the board (R52–R57 for Sync, R58–R63 for Trigger).
+- Each input of the camera is an opto-coupler with its own return wire. Do not connect the board ground to the camera ground.
 
-## Electrical data
+## Parts for one harness
 
-The EVK4 data below is from the Prophesee EVK4 HD camera manual, Revision 1.1 (6 January 2023),
-section "Electrical Specifications" and section "Synchronization signals". The values and the pin
-table in this document were compared with the text of that manual:
-<https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf>.
-The CenturyArks SilkyEvCam HD specification (Rev 1.0.0) shows the same pin assignment:
-<https://centuryarks.com/en/wp-content/uploads/2023/08/SilkyEvCam-HD_Spec_Rev100.pdf>.
-
-| Parameter | EVK4 (manual) | PiEBV Rev 2 at J1–J6, J22 fitted |
-|---|---|---|
-| Input high level, Sync In / Trigger In | 2.5 V to 5.5 V, 3.3 V typical | 2.83–3.11 V at the camera with the on-board 47 Ω resistors (simulation, 0.5 m and 2 m) |
-| Input low level | 0 V to 2 V | below 0.1 V |
-| Input current when high | 2.7 mA; 5.4 mA at 3.3 V | 3.7–4.6 mA with the on-board 47 Ω resistors (simulation) |
-| Sync clock | 1 MHz pulse train (camera in slave mode) | 1 MHz, 50 % duty |
-| Negative input voltage (reverse voltage of the input) | not given | lowest level after a falling edge: −0.91 V for a short time (simulation) |
-
-The manual gives no absolute maximum values and no part number for the optocoupler. The
-CenturyArks specification also gives no such value. Thus the −0.91 V undershoot cannot be compared
-with a limit (see [Open items](#open-items)).
-
-The simulation is `tools/signal_sim/rev2_sim.py`, case 2 and case 3
-(`tools/signal_sim/results_rev2.md`). The EVK4 input is modelled as a 296 Ω resistor in series with
-an LED. This model is an estimate that fits the two currents in the manual.
-
-### Why the series resistors
-
-The series resistors are on the board, not in the harness. R52–R57 (47 Ω) are in the Sync lines and
-R58–R63 (47 Ω) are in the Trigger lines, each between the buffer output and the pin of J1–J6.
-
-The cable is a transmission line of about 105 Ω. The output resistance of the board's buffers
-(SN74LVC04A) is lower than the cable impedance. Without a series resistor the edge overshoots at
-the camera end. Simulated levels at the camera, with +VCAM = 3.3 V:
-
-| | No resistor | On-board 47 Ω |
-|---|---|---|
-| Steady high level | 2.98–3.32 V | 2.83–3.11 V (2.5 V needed) |
-| Input current when high | 4.2–5.3 mA | 3.7–4.6 mA (2.7 mA needed) |
-| Peak | 5.58 V (the EVK4 limit is 5.5 V) | 3.78 V |
-| Level after a falling edge | −2.94 V | −0.88 V |
-| Lowest level after a rising edge | 2.20 V (below the 2.5 V high level) | 2.69 V |
-
-The table is for one line (`Trigger3`). The simulation also runs each Sync line and each Trigger
-line with its own routed copper and resistor (`results_rev2.md`, "All camera lines"; fast corner,
-2 m cable):
-
-| Lines | Steady high level | Highest peak | Lowest level after a falling edge | Lowest level after a rising edge |
-|---|---|---|---|---|
-| `Sync1`–`Sync6` | 3.11 V | 3.82 V | −0.92 V | 2.96 V |
-| `Trigger1`–`Trigger6` | 3.11 V | 3.77 V | −0.88 V | 2.96 V |
-
-Do not add resistors to the harness.
-
-## Parts
-
-| Ref | Part | Quantity for each harness | Notes |
+| Ref | Part | Quantity | Notes |
 |---|---|---|---|
 | P1 | 2 × 5 receptacle, 2.54 mm pitch, crimp or solder contacts | 1 | It must go into the shrouded box header J1–J6 (LCSC C5665). If the housing has no polarising key, mark pin 1 on it. Pin 1 of J1–J6 has the square pad and the triangle mark on the header. |
-| P2 | Hirose ix Industrial plug, key B, 10 positions: `IX30G-B-10S-CV(7.0)` or `IX31G-B-10S-CV(7.0)` | 1 | Part numbers as given in the EVK4 manual for the mating plug (camera receptacle: `IX80G-B-10P`). `(7.0)` is the cable diameter that the plug accepts. Read the Hirose data sheet for the difference between IX30G and IX31G (termination type) before you order. |
-| W1 | Cable with 2 twisted pairs and an overall shield, AWG 26–28, outer diameter 7 mm or less | 2 m or less | One pair for each signal with its return. Longer cables were not simulated. |
+| P2 | Hirose ix Industrial plug, key B, 10 positions: `IX30G-B-10S-CV(7.0)` or `IX31G-B-10S-CV(7.0)` | 1 | The mating plug of the camera receptacle `IX80G-B-10P`. `(7.0)` is the cable diameter that the plug accepts. The two types can have different terminations: read the Hirose data sheet before you order. |
+| W1 | Cable with 2 twisted pairs and an overall shield, AWG 26–28, outer diameter 7 mm or less | **2 m or less** | One pair for each signal with its return. Longer cables were not simulated. |
 | – | Heat-shrink sleeving | as necessary | Over the cable end at P1. |
 
 ## Assembly
@@ -110,7 +57,9 @@ Do not add resistors to the harness.
 
 ## Test before you connect a camera
 
-Do these checks with a multimeter, with the harness disconnected at both ends.
+### Step 1: continuity
+
+Use a multimeter, with the harness disconnected at both ends.
 
 | Check | Result |
 |---|---|
@@ -121,33 +70,49 @@ Do these checks with a multimeter, with the harness disconnected at both ends.
 | Each of P2.3, P2.4, P2.5, P2.6 to the P2 shell | open circuit |
 | P1.1, P1.3, P1.6, P1.8, P1.9, P1.10 to all other pins | open circuit |
 
-Then connect the harness to the board only, fit J22, and measure at P2 with the board powered:
-P2.3 to P2.4 must show a 1 MHz square wave of 0 V to about 3.3 V. The marker runs only while the
-board is ARMED: open J11, so that the lasers stay off, and send `:OUTP ON`. P2.5 to P2.6 must then
-show the marker pulse. Send `DISARM`. Connect the camera after that.
+### Step 2: signals
+
+The camera trigger runs only while the board is ARMED. J11 keeps the lasers off in this test.
+
+1. With the power off, disconnect all cameras and fit the shunt on J22.
+2. **Open J11** (remove the shunt, or put it on 2-3). The lasers now stay off.
+3. Connect P1 to one of J1–J6. Leave P2 free.
+4. Connect the Pico's USB cable. D1 (`3V3`) must light.
+5. Measure P2.3 against P2.4 with an oscilloscope: a 1 MHz square wave of 0 V to about 3.3 V. It runs also while DISARMED.
+6. Send `:OUTP ON`. Measure P2.5 against P2.6: the marker pulse, 0 V to about 3.3 V (after a start: 2 µs wide, 1000 times a second).
+7. Send `DISARM`. The marker pulse must stop.
+8. Connect the camera. Keep J11 open until you want laser pulses.
+
+### Step 3: first harness only
+
+With the camera connected, measure P2.3 against P2.4:
+
+- **High level:** it must be 2.5 V or more. If it is lower, R52–R63 on the board must have a lower value. The harness has no part to change.
+- **Lowest level after a falling edge:** the simulation gives −0.91 V for a short time. The EVK4 manual gives no limit for a negative input voltage (see [Open items](#open-items)).
 
 ## Camera settings
 
 - Set each EVK4 to sync **slave** mode. The board is the source of the 1 MHz clock.
-- The Metavision documentation says that the Trigger In circuit of the EVK4 inverts the signal: a
-  falling edge at the input gives an event of polarity 1 and a rising edge gives an event of
-  polarity 0. The leading (rising) edge of the board's marker pulse is thus the polarity 0 event.
-- Prophesee specifies a minimum trigger pulse of 500 ns. Set the marker width to 500 ns or more (`:MARK:WIDT 500 NS`).
+- Set the marker width to 500 ns or more: that is the minimum trigger pulse that Prophesee specifies. The default is 2 µs (`:MARK:WIDT 2 US`).
+- With `:OUTP:TRIG:SOUR CH1` the cameras get a copy of the Laser 1 pulse: the pulse width (`:PULS:WIDT`) must then be 500 ns or more. The firmware does not check it.
+- The Trigger In circuit of the EVK4 inverts the signal (Metavision documentation). The rising (leading) edge of the trigger pulse gives the event of polarity 0, and the falling edge gives the event of polarity 1.
+
+## Electrical data
+
+| Parameter | EVK4 (manual) | PiEBV at the camera, J22 fitted (simulation, 0.5 m and 2 m) |
+|---|---|---|
+| Input high level, Sync In / Trigger In | 2.5 V to 5.5 V, 3.3 V typical | 2.83–3.11 V |
+| Input low level | 0 V to 2 V | below 0.1 V |
+| Input current when high | 2.7 mA; 5.4 mA at 3.3 V | 3.7–4.6 mA |
+| Sync clock | 1 MHz pulse train (camera in slave mode) | 1 MHz, 50 % duty |
+| Negative input voltage | not given | −0.91 V for a short time after a falling edge |
+
+Source: [Prophesee EVK4 HD camera manual, Revision 1.1](https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf).
 
 ## Open items
 
-1. **Negative input voltage.** The limit is not published (see [Electrical data](#electrical-data)).
-   Ask the camera supplier for the reverse voltage limit of the Sync In and Trigger In inputs, or
-   measure the level between P2.3 and P2.4 on the first harness with an oscilloscope. If a limit
-   is necessary, a small-signal Schottky diode across each input at the camera end (cathode to
-   the P pin, anode to the N pin) keeps the negative level to approximately −0.3 V. This diode is
-   not in the harness design at this time.
-2. **Plug termination type.** The manual gives the plug part numbers `IX30G-B-10S-CV(7.0)` and
-   `IX31G-B-10S-CV(7.0)`. The pin table of the manual agrees with the table above (pins 7–10 are
-   "No Use"). Confirm the termination type and the cable diameter in the Hirose ix Industrial
-   data sheet. That data sheet was not examined for this document.
-3. **Input model.** The 296 Ω + LED model is an estimate. On the first harness, measure the level
-   between P2.3 and P2.4 with the camera connected: it must be 2.5 V or more when high. If it is
-   lower, the remedy is a lower value for R52–R63 on the board. The harness has no part to change.
-4. **Cable length.** 0.5 m and 2 m were simulated. For a longer cable, do the simulation again
-   (`lengths_m` in `tools/signal_sim/devices.json`).
+1. **Before you order: the negative input voltage.** Its limit is not published. Ask the camera supplier for the reverse voltage limit of the Sync In and Trigger In inputs, or measure the level on the first harness (step 3). If a limit makes it necessary, a small-signal Schottky diode across each input at the camera end (cathode to the P pin, anode to the N pin) keeps the level to approximately −0.3 V. This diode is not in the harness design.
+2. **Before you order: the plug.** Confirm the termination type and the cable diameter of P2 in the Hirose ix Industrial data sheet. It was not examined for this page.
+3. **Longer cables.** Only 0.5 m and 2 m were simulated. Do not use a longer cable without a new simulation.
+
+The reasons for the resistor value and the simulation tables are in the [design notes](design/SIGNALS.md#camera-line-series-resistors).

@@ -27,7 +27,9 @@ g++ -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -DPIEBV_NET_CHE
 
 - The expected output is `net_check: all checks passed`. A failed check prints its case and line,
   and the exit code is 1.
-- `-fsanitize=address,undefined` is optional (leave it out with MSVC or MinGW).
+- `-fsanitize=address,undefined` is optional (leave it out with MSVC, MinGW or zig on Windows).
+- No C++ compiler? In an activated Python environment, `uv pip install ziglang`, then write
+  `python -m ziglang c++` in place of `g++`, and name the output `net_check.exe` on Windows.
 - The binary is not tracked in git.
 
 What it checks:
@@ -72,6 +74,30 @@ sh build.sh          # or: sh build.sh <path to pico-sdk/lib/lwip/src>
   `~/.platformio/packages/framework-arduinopico/pico-sdk/lib/lwip/src` with `inc/lwipopts.h`. Keep
   that file in step with the core's `include/lwipopts.h` when the core is upgraded.
 - An unknown case name prints the list of cases and gives exit code 2.
+
+### Windows: build by hand
+
+`build.sh` fails under git-bash on Windows with a compiler that is a native Windows program (zig, for example): it
+makes paths of the form `/c/Users/…`, which such a program cannot open. Use these lines in git-bash in place of
+`sh build.sh`. They are those of the script, with a Windows path and without `-fsanitize=address`:
+
+```
+cd tools/net_check/lwip
+CC="python -m ziglang cc"
+CXX="python -m ziglang c++"
+L="$(cygpath -m "$HOME")/.platformio/packages/framework-arduinopico/pico-sdk/lib/lwip/src"
+S=../../../src
+mkdir -p obj
+for f in core/{init,def,inet_chksum,ip,mem,memp,netif,pbuf,stats,sys,tcp,tcp_in,tcp_out,timeouts,udp}.c \
+         core/ipv4/{ip4,ip4_addr,ip4_frag,icmp}.c; do
+    $CC -c -O1 -g -I inc -I "$L/include" -o "obj/$(basename "$f" .c).o" "$L/$f"
+done
+$CXX -std=c++17 -O1 -g -DPIEBV_NET_CHECK -I inc -I "$L/include" -I ../../piebv_sim/fake -I "$S" \
+    -o lwip_check.exe lwip_check.cpp "$S/tcp_link.cpp" "$S/protocol.cpp" obj/*.o
+./lwip_check.exe
+```
+
+### Cases
 
 | Case (name) | What must be true |
 |---|---|

@@ -1,104 +1,69 @@
-# PiEBV — JLCPCB order checklist (full assembly)
+# PiEBV: JLCPCB order checklist (full assembly)
 
-**Board revision 3 (2026-12-04).** Rev 3 is the re-routed Rev 2 board without the trigger jumper
-J10 and the resistor R19, and with the new resistor R77 (4.7 kΩ 0805). The pull-downs R9, R17, R18 and R77 are 4.7 kΩ (C17673, the BOM line of R23). The
-silkscreen shows `PiEBV Rev 3`. This document is for Rev 3 only. Before an order, read
-[Re-routed board](#re-routed-board-2026-12-04-read-this-first) and do the actions under
-[Parts that need action before ordering](#parts-that-need-action-before-ordering).
+This checklist is for board **Rev 3** (the silkscreen shows `PiEBV Rev 3`). The result is a board with every surface-mount (SMD) **and** through-hole part fitted: nothing needs soldering on delivery. Do the steps in this order.
 
-## Re-routed board (2026-12-04): read this first
+## 1. Before the order
 
-The board was placed and routed again (`docs/design/REROUTE.md`). All files in `fab/` are those of
-the re-routed board. Where this section and a later section disagree, this section is correct.
+1. **Test the BNC.** Buy two loose Kinghelm KH-BNC50-3511 (C2837587) from LCSC.
+   - Test-fit them. The holes of the board are 1.0 mm (centre and ground pins) and 2.2 mm (posts).
+   - Measure the continuity from the shell to the ground lead (pad 2). The shell has only one metal lead to ground, and the posts are in a plastic housing.
+2. **Check the stock** of all lines in the JLCPCB parts library on the day of the order. (The stock in the LCSC shop is not the JLCPCB assembly stock.)
+3. **Pre-order the parts with a small stock** in the Parts Manager (Order Parts → JLC stock). The assembly order then uses them from your parts inventory.
 
-**What is different for an order**
-
-- **Positions.** The power input group is now at the bottom right: J17 (USB-C) is on the right
-  board edge below the BNC J12, with U14, the buck (U15, L1) and the fan supply (U24, D7, J23)
-  near it. The camera headers J1–J6 are at 15 mm pitch from the bottom left. 49 parts moved. The
-  Pico sockets, TP3, the BNCs, the LEDs and all parts at the top did not move.
-- **New parts (12):** the VBUS gate Q3, U25, R71–R76, C39, and the capacitors C40, C41 (at U16)
-  and C42 (at U10).
-- **Rev 3:** J10 and R19 are removed, and R77 is new. The firmware selects the camera trigger
-  source and drives External Sync Out (J12) from GP9 (`docs/design/REROUTE.md`, section Rev 3).
-- **Rev 3, J12 self-calibration:** U26, R78–R82 and C43–C46 are new (10 parts, one new BOM
-  line: U26). See `Hardware.md`, section J12 self-calibration.
-- **Files:** JLC BOM 60 lines (the header line and 59 part lines), placement file 175 part rows.
-  `tools/jlc_cpl` read JLC's footprint of 172 of the 175 parts on this board. JLC has no
-  footprint for R25, R26 and R31 (C7209419, 2512): their rotation 0 is by convention, as for
-  R6, R7 and R30. Check that each of the three lies on its two pads in the placement preview.
-
-**New BOM lines** (part class and stock from the JLCPCB parts library on 2026-12-04)
-
-| Ref | Part | LCSC | Class | JLCPCB stock | Notes |
-|---|---|---|---|---|---|
-| Q3 | AOS AO3401A, SOT-23 | C15127 | basic | 1 365 399 | Switch of the VBUS gate. |
-| U25 | TI TL431BIDBZR, SOT-23 | C41283 | extended | 67 924 | Threshold of the VBUS gate. TI part in the DBZ package only: pin 1 = cathode, pin 2 = reference, pin 3 = anode. Parts of other makers can have another pin assignment. |
-| R71 | 10 kΩ 0.1 % 0805, Yageo RT0805BRD0710KL | C110775 | extended | 434 550 | 0.1 % part: do not substitute a 1 % part. |
-| R72 | 2.32 kΩ 0.1 % 0805, RESI PTFR0805B2K32N9 | C5382609 | extended | 20 949 | 0.1 % part. The Yageo part C865372 had no stock. |
-| R73, R74 | 6.8 kΩ 1 % 0805 | C17772 | basic | 440 579 | |
-| R75 | 330 kΩ 1 % 0805 | C17629 | extended, preferred | 185 283 | |
-| R76, C39–C42 | on the lines of the same values | C149504, C28323, C49678 | basic | – | 100 kΩ, 1 µF 50 V, 0.1 µF 50 V |
-| U26 | TI SN74LVC1G86DBVR, SOT-23-5 | C402161 | **not checked** | **not checked** | XOR gate of the J12 self-calibration. The LCSC shop showed stock on 2026-12-04. The JLCPCB class and assembly stock were not read: check them before the order. `tools/jlc_cpl` set its rotation (correction 180°, pad fit 0.060 mm). |
-| R78–R82, C43–C46 | on the lines of the same values | C17818, C17414, C17673, C17714, C49678, C1792 | – | – | 750 Ω, 10 kΩ (R79, R81), 4.7 kΩ (R80), 47 Ω (R82), 0.1 µF 50 V (C43, C46), 12 pF (C44, C45). Two-pad parts: no rotation check. |
-
-**Stock of 58 of the 59 lines (JLCPCB parts library, 2026-12-04; the U26 line was not read).** Each of the 58 lines was found and each
-has stock. 25 lines are basic parts, 4 are preferred extended parts (C1792, C17818, C17756,
-C17629) and 29 are extended parts. The lines with the smallest stock:
-
-| Ref | Part | LCSC | JLCPCB stock | Other listing of the same part |
+| Ref | Part | LCSC | Stock (date) | Pre-order for 5 boards |
 |---|---|---|---|---|
-| U17 | LT3065EMSE#TRPBF (tape) | C670157 | 39 | LT3065EMSE#PBF (tube), C670156: 17 |
-| U9 | NCP718BSN180T1G | C892792 | 152 | none (the TECH PUBLIC part C18212639 is not the specified part) |
-| U2, U4, U6 | SN74LVC04ADR | C485074 | 222 | none in SOIC-14 |
-| R6, R7, R30 | 68 Ω 1 % 2 W, PS122WF680JT4E | C2793964 | 704 | |
-| L1 | CKCS4030-4.7uH/M | C354587 | 951 | |
+| U17 | Analog Devices LT3065EMSE#TRPBF (MSOP-12-EP, adjustable, tape) | C670157 | 39 (2026-12-13) | **6 pcs.** Not a fixed-voltage LT3065-x. The tube listing C670156 is not the BOM line. |
+| U9 | onsemi NCP718BSN180T1G | C892792 | 152 (2026-12-13) | **6 pcs.** The TECH PUBLIC copy (C18212639) is not the specified part. |
+| J7, J8, J12 | Kinghelm KH-BNC50-3511 | C2837587 | 5,636 (2026-10-05) | **18 pcs** (single listing) |
+| U2, U4, U6 | TI SN74LVC04ADR | C485074 | 2,667 (2026-12-13) | 18 pcs, optional (no substitute in stock) |
+| R6, R7, R30 | 68 Ω 1 % 2 W, PS122WF680JT4E | C2793964 | 673 (2026-12-13) | – |
+| L1 | CKCS4030-4.7uH/M | C354587 | 732 (2026-12-13) | – |
+| U21–U23 | TI SN74LVC1G123DCTR | C123302 | 1,062 (2026-12-13) | – |
+| R25, R26, R31 | 47 Ω 1 % 2 W | C7209419 | 1,396 (2026-12-13) | – |
 
-All other lines have a stock of more than 1 400. No replacement part is necessary at this time.
-The LCSC shop showed zero stock for C2793964 and C42459160
-(CH224A, 12 439 at JLCPCB) on the same day: the LCSC stock is not the JLCPCB assembly stock.
-To do the check again, send the LCSC number as `keyword` to
-`https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`.
+The JLCPCB description of C670157 says "5V Fixed". That is an error in the library: the part is the adjustable LT3065 (marking `3065`). The fixed 5 V part is LT3065EMSE-5#TRPBF (marking `30655`).
 
-**Changes that decreased the loading fees (done on 2026-12-04)**
+If a part is out of stock, read [Parts that you must not replace](../../docs/MANUFACTURING.md#parts-that-you-must-not-replace) before you accept a substitute.
 
-Each change removed one extended line. The JLCPCB library has no basic or preferred equivalent
-for the other ICs, the 0.1 % resistors, the 2 W resistors, L1 and the connectors.
+## 2. Files to upload
 
-| Ref | Before | Now | Remark |
-|---|---|---|---|
-| U3 | SN74LVC1G00DBVR (C7826) | SN74LVC1G04DBVR (C7827), on the line of U1 and U5 | Pins 1 and 2 of U3 are joined on the board. Pin 1 of the 1G04 has no internal connection, thus U3 is an inverter as before. |
-| D1 | blue KT-0805B (C2293) | white KT-0805W (C34499, basic, 2.6 V to 3.2 V) | Dark at 1.8 V, lit at 3.3 V, as the blue LED. |
-| C7 | 2.2 µF 16 V X7R (C28234) | 2.2 µF 50 V X5R, CL21A225KBQNNNE (C377773, basic) | X5R is specified to 85 °C. |
-| C10, C12, C17, C22 | 10 µF 50 V X7R (C89632) | 10 µF 50 V X5R, CL31A106KBHNNNE (C13585, basic) | X5R is specified to 85 °C. The capacitance at 12 V to 15 V bias was not compared with that of the X7R part. |
+| Step | File |
+|---|---|
+| PCB | `../PiEBV_Pico_Gerbers.zip` (14 files) |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC number |
+| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 175 part rows. The rotations and the centres are already corrected for JLCPCB. |
 
-Not possible: CJ431 (C3113, basic) for U25. Its minimum cathode current is 1 mA and the gate
-supplies 0.83 mA at the threshold; its pin assignment was not examined.
+Examine the Gerbers in the JLCPCB viewer after the upload.
 
-**Tube and tape.** All SMD lines are on tape, but two: U14 (CH224A, tube; no tape listing in the
-library) and U17. U17 was changed on 2026-12-04 from LT3065EMSE#PBF (C670156, tube) to the tape
-listing LT3065EMSE#TRPBF (C670157). The JLCPCB description of C670157 says "5V Fixed". This is an
-error in the library data: the data sheet of the listing (Analog Devices, LT3065 Series, Rev. D,
-the same file as for C670156) gives LT3065EMSE#TRPBF as the tape and reel form of the adjustable
-LT3065EMSE#PBF, part marking `3065`. The fixed 5 V part is LT3065EMSE-5#TRPBF, marking `30655`.
-On the first board, read the marking of U17 (`3065`) and measure `+12V` at TP4 (approximately
-11.8 V). JLCPCB has another land pattern for C670157 (lead span 4.9 mm; 5.0 mm for
-C670156). The rotation is the same and the centre moved by 0.003 mm. The pad fit is 0.23 mm and the
-pad overlap is 88 %: the pads are on the same lead positions. Check U17 in the placement preview.
+## 3. Options
 
-**Placement preview: check these parts** (positions seen from the top side, BNCs on the right)
+### PCB options
 
-- Q3: the single pad (pin 3, drain) points left, toward C39. CPL rotation 0. Pad fit 0.28 mm, pad overlap
-  95 %: JLC's footprint for this part has shorter pads on the same lead positions. The board pads also contain the lead foot range of the AOS package drawing PO-00001 (lead span 2.60 mm to 3.00 mm). The rotation is the same as for Q1, Q2 and U25.
-- U25: the single pad (pin 3, anode, GND) points right, toward R74. CPL rotation 180, pad fit 0.08 mm.
-- D7: the cathode mark points **down**, toward the bottom board edge. The cathode (pad 1) is on
-  `VBUS_SW`, the input of U24. CPL rotation 90, pad fit 0.085 mm.
-- U24: the tab points left, toward J23; the two leads point right, toward D7, C37 and C38. Its land pattern is the pattern of the ST data sheet (project footprint `TO-252-2_ST_DPAK`); pad fit to the JLC footprint 0.30 mm at the tab, pad overlap 97 %.
-- J17: the opening points toward the **right** board edge.
-- U14, U15, U16, L1: these parts turned by 180° with the power group. Check pin 1 of each.
+| Option | Setting |
+|---|---|
+| Layers / size / qty | 4 layers, 160 × 100 mm (the job file gives 160.1 × 100.1 mm because of the 0.1 mm outline line), 5 pcs |
+| Thickness / material | 1.6 mm, FR-4 standard |
+| Stackup | JLC04161H-7628 ("no requirement" is also fine) |
+| Impedance control | No |
+| Surface finish | **LeadFree HASL** (the form defaults to leaded HASL: change it) |
+| Copper | 1 oz outer, 0.5 oz inner |
+| Mask / silk | Green / white |
+| Via covering | **Tented** (not Plugged, not epoxy-filled) |
+| Remove order number | **Specify a location** (the back silkscreen has the `JLCJLCJLCJLC` placeholder) |
 
-**Order remark:** use the text below. It replaces "left board edge" with "right board edge" and
-adds U25.
+### Assembly options
+
+| Option | Setting |
+|---|---|
+| PCBA type | **Economic.** The board has one part with 0.5 mm pitch (U20, SOT-583): confirm in the order form that Economic accepts the board and all BOM lines. Economic includes the through-hole parts (soldered by hand). Decline Standard if JLCPCB suggests it: it costs more and needs edge rails, which J17, TP3 and the BNCs block. |
+| Side | Top |
+| Assembled quantity | 5 (or fewer) |
+| Edge rails | None requested |
+| Confirm parts placement | **Yes** |
+
+### Order remark
+
+Paste this text:
 
 > J17 (USB-C) is flush with the right board edge, at the bottom, by design. J7, J8, J12 (BNC, KH-BNC50-3511 50 ohm
 > only, do not substitute KH-BNC75-3511) overhang the right edge by about 21 mm, by design — please
@@ -108,182 +73,63 @@ adds U25.
 > U7/U8/U10, U25 (TI TL431BIDBZR only), R6/R7/R30 (68 ohm 2 W 2512), R25-R28, R31, R32 (47 / 82 ohm 2 W 2512) or R12/R13/R71/R72 (0.1 %).
 > D1 must be the white LED C34499 (white or blue only). U20 is TPS2116DRLR in SOT-583 (0.5 mm pitch): check for solder bridges.
 
-**Fabrication check of 2026-12-04** (`docs/design/REROUTE.md`, section "Fabrication check")
+## 4. Placement preview: check before you approve
 
-**Not updated:** `docs/design/LAYOUT.md` and the clearance values in the enclosure notes below
-(for example the distances between TP3, J17 and J11 on the left edge) are those of the board
-before the re-route. The positions of J17 and J23 in `README.md`, `Hardware.md` and in this
-document are corrected.
+A wrong rotation puts an LED in backwards or an IC on the wrong pins. Compare each part in the preview with the pin-1 mark of the board. Positions are as seen from the top side, with the BNCs on the right.
 
-Goal: boards that arrive fully assembled, with every surface-mount (SMD) **and** through-hole part
-fitted by JLCPCB, so nothing needs soldering on delivery. Part numbers and stock were checked
-against JLC's parts library on 2026-09-25 (R25–R28 on 2026-10-01). Check stock again on the day you
-order.
+**Check these parts first:**
 
-## Files to upload
-
-| Step | File |
+| Part | Correct position |
 |---|---|
-| PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC part number |
-| CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 175 part rows, all 175 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
+| **D7** | The cathode mark points **down**, toward the bottom board edge. If D7 is turned, the fan supply gets the wrong voltage. |
+| Q3 | The single pad (pin 3) points left, toward C39. |
+| U25 | The single pad (pin 3) points right, toward R74. |
+| U24 | The tab points left, toward J23. The two leads point right, toward D7, C37 and C38. |
+| J17 | The opening points toward the **right** board edge. |
+| U14, U15, U16, U17, L1 | Pin 1 agrees with the mark on the board. U17: the leads lie on their pads (JLCPCB uses a slightly different land pattern). |
+| R25, R26, R31 | Each resistor lies on its two pads. (JLCPCB has no footprint for this part, so its rotation was not compared.) |
 
-## PCB options
+**Then check the other parts with a polarity:**
 
-| Option | Setting |
-|---|---|
-| Layers / size / qty | 4 layers, 160 × 100 mm EuroCard (read from the gerbers; the job file reports 160.1 × 100.1 mm because of the 0.1 mm outline line), 5 pcs |
-| Thickness / material | 1.6 mm, FR-4 standard |
-| Stackup | JLC04161H-7628 (the design's documented stackup; "no requirement" is also fine) |
-| Impedance control | No |
-| Surface finish | **LeadFree HASL** (the form defaults to leaded HASL: change it) |
-| Copper | 1 oz outer, 0.5 oz inner |
-| Mask / silk | Green / white |
-| Via covering | **Tented** (not Plugged, not epoxy-filled) |
-| Remove order number | **Specify a location**: the back silkscreen carries the `JLCJLCJLCJLC` placeholder |
+| Package | Parts | Correct position |
+|---|---|---|
+| LED 0805 | D3, D4, D5, D6 | cathode = left pad |
+| LED 0805 | D2 | cathode = right pad |
+| LED 0805 | D1 | cathode = top pad |
+| SOT-23 | Q1, Q2 | the single pad toward the top edge |
+| SOT-583 | U20 | pin 1 at the lower right |
+| SSOP-8 | U21, U22, U23 | pin 1 at the lower right |
+| SOT-23-5 | U1, U3, U5, U7, U8, U9, U10, U26 | pin 1 on its mark |
+| SOT-23-6 | U18 | pin 1 on its mark |
+| SOIC-8, SOIC-14 | U13, U19; U2, U4, U6 | pin 1 on its mark |
+| IDC headers | J1–J6 | key notch as on the silkscreen |
+| BNC | J7, J8, J12 | barrels past the right edge |
+| Right-angle header | TP3 | pins toward the left edge, ending inside it |
+| Pin headers | J20, J22, J23 | on their holes |
 
-## Assembly options
+The other two-pad resistors and capacitors need no rotation check.
 
-| Option | Setting |
-|---|---|
-| PCBA type | Economic (the cheaper service; a 4-layer, one-sided board; Rev 1 had 0.65 mm finest pitch and qualified. Rev 3 has one 0.5 mm part (U20, SOT-583): confirm in the order form that Economic still accepts the board). Economic covers the through-hole parts (hand-soldered); decline Standard if JLC suggests it (it costs more and needs edge rails, which J17, TP3 and the BNCs block). Every BOM line is "economic-and-standard" (checked 2026-10-05). |
-| Side | Top |
-| Assembled quantity | 5 (or fewer) |
-| Edge rails | None requested (see the remarks below) |
-| Confirm parts placement | Yes |
+## 5. Cost
 
-**Order remarks:** use the text in [Re-routed board](#re-routed-board-2026-12-04-read-this-first).
+There is no cost estimate for this board. An estimate of 2026-10-05 for an earlier board with fewer parts was approximately $200 for 5 boards, before shipping (≈ $10–35 to Tokyo, 2–7 days) and Japanese consumption tax. Rev 3 costs more. Use the quotation of JLCPCB.
 
-## Parts that need action before ordering
+## 6. On delivery
 
-**J7/J8/J12 BNC:** Kinghelm KH-BNC50-3511 (C2837587, 5,636 in stock, ~$0.93). Before
-releasing the order, buy two loose parts from LCSC and (1) test-fit them: the board's holes are 1.0 mm
-(centre and ground pins) and 2.2 mm (posts), the sizes of JLC's own KH-BNC50-3511 footprint, which
-gives clearance over Kinghelm's 0.90 / 2.00 mm drawing values after plating tolerance; (2) check continuity from the shell to the ground lead (pad 2): the shell bond is one iron lead,
-and the mounting posts sit in a PBT (plastic) housing.
+No soldering is necessary. JLCPCB does not supply the Pico and the jumper shunts.
 
-**Pre-order these thin-stock parts** in the Parts Manager (Order Parts → JLC stock) before placing the
-PCBA order; the order then uses them from your parts inventory. Stock on 2026-10-05:
+1. **Read the marking of U17:** it must be `3065`.
+2. **Buy a Raspberry Pi Pico 2 WH** (the version with pin headers). The Pico 2 W of JLCPCB (C42394205) has no headers.
+3. **Before the first power-up on J17,** do the solder-bridge check ([first-board check 5](../../docs/FIRST_BOARD_CHECKS.md#check-5-solder-bridges)).
+4. **Load the firmware, seat the Pico and set the jumpers** as [Setup](../../docs/SETUP.md) shows. You need 4 shunts, and 6 for all options (LCSC C100114, or any 2.54 mm shunt):
 
-| Ref | Part | LCSC | Stock | Pre-order |
-|---|---|---|---|---|
-| U9 | onsemi NCP718BSN180T1G | C892792 | 152 (2026-12-13) | 6 pcs. Replaces NCP718ASN180T1G (C513024, 0 in stock): same datasheet, ±2 % 1.8 V output and TSOT-23-5 pinout, without the active output discharge (unused here). The TECH PUBLIC copy (C18212639) is not the specified part. |
-| U17 | Analog Devices LT3065EMSE#TRPBF (MSOP-12-EP, adjustable, tape) | C670157 | 39 (2026-12-13) | 6 pcs. Not a fixed-voltage LT3065-x. The tube listing C670156 is not the BOM line. |
-| J7/J8/J12 | Kinghelm KH-BNC50-3511 | C2837587 | 5,636 | 18 pcs (single listing). |
-| U2/U4/U6 | TI SN74LVC04ADR | C485074 | 3,115 | 18 pcs, optional (no in-stock substitute with Ioff). |
+   | Jumper | Position |
+   |---|---|
+   | J18, J19, J21 | 1-2 (50 Ω outputs), or 2-3 for a high-impedance load |
+   | J11 | A normally-closed E-stop switch across 1-2, or a shunt on 1-2 for bench work. Leave it open until you check the outputs. |
+   | J20 | **Open** (150 MHz), unless this Pico has passed the [soak test](../../Hardware.md#clock-jumper-j20-300-mhz-overclock) |
+   | J22 | **Open** for IDS cameras (1.8 V). A shunt only for Prophesee EVK4 cameras (3.3 V), and **never with an IDS camera connected** |
 
-**U14** is the **WCH CH224A** (C42459160). As WCH's CH224K-to-CH224A guide (datasheet §7.2.1)
-requires, U14's VHV and VBUS pins connect directly to VBUS_PD, with no resistors. R10 is 56 kΩ: the
-CH224A table also gives 15 V. Check U14's rotation in the placement preview — JLC's CH224A library
-model may differ from other CH224 variants.
+5. **Do the other [first-board checks](../../docs/FIRST_BOARD_CHECKS.md#first-board-checks)** before you connect a laser driver. Measure `+12V` at TP4: approximately 11.8 V.
+6. **Before the first camera,** measure `+VCAM` at TP8 with a meter. It must be 1.8 V with J22 open before you connect an IDS camera ([first-board check 7](../../docs/FIRST_BOARD_CHECKS.md#check-7-camera-signal-level)).
 
-Everything else was in stock in quantity on 2026-09-25 (J17 TYPE-C-31-M-17, C283540: 11,333 on 2026-11-02).
-The part classes of the BOM lines are in [Re-routed board](#re-routed-board-2026-12-04-read-this-first).
-
-## Placement preview — check before approving
-
-The CPL rotations and centres are corrected to JLC's own LCSC footprints (`tools/jlc_cpl`, see
-its README). The result for each part is in `tools/jlc_cpl/rot_report.txt`. If the layout
-changes, run `tools/rev2/cpl.py` and then `tools/jlc_cpl` again, and copy `cpl_new.csv` over
-`PiEBV_Pico_JLC_CPL.csv`. A wrong rotation puts an LED in backwards or an IC on the wrong pins.
-Check these parts in the preview against the board's pin-1 marks before approving (positions
-seen from the top side, BNCs on the right). The two-pad resistors and capacitors need no
-rotation check.
-
-- SOT-23-5: U1, U3, U5, U7, U8, U9, U10 · TSOT-23-6: U15 · SOT-23-6: U18 · SC-70-6: U16
-- SOIC-8: U13, U19 · SOIC-14: U2, U4, U6 · ESSOP-10 with exposed pad: U14 · MSOP-12 with exposed pad: U17
-- J17 USB-C (opening toward the right edge) · J1–J6 IDC headers (key notch as on the silkscreen)
-- J7/J8/J12 BNCs (barrels past the right edge) · TP3 (pins pointing toward the left edge, ending inside it)
-- LEDs D1–D6: the cathode of D3, D4, D5 and D6 is the left pad, the cathode of D2 is the right pad, the cathode of D1 is the top pad
-- SOT-583: U20 (pin 1 at the lower right) · SSOP-8: U21–U23 (pin 1 at the lower right) · SOT-23: Q1, Q2 (the single pad toward the top edge)
-- J22 and J23 (as J20) · C6, C7 and U9 at the top centre
-- Q3, U25, D7, U24, J17, U14, U15, U16, L1 and U17: see the list in [Re-routed board](#re-routed-board-2026-12-04-read-this-first)
-- 2512 resistors R25, R26, R31: each must lie on its two pads (no JLC footprint was compared)
-
-## Cost estimate (5 boards, before shipping and Japanese consumption tax)
-
-| Item | Estimate |
-|---|---|
-| 5 bare boards | ≈ $26 (estimate for the old 126 × 126 mm board; JLC's calculator needs a login: re-quote there at 160 × 100 mm) |
-| Assembly fees | ≈ $87 (setup + stencil ≈ $10, 20 extended SMT loading fees × $3.07 ≈ $61, joints and through-hole hand soldering ≈ $17) |
-| Components | ≈ $85 (with JLC attrition; the 0.1 % resistors, LT3065 and BNCs are the largest lines; not re-priced after the 2026-10-31 change, which adds a UCC27524, three 2512 resistors, two capacitors and a header and removes U12, R5, C8 and J16) |
-| Rev 2 additions | not priced: 70 more placed parts, 4 more extended lines (about $12 of loading fees; more if the 22 pF line is an extended part) |
-| **Total** | **≈ $200** (cost-down review model, 2026-10-05, for the 126 × 126 mm board; re-quote at 160 × 100 mm), plus shipping (≈ $10–35 to Tokyo, 2–7 days); confirm in JLC's quote |
-
-## On delivery (no soldering)
-
-JLC doesn't supply these:
-
-1. **Pico module:** buy a **Raspberry Pi Pico 2 WH** (the version with pin headers already fitted)
-   and plug it in, components up, USB toward the left edge (see the outline on the board). JLC's
-   Pico 2 W (C42394205) comes without headers.
-2. **Load the firmware** (see the top-level README, Quick start).
-3. **Jumpers:** fit a shunt (LCSC C100114, or any 2.54 mm shunt) on **J18**,
-   **J19** and **J21 1-2** (50 Ω outputs: Laser 1, Laser 2 and External Sync Out; 2-3 for a
-   high-impedance load). The camera trigger source has no jumper on Rev 3: it is the firmware
-   setting `:OUTP:TRIG:SOUR`. On **J11**, wire the normally-closed E-stop switch across pins 1-2, or fit
-   a shunt on 1-2 for bench work. Leave **J20** (clock jumper, right of the Pico) **open** (150 MHz)
-   unless that Pico has passed the soak test in `Hardware.md` ("Clock jumper (J20)"); keep the
-   fifth shunt loose for it. Leave **J22** (camera signal level, top centre) **open** for IDS cameras
-   (1.8 V). Fit the sixth shunt on J22 only for Prophesee EVK4 cameras (3.3 V), and never with an
-   IDS camera connected.
-4. **Before the first power-up on J17:** the solder-bridge checks in the README (First-board
-   checks).
-5. **Before the first camera:** the camera signal level check (README, First-board checks, step 4):
-   measure `+VCAM` at TP8 with a meter. It must be 1.8 V with J22 open before you connect an IDS
-   camera.
-
-## Enclosure notes
-
-Positions are as seen from the top side, with the board landscape (160 mm wide, 100 mm tall).
-
-- **EuroCard, 160 × 100 mm.** The two 160 mm edges have no parts within 2.5 mm (the IEC 60297-3
-  card-guide border), so the board fits card guides and extruded enclosures whose slots take the
-  160 mm edges, such as the Hammond 1455N1601. Zone copper goes to 0.5 mm from these edges, under
-  solder mask. All external connectors are on the two 100 mm edges.
-- **Mounting:** 4 × M3 unplated holes, in the corners, 4 mm in from the 100 mm edges and 6 mm in
-  from the 160 mm edges: centres 152 × 88 mm apart. An M3 washer (7 mm) at MH2 clears the J7 BNC
-  body. Copper is kept 3 mm clear of each hole. In card guides or the 1455N1601 slots, fit no
-  hardware at MH1–MH4 (a 7 mm washer reaches the 2.5 mm guide border).
-- **Hammond 1455N1601 data and cut-out positions** (slots, headroom, bezel window, edge dressing
-  ≤ 0.2 mm, and a table of every end-panel cut-out measured from the top 160 mm edge):
-  `docs/design/LAYOUT.md`, *EuroCard mechanics*.
-- **Right edge:** the three BNC barrels stand about 20.6 mm past the board edge (20.58 mm from the
-  Kinghelm KH-BNC50-3511 drawing), with the axis about 6.6 mm
-  above the board. Laser 1, Laser 2, External Sync Out from top to bottom, for a
-  panel with matching holes (1/2-28UNEF thread, D-hole). Measure both on the first board before
-  cutting a panel. The housing is plastic, so fit the panel nuts to take the bayonet torque. The
-  housing front is 0.32 mm behind the board edge: with the panel against the board edge, fit a
-  0.3 mm shim washer on each barrel between the housing and the panel, so that the nut does not
-  pull the BNC forward and load its solder joints. The right edge has only the three BNCs.
-- **Left edge:**
-  - **Pico micro-USB, `CONTROL / PROGRAM`** (commands and firmware): the Pico sits top-left with
-    its USB end at the left edge, raised about 13 mm above the board surface on the sockets (8.5 mm
-    socket + 2.5 mm header spacer + module). Its receptacle face is 0.285 mm past the board edge,
-    centre 20.50 mm below the top edge. Needs a cut-out at that height, sized for the cable plug's
-    overmould (the plug must pass through the panel to seat); confirm the position and height on
-    the first assembled board.
-  - TP3 (right-angle 2-pin header) below the Pico, its pins pointing at the left edge and ending
-    0.96 mm inside it: no cut-out, reach it from above.
-  - **J17 USB-C, `POWER ONLY`:** on the right edge below the BNC J12, flush with the edge,
-    sitting on the board surface, centre 79.50 mm below the top edge. Needs a cut-out sized for
-    the plug overmould (USB-C: up to 12.35 × 6.5 mm).
-- **Inside the enclosure, reached from above:**
-  - The six camera IDC headers stand upright in one row along the bottom of the board (15 mm
-    pitch), not on an edge, so the ribbons leave upward.
-  - J11 (the E-stop wiring), and the output-mode jumpers J18/J19/J21 (between the 2512
-    resistors and the BNCs).
-  - J20 (clock jumper): vertical 2-pin header right of the Pico's GPIO end, below the J14 row.
-  - J23 (fan header, 12 V, 0.2 A maximum): vertical 2-pin header at the bottom right, right of J6
-    and left of U24. Pin 1 (`+`) is the bottom pin.
-- **Cable exits:** the camera harnesses and the J11 E-stop wires must leave through an end panel.
-  Two strips of the short edges have no connector (measured between courtyards):
-  - left edge: 31.8 mm between TP3 and J17 (38.8–70.6 mm below the top edge). J11 (47.5 mm below
-    the top edge) is level with it: run the E-stop pair straight left and mount the
-    normally-closed switch in the left panel there, or pass its cable through a grommet.
-  - right edge: the lowest 31.7 mm, below J12 (MH4 is in its bottom corner).
-
-  The camera ribbons rise from J1–J6 and go to a slot in either strip (J1 is 58 mm from the left
-  edge, J6 31 mm from the right edge). A 10-way ribbon (1.27 mm pitch) is 12.7 mm wide, so the
-  slot is one ribbon wide with the ribbons stacked flat; a harness with only the five used wires
-  (pins 2, 3, 4, 5 and 7) makes a smaller bundle.
+The data for an enclosure are in [Mechanical data and enclosure](../../Hardware.md#mechanical-data-and-enclosure).

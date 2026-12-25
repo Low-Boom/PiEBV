@@ -1,86 +1,65 @@
 # Manufacturing notes
 
-This page gives the data for the board order and for assembly. The circuit description is in
-the [hardware reference](../Hardware.md). The JLCPCB order checklist is
-[fab/jlc/JLC_ORDER.md](../fab/jlc/JLC_ORDER.md).
+This page gives the data that a board manufacturer needs, the parts that you must not replace, and the assembly by hand with a hot plate. It is for board Rev 3.
 
-- **No vias inside SMD pads,** apart from the two thermal vias in each of U14's and U17's exposed
-  GND pads, which is normal practice. Every other via drill is at least 0.2 mm from any SMD pad
-  edge, so the standard **tented** via option is correct, and filled-and-capped via-in-pad (a paid
-  option on 4-layer boards) is not needed. On the JLC order form choose *Tented*, not *Plugged*.
-- **No controlled impedance is needed.** The longest critical run (U13 to J7/J8 through the
-  output-mode block, ~50 mm, Z0 ≈ 55 Ω; unchanged in the EuroCard re-layout) is electrically short
-  compared with the driver's edges. The camera lines are 43.6–74.1 mm from the buffer output to the
-  series resistor, equal in each group, and 4.4–9.8 mm from the resistor to the
-  header. Order *Impedance control: No*.
-- **Copper keep-outs:** zone copper stays 0.5 mm from the board edge on all four layers, and a
-  3 mm-radius keep-out keeps all copper (including the In2 islands) away from each M3 hole, so a
-  metal screw or standoff can't touch a plane in the hole wall. No parts are within 2.5 mm of the
-  two 160 mm edges (card-guide border; see [EuroCard mechanics](design/LAYOUT.md#eurocard-mechanics)); zone copper
-  there still goes to 0.5 mm from the edge, under solder mask.
-- **Ground stitching:** edge-fence vias at 10 mm pitch (two gaps on the left edge where parts
-  intrude), 1.5 mm in from the outline, plus a tap via at every SMD GND pad and at the pads of
-  each power rail. The Rev 2 board has 228 vias in total: GND 139, +5V 13, +3V3 7, +1V8 2, +VCAM 5,
-  +12V 9, other nets 53 (`tools/rev2/stats.py`). The Rev 3 board has 249 vias: GND 117, +5V 16, +3V3 18,
-  +VCAM 17, +12V 15, other nets 66 (+1V8 has no via: it is a track on one layer). The Rev 1 EuroCard board had 173; the interior
-  stitching lattice was removed on 2026-11-07, and the count of 194 in earlier text was from
-  before that.
-- **Silkscreen** shows the Pico outline, the `CONTROL / PROGRAM` and `POWER ONLY` port labels, and a
-  pin-1 mark (a module fitted the other way round would put the board's +5 V on one of its GPIO
-  pins). J11, J18, J19, J20 and J21 are labelled as described in the [hardware reference](../Hardware.md). Rev 2 adds the LED names
-  (`12V OK`, `ARMED`, `3V3`, `L1`, `L2`, `SYNC`), `J22` with `CAMERA I/O LEVEL (J22)` /
-  `OPEN = 1V8  IDS` / `SHUNT = 3V3  EVK4`, the rail names at TP4–TP9, and the fan header text
-  `J23  FAN 12V` / `0.2 A MAX` with `+` beside pin 1 and `-` beside pin 2. The reference
-  designators of the new parts (R52–R69 included) are on F.Fab only, not on the silkscreen,
-  except U9, C6, C7 and U24. Rev 3 shows `PiEBV Rev 3`; the J10 texts and the write-in field
-  `J12-TRIG OFFSET (MEASURED)` of Rev 2 are removed (the firmware stores the offset). All silkscreen text is 1.0 mm high.
+**To order assembled boards from JLCPCB,** use the [JLCPCB order checklist](../fab/jlc/JLC_ORDER.md). JLCPCB then fits every SMD and through-hole part, and you do not need this page. After assembly, do the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 
-**JLCPCB order:** the board is set up for full assembly by JLCPCB, with every SMD and
-through-hole part fitted, so nothing needs soldering on delivery. `fab/jlc/JLC_ORDER.md` is the
-checklist: order-form settings, remarks to paste, rotations to
-check in the placement preview, the cost estimate, what to do on delivery (plug in a Pico 2 WH,
-flash the firmware, fit the jumpers, wire the E-stop to J11), and enclosure notes. The JLC BOM carries an
-LCSC number on every line; through-hole parts sit in the placement file at their pad centre,
-because their footprint origins are on pin 1. The placement file was regenerated for the EuroCard
-layout: each part's JLC rotation and centre correction was carried to its new position, so check
-JLC's placement preview as before. The Rev 3 placement file has 175 part rows, and the JLC BOM has
-60 lines (the header line and 59 part lines). `tools/jlc_cpl` was run on the Rev 3 board and its
-result is the committed placement file (`tools/jlc_cpl/rot_report.txt`). It read JLC's footprint
-of 172 parts; R25, R26 and R31 have the rotation 0 by convention. The parts to check in JLC's
-placement preview, with their orientations, are in `fab/jlc/JLC_ORDER.md` only. The back silkscreen carries JLC's
-`JLCJLCJLCJLC` order-number placeholder.
+## Board data
+
+The size, the stackup, the copper, the finish and the via covering are in one place: [PCB options](../fab/jlc/JLC_ORDER.md#pcb-options). They apply to each manufacturer. The files are `fab/PiEBV_Pico_Gerbers.zip` (Gerbers and drill files) and `fab/PiEBV_Pico_BOM.csv` (parts list).
+
+| Item | Value |
+|---|---|
+| Smallest track / clearance | 0.2 mm / 0.2 mm |
+| Vias | 0.6 mm pad, 0.3 mm hole, all tented |
+| Copper to board edge | 0.5 mm |
+| Finest pitch | 0.5 mm (U20, SOT-583), pads 0.3 mm wide. No BGA and no leadless part. |
+| Placed parts | 175 (156 SMD, 19 through-hole), all on the top side |
+| Not placed | 6 bare test pads (TP4–TP9), 4 unplated M3 holes (MH1–MH4), the Pico |
+
+- **Vias: order *tented*,** not plugged and not filled. The only vias in SMD pads are the two thermal vias in the exposed pad of each of U14 and U17. Filled-and-capped via-in-pad is not necessary.
+- **Impedance control: no.**
+- **Stackup:** compare the numbers of `JLC04161H-7628` with what your manufacturer presses.
+
+## Parts that you must not replace
+
+| Part | Fit only | Reason |
+|---|---|---|
+| U9 | NCP718 with a **fixed 1.8 V** output (NCP718BSN180T1G as ordered, or NCP718ASN180T1G) | It sets the signal level of the IDS cameras. |
+| U14 | **CH224A**, not CH224K | Pin 1 of the CH224K is a 3.6 V pin: VBUS_PD destroys it. |
+| R10 | 56 kΩ, always fitted | It requests 15 V (6.8 kΩ = 9 V, 24 kΩ = 12 V, 120 kΩ = 20 V, 210 kΩ = 28 V). |
+| U17 | the **adjustable** LT3065 (LT3065EMSE, marking `3065`) | A fixed-voltage LT3065-x gives a wrong +12V. |
+| R12, R13 | 0.1 % | They set +12V and thus the level at the laser drivers. |
+| R71, R72 | 0.1 % | They set the threshold of the VBUS gate. |
+| U25 | TI TL431B in the DBZ package (TL431BIDBZR) | Pin 1 = cathode, 2 = reference, 3 = anode. Other makers can have another pin assignment. |
+| U7, U8, U10 | 74**AHCT**1G08 | An LVC part does not read the 3.3 V signals of the Pico correctly. |
+| U13, U19 | UCC27524 in the SOIC-8 (D) package | The pulse timing and the output level depend on it. |
+| R6, R7, R30, R25–R28, R31, R32 | 2 W, 2512, 1 % | Power rating. Do not use a smaller package. |
+| D1 | a **white or blue** LED | A red, yellow or yellow-green LED also lights at 1.8 V, and then does not show the camera level. |
+| J7, J8, J12 | Kinghelm KH-BNC50-3511 | 50 Ω only. Never fit the KH-BNC75-3511. |
+
+U15 and U18 also have no approved replacement. The full notes for each part are in `fab/PiEBV_Pico_BOM.csv`.
 
 ## Hot-plate assembly
 
-The layout also lets you assemble the board by hand with a hot plate.
+You can also assemble the board by hand.
 
-- **All SMD parts are on the top side.** Their pads span 133.4 mm of the board's 160 mm width, so
-  the plate must be about 140 mm wide or more (e.g. a 200 × 200 mm plate).
-- **Order:** apply paste and place all SMD parts, reflow on the plate, then hand-solder every
-  through-hole part (sockets, headers, BNCs and J17's shell legs) with an iron. There are no parts on
-  the bottom side, so the board lies flat on the plate. The exposed pads of U14 and U17 reflow on the
-  plate; this flow needs no hot air. The tab of U24 (TO-252) is a large pad with a solid connection
-  to the top-layer GND pour and four GND vias: with an iron, it needs more heat than the other pads. If you solder with an iron only, solder R52–R69 before the
-  camera headers J1–J6: the header bodies then stand on both sides of each resistor column.
-- **Paste: use a stencil.** U20 has 0.5 mm pitch (SOT-583, pads 0.3 mm wide). U16 and U17 have 0.65 mm pitch (pads 0.35 and 0.40 mm wide, so gaps of
-  0.30 and 0.25 mm), and J17's pads are as little as 0.27 mm apart. Paste from a syringe is hard to meter
-  for these gaps. Order a steel stencil, 0.12 mm thick, cut from
-  `fab/gerbers/PiEBV_Pico-F_Paste.gbr` (apertures equal to the pads; at 0.12 mm every U16/U17 lead
-  aperture has an area ratio of 1.09 or more, above the 0.66 minimum of IPC-7525; the area ratio of the U20 apertures was not calculated), and use type 4
-  paste. Print the whole board in one pass. The exposed pads get reduced paste so that solder does not
-  wick into their thermal vias: U14's paste is an "H" that keeps its two via holes clear,
-  and U17's is four small windows (they still cover about 35 % of its via holes).
-  Without a stencil, dispense paste only on the exposed pads of U14 and U17 and on the coarser
-  parts, reflow, then drag-solder the U16, U17, U20 and J17 leads with an iron and flux, and remove
-  bridges with braid.
-- **Spacing for tweezers:** the Rev 1 layout put the parts at least 0.5 mm apart, courtyard to courtyard
-  (pads at least 1 mm apart), with these exceptions. Five pairs in the carried output block stay as designed: U13–C9 and
-  U19–C21 (0.03 mm, the VDD bypass capacitors right at the pins), and J18–R27, J19–R28 and J21–R32
-  (0.23 mm). Two buck pairs keep their hand spacing for the shortest hot loop: C13–L1 (0.08 mm) and
-  C12–U15 (0.36 mm). The parts around U17/U18 and C14/C15/U16 are spread out around their ICs.
-  The Rev 2 additions (the status LED cells, the sense dividers, the resistor columns between
-  the camera headers) are closer than 0.5 mm in places. The smallest courtyard gap is about
-  0.15 mm (C31–C32). DRC shows no courtyard overlap.
-- **Thermal relief** on the plane-connected pads (0.5 mm gap, 0.5 mm spokes), so you can
-  hand-solder the through-hole GND pins. Exceptions: pins 1 and 4 (GND) of U21, U22 and U23 and the
-  tab (GND) of U24 have a solid zone connection.
+**You need:** a hot plate at least 150 mm wide (for example 200 × 200 mm: the SMD pads are over 146.7 × 94.7 mm), a steel stencil 0.12 mm thick, type 4 solder paste, a soldering iron, and a print of the [part positions](../Hardware.md#board-views). 75 parts have no name on the board.
+
+1. Order the stencil from `fab/gerbers/PiEBV_Pico-F_Paste.gbr`. Do not enlarge the openings of U14 and U17: their paste is reduced, so that solder does not flow into the thermal vias.
+2. Print the paste on the whole board in one pass.
+3. Place all SMD parts. They are all on the top side. In places the parts are less than 0.2 mm apart, for example at U26, R20, R79, R80, R82, C44, C45, and at C9 and C21 beside U13 and U19.
+4. Reflow on the plate. The bottom side has no parts, so the board lies flat. The exposed pads of U14 and U17 reflow in this step.
+5. Examine U20 (0.5 mm pitch), U16 and U17 (0.65 mm pitch) and J17 (pad gaps of 0.27–0.38 mm) for solder bridges.
+6. Solder the through-hole parts with an iron: sockets, headers, BNCs and the shell legs of J17.
+7. Do the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks). Start with [first-board check 5](FIRST_BOARD_CHECKS.md#check-5-solder-bridges) (solder bridges), before the first power-up on J17.
+
+**Without a stencil:** put paste only on the exposed pads of U14 and U17 and on the larger parts, and reflow. Then drag-solder the leads of U16, U17, U20 and J17 with an iron and flux, and remove bridges with braid.
+
+**With an iron only:**
+
+- Solder R52–R69 before the camera headers J1–J6: the header bodies stand on both sides of each row of resistors.
+- The exposed pads of U14 and U17 need hot air or a hot plate. Their vias are tented, so you cannot feed solder from the back.
+- The tab of U24 is a large GND pad with a solid connection to the copper: it needs more heat. Pins 1 and 4 of U21, U22 and U23 also have a solid GND connection.
+
+**Orientation:** the silkscreen shows the outline of the Pico, its pin-1 mark and the port labels `CONTROL / PROGRAM` and `POWER ONLY`. A Pico fitted the other way round gets +5 V on one of its GPIO pins.

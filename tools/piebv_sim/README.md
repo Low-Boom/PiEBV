@@ -10,13 +10,15 @@ It exists so the [web GUI](../piebv_gui) and host scripts can be developed and t
 
 ## Building
 
-Any C++17 compiler works (g++, clang++, MSVC or `zig c++`). From this directory:
+Any C++17 compiler works (g++, clang++, MSVC or zig). From this directory:
 
 ```
 g++ -std=c++17 -O2 -I fake -I ../../src -o piebv_sim piebv_sim.cpp ../../src/protocol.cpp
 ```
 
 - On Windows, name the output `piebv_sim.exe`.
+- No C++ compiler? In an activated Python environment, `uv pip install ziglang`, then write
+  `python -m ziglang c++` in place of `g++`.
 - With MSVC: `cl /std:c++17 /EHsc /I fake /I ..\..\src piebv_sim.cpp ..\..\src\protocol.cpp`.
 - Rebuild after any change to `src/protocol.cpp`, `src/protocol.h`, `src/pulse_timing.h`,
   `src/extsync_cal.h`, `src/board.h`, `src/wifi_config.h` or

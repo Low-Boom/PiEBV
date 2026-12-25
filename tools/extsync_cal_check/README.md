@@ -10,13 +10,17 @@ Host check of the J12 self-calibration of the firmware (`src/extsync_cal.h`, com
 
 ## Running
 
-Any C++17 compiler works (g++, clang++, MSVC or `zig c++`):
+Any C++17 compiler works (g++, clang++, MSVC or zig):
 
 ```
 cd tools/extsync_cal_check
 g++ -std=c++17 -O2 -Wall -Wextra -o extsync_cal_check extsync_cal_check.cpp      # .exe on Windows
 ./extsync_cal_check
 ```
+
+No C++ compiler? In an activated Python environment, `uv pip install ziglang`, then write
+`python -m ziglang c++` in place of `g++`. On Windows, give the output file the ending
+`.exe`.
 
 Expected output:
 
@@ -71,4 +75,4 @@ A failed check prints its line, and the exit code is 1. Run it after any change 
   the fixed part; its value (3.46 ns) is from the simulation of the board, not from a measurement.
 - The sequence in `src/main.cpp` (the PIO loads, the ADC, the times) is not in this check. The
   simulator runs the protocol part ([`scpi_check.py`](../piebv_sim/README.md)); the rest is in
-  check 4 of the [first-board checks](../../docs/FIRST_BOARD_CHECKS.md#first-board-checks).
+  check 4 of the [first-board checks](../../docs/FIRST_BOARD_CHECKS.md#check-4-external-sync-out-j12).
