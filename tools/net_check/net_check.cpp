@@ -13,6 +13,10 @@
 #include "lwip_wrap.h"
 #include "protocol.h"
 #include "tcp_link.h"
+#include "dhcp_reply.h"
+#include "usb_net.h"
+#include "web_link.h"
+#include "web_page.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -43,7 +47,8 @@ static int g_inCallback = 0;  // lwIP's background work holds the lock while it 
 static bool g_writeFails = false;  // tcp_write() returns ERR_MEM
 static int g_pbufsLive = 0;
 static std::vector<std::unique_ptr<tcp_pcb>> g_pcbs;  // kept for the whole run, so a late use is seen
-static tcp_pcb *g_listener = nullptr;
+static tcp_pcb *g_listener = nullptr;     // of the command link
+static tcp_pcb *g_webListener = nullptr;  // of the web server
 
 static void use(tcp_pcb *pcb, const char *what) {
     if (LWIPMutex::depth == 0 && g_inCallback == 0) {
@@ -61,14 +66,15 @@ tcp_pcb *tcp_new() {
     g_pcbs.back()->state = CLOSED;
     return g_pcbs.back().get();
 }
-err_t tcp_bind(tcp_pcb *pcb, const ip_addr_t *, u16_t) {
+err_t tcp_bind(tcp_pcb *pcb, const ip_addr_t *, u16_t port) {
     use(pcb, "tcp_bind");
+    pcb->local_port = port;
     return ERR_OK;
 }
 tcp_pcb *tcp_listen_with_backlog(tcp_pcb *pcb, u8_t) {
     use(pcb, "tcp_listen");
     pcb->state = LISTEN;
-    g_listener = pcb;
+    (pcb->local_port == 80 ? g_webListener : g_listener) = pcb;
     return pcb;
 }
 void tcp_accept(tcp_pcb *pcb, tcp_accept_fn fn) {
@@ -175,15 +181,15 @@ struct Bg {
 };
 
 // A host connects. Returns its connection, or nullptr if the listener is gone.
-static tcp_pcb *hostConnects(err_t *result = nullptr) {
-    if (!g_listener || !g_listener->accept) {
+static tcp_pcb *hostConnects(err_t *result = nullptr, tcp_pcb *listener = g_listener) {
+    if (!listener || !listener->accept) {
         return nullptr;
     }
     g_pcbs.push_back(std::make_unique<tcp_pcb>());
     tcp_pcb *pcb = g_pcbs.back().get();
     pcb->remote_ip.addr = 0x0A000001u + (uint32_t)g_pcbs.size();
     Bg bg;
-    const err_t r = g_listener->accept(g_listener->arg, pcb, ERR_OK);
+    const err_t r = listener->accept(listener->arg, pcb, ERR_OK);
     if (result) {
         *result = r;
     }
@@ -263,6 +269,7 @@ static void pollFires(tcp_pcb *pcb) {
 
 // ---------------------------------------------------------------- the firmware side
 static bool g_armed = false;
+static bool hooksLongIdn = false;  // *IDN? gives a long text
 static Protocol g_protocol;
 static PulseParams g_params;
 
@@ -278,6 +285,213 @@ static void loopPass() {
         }
     }
     tcplink::flush();
+}
+
+// The same for the web server.
+static void webPass() {
+    weblink::service();
+    for (int n = 0, c; n < 128 && (c = weblink::read()) >= 0; ++n) {
+        g_protocol.feed(weblink::link(), (char)c);
+    }
+}
+
+static std::string post(const std::string &body, const char *headers = "X-PiEBV: 1\r\n",
+                        const char *host = "192.168.242.1") {
+    return std::string("POST /scpi HTTP/1.1\r\nhost: ") + host + "\r\n" + headers + "content-length: " + std::to_string(body.size()) +
+           "\r\n\r\n" + body;
+}
+
+static bool has(const tcp_pcb *pcb, const char *text) {
+    return pcb->out.find(text) != std::string::npos;
+}
+
+// The content of a complete response whose Content-Length is right, else "BAD".
+static std::string content(const tcp_pcb *pcb) {
+    const size_t at = pcb->out.find("\r\n\r\n"), len = pcb->out.find("Content-Length: ");
+    if (at == std::string::npos || len > at || !pcb->closed || pcb->aborted) {
+        return "BAD";
+    }
+    const std::string body = pcb->out.substr(at + 4);
+    return strtoul(pcb->out.c_str() + len + 16, nullptr, 10) == body.size() ? body : "BAD";
+}
+
+static bool g_usbInput = false;  // the host is on the USB cable
+bool usbnet::inputIsUsb() {
+    return g_usbInput;
+}
+
+static void dhcpChecks() {
+    g_case = "DHCP server of the USB link";
+    const uint8_t server[4] = {192, 168, 242, 1}, host[4] = {192, 168, 242, 2};
+    uint8_t out[kDhcpReplySize];
+    auto ask = [&](std::string options, size_t cut = 0) {
+        std::string m(240, '\0');
+        m[0] = 1, m[1] = 1, m[2] = 6, m[4] = 0x5A, m[28] = 0x02;
+        m.replace(236, 4, "\x63\x82\x53\x63");
+        m += options;
+        return dhcpReply((const uint8_t *)m.data(), m.size() - cut, server, host, out);
+    };
+    const std::string request("\x35\x01\x03", 3), mine("\x32\x04\xC0\xA8\xF2\x02", 6);
+    CHECK(ask(std::string("\x00\x35\x01\x01\xFF", 5)) == kDhcpReplySize && out[242] == 2);  // DISCOVER: OFFER
+    CHECK(out[0] == 2 && out[4] == 0x5A && out[28] == 0x02 && memcmp(out + 16, host, 4) == 0);
+    for (size_t i = 240; out[i] != 255; i += 2 + out[i + 1]) {
+        CHECK(i < kDhcpReplySize && out[i] != 3 && out[i] != 6);  // no gateway, no DNS server
+    }
+    CHECK(ask(request + mine + "\xFF") && out[242] == 5);                                    // ACK
+    CHECK(ask(request + std::string("\x32\x04\xC0\xA8\x08\x09\xFF", 7)) && out[242] == 6);  // another address: NAK
+    CHECK(ask(request + mine + "\x36\x04\xC0\xA8\x08\x01\xFF") == 0);                       // for another server
+    CHECK(ask(request + mine, 1) == 0 && ask(request + "\x32") == 0 && ask("") == 0 && ask("", 1) == 0);  // cut off
+}
+
+static void webChecks() {
+    err_t r = ERR_OK;
+    auto connect = [&r] { return hostConnects(&r, g_webListener); };
+    auto passes = [](int n) { while (n--) webPass(); };
+    CHECK(weblink::start(80) && g_webListener);
+    weblink::radioUp();
+
+    g_case = "web: the page, through a send queue that is shorter";
+    tcp_pcb *a = connect();
+    hostSends(a, "GET / HTTP/1.1\r\nHost: x\r\n\r\n");
+    for (int i = 0; i < 40 && !a->gone; ++i) {
+        webPass();
+        CHECK(TCP_SND_BUF - a->snd_buf <= 2 * TCP_MSS);
+        hostAcks(a);
+    }
+    CHECK(has(a, "HTTP/1.1 200 OK") && has(a, "Content-Encoding: gzip"));
+    CHECK(content(a) == std::string((const char *)kWebPage, kWebPageLen));
+
+    g_case = "web: commands in pieces, replies, errors of their own";
+    a = connect();
+    const std::string req = post("OUTP ON\nOUTP?\nFOO\n:SYST:ERR?");  // no end of line at the end
+    for (size_t i = 0; i < req.size(); i += 7) {
+        CHECK(!g_armed);
+        hostSends(a, req.substr(i, 7));
+        if (i + 7 < req.size()) webPass();
+    }
+    passes(3);
+    CHECK(g_armed && content(a) == "1\r\n-113,\"Undefined header;FOO\"\r\n");
+    a = connect();
+    hostSends(a, post("FOO\nSYST:ECHO ON\nOUTP O"));  // leaves an error, the echo and a part of a command
+    passes(3);
+    a = connect();
+    hostSends(a, post("N\n:SYST:ERR?\n:SYST:ERR?\nFREQ 1000\n"));
+    passes(3);
+    CHECK(content(a) == "-113,\"Undefined header;N\"\r\n0,\"No error\"\r\n");
+
+    g_case = "web: DISARM, then a reset, before the loop reads";
+    a = connect();
+    hostSends(a, post("DISARM"));
+    hostResets(a);
+    CHECK(g_armed);
+    passes(3);
+    CHECK(!g_armed);
+
+    g_case = "web: requests that must not run";
+    for (const char *own : {"192.168.8.155:80", "piebv.local", "PiEBV", "piebv.local:80", "[fe80::1]"}) {
+        a = connect();
+        hostSends(a, post("OUTP?", "X-PiEBV: 1\r\n", own));
+        passes(3);
+        CHECK(content(a) == "0\r\n");
+    }
+    for (const std::string &bad : {post("OUTP ON", ""), post("OUTP ON", "X-PiEBV: 1\r\n", "evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "192.168.8.155.evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "piebv.local.evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "piebvx"), post("OUTP ON", "X-PiEBV: 1\r\n", ""),
+                                   std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\nContent-Length: 7\r\n\r\nOUTP ON"),
+                                   post("OUTP ON", "Origin: http://evil\r\nX-Other: X-PiEBV: 1\r\n"),
+                                   std::string("GET /scpi?OUTP ON HTTP/1.1\r\nX-PiEBV: 1\r\n\r\n"),
+                                   std::string("OPTIONS /scpi HTTP/1.1\r\n\r\n"),
+                                   std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\n\r\nOUTP ON\n"),
+                                   std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\nContent-Length: 4294967295\r\n\r\nOUTP ON\n"),
+                                   std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\nContent-Length: -1\r\n\r\nOUTP ON\n"),
+                                   std::string(5000, 'x')}) {
+        a = connect();
+        hostSends(a, bad);
+        passes(3);
+        CHECK(!g_armed && has(a, "HTTP/1.1 4") && content(a) != "BAD" && !has(a, "Access-Control"));
+    }
+    a = connect();  // incomplete: ends with the connection
+    hostSends(a, "POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\nContent-Length: 20\r\n\r\nOUTP ON\n");
+    webPass();
+    hostCloses(a);
+    passes(2);
+    CHECK(!g_armed && a->gone);
+
+    g_case = "web: replies longer than the buffer";
+    std::string many;
+    for (int i = 0; i < 200; ++i) many += ":DIAG:HARD?;*IDN?\n";
+    a = connect();
+    hooksLongIdn = true;
+    hostSends(a, post(many.substr(0, 2700)));
+    passes(40);
+    hooksLongIdn = false;
+    CHECK(has(a, "HTTP/1.1 500") && content(a) != "BAD");
+
+    g_case = "web: connections without a request, and more than the limit";
+    tcp_pcb *idle[4];
+    for (tcp_pcb *&p : idle) p = connect();
+    CHECK(r == ERR_OK && !idle[3]->gone);  // a silent one gave way
+    int alive = 0;
+    for (tcp_pcb *p : idle) alive += !p->gone;
+    CHECK(alive == 3);
+    fake_advance_us(6000000);
+    webPass();
+    for (tcp_pcb *p : idle) CHECK(p->gone);
+    for (tcp_pcb *&p : idle) {
+        p = connect();
+        hostSends(p, "POST /scpi");
+    }
+    CHECK(r == ERR_ABRT && idle[3]->aborted && !idle[0]->gone);
+    fake_advance_us(6000000);
+    webPass();
+
+    g_case = "web: no memory in lwIP, then a host that takes nothing";
+    a = connect();
+    hostSends(a, post("OUTP?"));
+    g_writeFails = true;
+    const uint64_t t0 = g_nowUs;
+    passes(5);
+    CHECK(!a->gone && g_nowUs - t0 < 10000);
+    g_writeFails = false;
+    passes(1);
+    CHECK(content(a) == "0\r\n");
+    a = connect();
+    hostSends(a, "GET / HTTP/1.1\r\n\r\n");
+    passes(5);
+    CHECK(!a->gone);
+    fake_advance_us(6000000);
+    webPass();
+    CHECK(a->aborted);
+
+    g_case = "web: radio fault and radio off";
+    a = connect();
+    hostSends(a, post("OUTP ON"));
+    weblink::radioDown(false);
+    passes(3);
+    CHECK(!g_armed && a->aborted);
+    connect();
+    CHECK(r == ERR_ABRT);
+    weblink::radioUp();
+    g_armed = true;
+    a = connect();
+    hostSends(a, post("DISARM"));
+    weblink::radioDown(true);
+    passes(3);
+    CHECK(!g_armed && a->aborted);
+
+    g_case = "web: a host on the USB cable, radio off";
+    g_usbInput = true;
+    a = connect();
+    hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));  // the hook calls radioDown(false)
+    passes(3);
+    CHECK(content(a) == "0,\"No error\"\r\n");
+    g_usbInput = false;
+    weblink::radioUp();
+    a = connect();
+    hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));
+    passes(3);
+    CHECK(content(a).compare(0, 5, "-203,") == 0);
 }
 
 static bool linkHasHost() {
@@ -301,6 +515,16 @@ int main() {
         ++wifiSets;
         *notSaved = nullptr;
         return nullptr;
+    };
+    hooks.wifiGet = [](WifiConfig *c) { *c = WifiConfig{}; };
+    hooks.wifiSet = [](const WifiConfig &, const char **notSaved) -> const char * {
+        *notSaved = nullptr;
+        weblink::radioDown(false);
+        return nullptr;
+    };
+    hooks.systemInfo = [](SystemInfo *s) { *s = SystemInfo{}; };
+    hooks.identity = [](Identity *id) {
+        *id = {"model", hooksLongIdn ? "serial-serial-serial-serial-serial-serial" : "0", "firmware"};
     };
     CHECK(g_protocol.begin(&g_params, hooks) == nullptr);
     CHECK(tcplink::start(4242));
@@ -336,6 +560,26 @@ int main() {
         CHECK(w->out == "-203,\"Command protected;the Wi-Fi set-up changes only from the Pico USB port\"\r\n0\r\n");
         CHECK(wifiSets == 0);
         hostCloses(w);
+        loopPass();
+        loopPass();
+        CHECK(!linkHasHost());
+    }
+
+    g_case = "a browser on the command port";
+    for (const char *method : {"POST", "GET", "HEAD"}) {
+        tcp_pcb *b = hostConnects();
+        CHECK(hostSends(b, std::string(method) + " / HTTP/1.1\r\nHost: 192.168.8.155:4242\r\n\r\nOUTP ON\n") == ERR_ABRT);
+        loopPass();
+        loopPass();
+        CHECK(b->aborted && !g_armed && !linkHasHost());
+    }
+    {
+        tcp_pcb *b = hostConnects();  // not at the start of a connection: text as any other
+        hostSends(b, "OUTP?\n");
+        hostSends(b, "POST\nOUTP?\n");
+        loopPass();
+        CHECK(!b->aborted && b->out.compare(0, 3, "0\r\n") == 0);
+        hostCloses(b);
         loopPass();
         loopPass();
         CHECK(!linkHasHost());
@@ -510,6 +754,9 @@ int main() {
     CHECK(k->out == "0\r\n" && !g_armed);
     tcplink::stop(false);
     tcplink::stop(true);  // twice is harmless
+
+    webChecks();
+    dhcpChecks();
 
     CHECK(LWIPMutex::depth == 0 && g_pbufsLive == 0);
     if (g_failures) {

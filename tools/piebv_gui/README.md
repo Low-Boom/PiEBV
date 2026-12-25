@@ -13,6 +13,9 @@ the serial commands do, and draws the timing of one PIV pulse pair above the set
 - **One server, many tabs.** The server owns the serial port, and any number of browser tabs can
   share it.
 
+The board can also serve this page itself, without Python: see
+[Control page of the board](../../docs/CONNECTING.md#control-page-of-the-board).
+
 ## Running
 
 Needs Python 3.8 or newer. For a real board you also need pyserial:
@@ -47,7 +50,7 @@ never uses 1200 baud, which would reboot the Pico into its bootloader.
 |---|---|
 | Header | Device list, with PiEBV boards marked; **↻** rescans. **Connect**/**Disconnect**. The board's identity (from `*IDN?`) and, under it, a system line: clock, why it last restarted, crash restarts (watchdog), the watchdog timeout and reply bytes dropped (from the `:DIAG:` queries). A crash restart or dropped replies is flagged ⚠. A board restart that the GUI sees is flagged too: see [Board restarts](#board-restarts). Then the theme button, the **ARMED** indicator and **DISARM**. |
 | Arming | A short strip above the charts: **ARM** and **DISARM**, with the firmware's arming state (`:OUTP?`), the start hold-off (`:OUTP:PEND?`), the hardware status (`:DIAG:HARD?`) and the camera sync clock (`:SOUR:SYNC:FREQ?`). |
-| Timing chart | One pulse pair, with Laser 1, Laser 2, the camera trigger (the marker, or the copy of the CH1 pulse) and pixel reset on a common time axis. (The sync clock runs continuously, so it is not drawn.) Time 0 is the CH1 rising edge. **Pulses** zooms to the two laser pulses. **Pulses + Reset Window** also shows the window of `:PIX:LEAD` and `:PIX:LAG`. Hover for the level of every signal at that instant. |
+| Timing chart | One pulse pair, with Laser 1, Laser 2, the camera trigger (the marker, or the copy of the CH1 pulse) and pixel reset on a common time axis. (The sync clock runs continuously, so it is not drawn.) Time 0 is the CH1 rising edge. **Pulses** zooms to the two laser pulses. **Pulses + Reset Window** also shows the window of `:PIX:LEAD` and `:PIX:LAG`. Hover for the level of every signal at that instant. While DISARMED, the laser and camera trigger traces are faint: these outputs (and Sync Out) are LOW, and the chart shows the timing that ARM will give. |
 | Sequence chart | Three consecutive pairs, with the marker and the pixel-reset gate between pairs. |
 | Edge table | Every edge's realized time after CH1, in ns and in PIO cycles (6.667 ns at 150 MHz, 3.333 ns at 300 MHz with the clock jumper). |
 | Timing settings | Pair rate (`:FREQ`), pulse width (`:PULS:WIDT`), Δt (`:PULS:DOUB:DEL`), outputs split or combined (`:OUTP:COMB`), the camera marker width (`:MARK:WIDT`), what the camera trigger and Sync Out (J12) carry (`:OUTP:TRIG:SOUR`: the marker, or a copy of the CH1 pulse), and the offset of J12 to the camera trigger (`:OUTP:EXTS:OFFS`, −53.333 to +53.333 ns at 150 MHz), with one **Apply**. Type the offset in ns, with a sign and with decimals if you have them (`-11.4`): the page sends the digits as typed, and the board rounds the value one time, to the nearest clock cycle. The offset is a calibration of the board: the board stores it in flash and refuses a change while ARMED. If the board cannot store it (300 MHz clock, or the simulator), the field shows the warning 101 and the offset is in use until power-off. The line below the field also shows if the flash holds the offset (`stored in flash` or `not in flash`, from `:OUTP:EXTS:STOR?`). **Calibrate Sync Out** below the field sends `:OUTP:EXTS:CAL?`: the board (Rev 3, with the 15 V charger connected) measures the time from the camera trigger to Sync Out and sets the offset. The page then shows the measured value, the offset that the board set and the remaining offset, or the error of the board (for example `no Sync Out pulse: 15 V supply missing?`). The button is disabled while ARMED. The calibration takes approximately 0.2 s, and the cameras get trigger pulses during this time. The measured value is at the board, without the cables, and its accuracy is a design estimate until it is measured on hardware. You can type a value of your own in the field at any time. The GUI reads these settings with each status poll, so it needs the present firmware for board Rev 3 (earlier firmware does not have the commands). The 1 MHz camera sync clock is fixed by the firmware and is not an adjustable setting. |
@@ -223,6 +226,7 @@ DISARMED. In the *Network (Wi-Fi)* card:
 | `piebv_gui.py` | Web server: static files plus the JSON API below. Start here. |
 | `piebv_device.py` | Device link: serial/URL and simulator transports, a thread-safe SCPI client (`PiEBV`) and the status read-out. Usable on its own from Python. |
 | `static/index.html`, `static/style.css`, `static/app.js` | The page. No build step and no external libraries; it works offline. |
+| `static/board.js` | Only for the page that the board serves: the part of `piebv_device.py` that the page needs, in the browser. A change of the settings or the status messages in `piebv_device.py` must be made here too. |
 
 JSON API (same origin, used by the page):
 

@@ -77,7 +77,7 @@ The README gives the overview. The pages below give the detail.
 | **Laser 1** (CH1) | BNC J7 | Trigger for the first laser driver: a 5 V pulse (with J18 set to match the input), of the set pulse width (`:PULS:WIDT`), at the set frequency (`:FREQ`) |
 | **Laser 2** (CH2) | BNC J8 | Trigger for the second laser driver: the same pulse, starting exactly the set delay (`:PULS:DOUB:DEL`) after Laser 1 |
 | **Sync** | Camera ports J1–J6 | A steady 1 MHz clock that all six cameras keep time by |
-| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
+| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse, only while armed. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
 | **Pixel reset** | Camera ports J1–J6 | Holds the camera sensors blank between flash pairs. Controlled only by PiEBV (`:PIX:GATE`) |
 | **External Sync Out** | BNC J12 | The same pulse as the camera trigger (the marker, or the Laser 1 copy) for other equipment, earlier or later by the calibrated offset (`:OUTP:EXTS:OFFS`): a 5 V pulse, with J21 set to match the input. The board calibrates the offset itself (`:OUTP:EXTS:CAL?`). |
 
@@ -245,14 +245,15 @@ or WPA2 with a shared passphrase). Set it up one time over USB, with the lasers 
 :SYST:COMM:WLAN:LINK?;IPAD?      ->  CONNECTED,"";"192.168.1.37"
 ```
 
-Then connect to the address that `:SYST:COMM:WLAN:IPAD?` gives, for example
-`python tools/piebv_gui/piebv_gui.py --connect socket://192.168.1.37:4242`. The web GUI has a card
-for the same set-up.
+Then open `http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives) in a browser: the
+board serves its own control page. With the Pico's USB cable connected, the same page is at
+`http://192.168.242.1/`, also without Wi-Fi, and it has a card for this set-up. Scripts use TCP
+port 4242 (`socket://192.168.1.37:4242`).
 
 - The network link has **no password and no encryption**: each computer that can reach the board
   can arm the lasers. Use it only on a network that you control.
 - A lost network link does not disarm.
-- The link has not been tested on a board.
+- The link was tested on one board. Its `DISARM` delays were not measured.
 
 The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#network-wi-fi).
 
@@ -263,10 +264,10 @@ The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#networ
 | `:FREQ <f>`, `:FREQ?` | Hz | 1000 | How many pulse pairs per second |
 | `:PULS:WIDT <t>`, `:PULS:WIDT?` | s | 100 ns | Length of both laser pulses |
 | `:PULS:DOUB:DEL <t>`, `:PULS:DOUB:DEL?` | s | 10 µs | Time from the start of the Laser 1 pulse to the start of the Laser 2 pulse. `0` makes them start together. |
-| `:OUTP ON` | – | disarmed | Allow the laser pulses (arm) |
+| `:OUTP ON` | – | disarmed | Allow the laser pulses (arm). The camera trigger and J12 also carry pulses only while armed. |
 | `DISARM` | – | – | Stop the laser pulses at once; recognised anywhere in what you type. `:OUTP OFF` also disarms. |
 | `:OUTP?` | – | – | The arm state: `0` or `1` |
-| `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry. `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair, also while disarmed. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair), only while armed. |
+| `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry while armed (while disarmed both are LOW). `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair). |
 | `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. The firmware rounds the value one time, to the nearest clock cycle (decimals are permitted: `-11.4 NS`). Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in a flash sector of its own, and `*RST` keeps it. Set it while disarmed. |
 | `:OUTP:EXTS:CAL?`, `:OUTP:EXTS:CAL` | – | – | Self-calibration of the J12 offset (Rev 3 board, with the 15 V charger connected, while disarmed). The board measures the time from the camera trigger to J12 and sets `:OUTP:EXTS:OFFS` to the opposite value. The query returns `<code>,<measured>,<offset>,<remaining>`; code `0` = done. It takes approximately 0.2 s, and the cameras get trigger pulses during this time. The accuracy is a design estimate: it is not yet measured on a board. |
 | `:OUTP:EXTS:STOR?` | – | – | `1` if the flash holds the J12 offset that is in use; `0` if it holds none (a board that was not calibrated) or a different one. |
@@ -293,10 +294,10 @@ does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Path | Contents |
 |---|---|
-| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
+| `src/` | Firmware: `main.cpp` (start-up, arming, crash watchdog), `protocol.*` (SCPI commands, on USB and on the network link), `net_link.*` (Wi-Fi link of a Pico 2 W), `tcp_link.*` (its TCP server), `web_link.*` (its web server), `usb_net.*` and `dhcp_reply.h` (the network on the USB cable), `wifi_config.h` (Wi-Fi set-up values and flash record), `cal_store.*` (J12 offset in its own flash sector), `extsync_cal.h` (J12 self-calibration: measurement set and fit), `pulse_timing.h` (timing maths and checks), `pio_pulse.*` (PIO programs), `sync_clock.*` (1 MHz SYNC clock), `clock_mode.*` (clock jumper: 150 or 300 MHz at boot), `laser_gate.*` (laser output gate), `board.h` (pin map) |
 | `platformio.ini` | Build configuration (`pico2w` and `pico2` builds) |
 | `tools/piebv_example.py` | Python example script |
-| `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser |
+| `tools/piebv_gui/` | Web GUI: settings, timing chart and console in the browser. `tools/web_page.py` packs its page into the firmware. |
 | `tools/piebv_sim/` | Simulator: the firmware's command code built for a computer, for trying the GUI and scripts without a board, and `scpi_check.py`, which checks the SCPI replies |
 | `tools/timing_check/` | Timing checks run on a computer |
 | `tools/cal_check/` | Check of the flash record of the J12 offset (`src/cal_store.h`), run on a computer |

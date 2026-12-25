@@ -21,15 +21,19 @@ overview and the list of all pages are in the [README](../README.md).
   can only see the first one, so `:OUTP?` giving `1` does not by itself mean the outputs are live. The third
   gate (U18) checks that the board's 12 V laser-driver supply is between 10.6 and 13.3 V, which needs
   the 15 V charger.
+- **The camera trigger and J12 run only while ARMED.** To run the cameras without the lasers, open
+  J11 **before** you send `:OUTP ON`. J11 stops only the laser outputs. The firmware gate is then
+  open: J11 holds the lasers off, so do not close it before you send `DISARM`.
 - **Losing the USB link does not disarm.** If the Pico's USB cable is pulled, the PC goes to sleep
   or a script is killed while ARMED, the board keeps running from J17 and the lasers keep pulsing,
   with no way to send `DISARM`. Stop them in hardware: take the J11 shunt off 1-2, or unplug J17.
-- **With Wi-Fi on, arming (`:OUTP ON`) can come from the network.** The network link has no password and no
-  encryption: every computer that can reach the board can arm it. Losing the network link does not
-  disarm. `DISARM` over USB stays available, but the network link can delay it: by design by about
+- **Arming (`:OUTP ON`) can come from the network.** With Wi-Fi on, every computer that can reach the
+  board can arm it: over TCP port 4242, or from the control page that the board serves. On the USB
+  cable, every program on the computer can: over the serial port, or from the same page. There is no
+  password and no encryption. Losing the network link does not disarm. `DISARM` over USB stays available, but the network link can delay it: by design by about
   0.6 s for a slow network host, and by 1 s to 2 s, at most twice, if the radio chip stops
-  answering (a wait above 3 s ends in a watchdog restart, which also disarms). The network link was not yet
-  tested on a board, and these times were not measured. See [Network (Wi-Fi)](CONNECTING.md#network-wi-fi). The link is off until it
+  answering (a wait above 3 s ends in a watchdog restart, which also disarms). These times were not
+  measured on a board. See [Network (Wi-Fi)](CONNECTING.md#network-wi-fi). Wi-Fi is off until it
   is set up over USB.
 - **Before uploading new firmware, send `DISARM`.** The upload restarts the Pico, and a restart in
   the middle of a pulse can stretch that one pulse by an estimated 35–80 ns.

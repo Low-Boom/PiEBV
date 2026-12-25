@@ -129,7 +129,7 @@ The limits of these values are in [Timing](#timing).
 
 | Command | Default | What it does |
 |---|---|---|
-| `:OUTPut[:STATe] ON`, `OFF`, `?` | `OFF` | `ON` arms the laser outputs. `OFF` disarms them. The query returns `1` (armed) or `0`. See [Arming and DISARM](#arming-and-disarm). |
+| `:OUTPut[:STATe] ON`, `OFF`, `?` | `OFF` | `ON` arms the laser outputs. `OFF` disarms them. The camera trigger and J12 also carry pulses only while armed. The query returns `1` (armed) or `0`. See [Arming and DISARM](#arming-and-disarm). |
 | `:ABORt` | – | Disarms, the same as `:OUTP OFF`. No query form. |
 | `:OUTPut:PENDing?` | – | Time in seconds until the laser pulses start after an arming (the hold-off). `0.000000000E+00` = no start is pending. |
 | `:OUTPut:COMBine ON`, `OFF`, `?` | `OFF` | `OFF`: Laser 1 gets the CH1 pulse, Laser 2 the CH2 pulse. `ON`: **both** outputs get **both** pulses. Change it only while disarmed. See [Combined mode](#combined-mode). |
@@ -139,7 +139,7 @@ The limits of these values are in [Timing](#timing).
 
 | Command | Unit | Default | What it sets or returns |
 |---|---|---|---|
-| `:OUTPut:TRIGger:SOURce MARKer`, `CH1`, `?` | – | `MARK` | What the camera trigger lines and External Sync Out (J12) carry: `MARKer` the marker, `CH1` a copy of the Laser 1 pulse (only while armed). The query returns `MARK` or `CH1`. Not stored: each start and `*RST` set `MARK`. |
+| `:OUTPut:TRIGger:SOURce MARKer`, `CH1`, `?` | – | `MARK` | What the camera trigger lines and External Sync Out (J12) carry while armed: `MARKer` the marker, `CH1` a copy of the Laser 1 pulse. The query returns `MARK` or `CH1`. Not stored: each start and `*RST` set `MARK`. |
 | `:OUTPut:EXTSync:OFFSet <t>`, `...?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. Rounded one time, to the nearest step; decimals are permitted (`-11.4 NS`). Range ±8 steps (±53.333 ns). Change it only while disarmed. Stored in flash, in a sector of its own: a restart and `*RST` do not change it. |
 | `:OUTPut:EXTSync:CALibrate`, `...?` | – | – | Rev 3 board: the board measures the time from the camera trigger to J12 and sets `:OUTP:EXTS:OFFS` to the opposite value (see [External Sync Out calibration](#external-sync-out-calibration)). Both forms do the calibration. The query returns `<code>,<measured>,<offset>,<remaining>`; code `0` = done. Only while disarmed. It needs the 15 V supply. |
 | `:OUTPut:EXTSync:STORed?` | – | – | `1` if the flash holds an External Sync Out offset and this offset is in use. `0` if the flash holds no offset (a board that was not calibrated), or holds a different one. |
@@ -294,9 +294,12 @@ DISARM
   slowly, or not at all, can delay it by up to about 0.55 s (about 1.2 s if the hosts of both
   links, USB and network, are slow). These times are from tests on a computer. They were not
   measured on a board. A radio fault can add more: see [the network limits](CONNECTING.md#limits).
-- While disarmed, **the sync clock and the marker keep running**, so the cameras stay
-  synchronized. The laser outputs are held at 0 V. (With `:OUTP:TRIG:SOUR CH1` the camera
-  trigger and J12 carry no pulses while disarmed.)
+- While disarmed, **the sync clock keeps running**, so the cameras stay synchronized. The laser
+  outputs, the camera trigger and J12 are held at 0 V. The one exception is the
+  [External Sync Out calibration](#external-sync-out-calibration), which puts its own pulses on
+  the camera trigger and J12.
+- **To trigger the cameras without the lasers,** open J11 first, then send `:OUTP ON`. J11 stops
+  only the laser outputs.
 - `*RST` also disarms.
 
 ## Echo for terminals
@@ -320,7 +323,7 @@ in a terminal:
 :FREQ 15                   ->  OK :FREQ 1.500000000E+01 (15.000 Hz, period 10000000 cyc)
 :OUTP:COMB ON              ->  OK :OUTP:COMB 1 (CH1 + CH2 on LASER 1 and LASER 2)
 :OUTP:TRIG:SOUR CH1        ->  OK :OUTP:TRIG:SOUR CH1 (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)
-:OUTP:TRIG:SOUR MARK       ->  OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, also while disarmed)
+:OUTP:TRIG:SOUR MARK       ->  OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, only while armed)
 :OUTP:EXTS:OFFS -10 NS     ->  OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)
 :PIX:GATE ARM              ->  OK :PIX:GATE ARM (pixels reset between pulse pairs while armed)
 :OUTP ON                   ->  OK :OUTP 1 (laser pulses start after a 999871 us hold-off)
@@ -451,10 +454,10 @@ times.
 
 `:OUTP:TRIG:SOUR` sets what the camera trigger lines and J12 carry:
 
-| Setting | Default | The camera trigger and J12 carry | While disarmed | Rev 2 board |
-|---|---|---|---|---|
-| `:OUTP:TRIG:SOUR MARKer` | ✓ | The marker: one pulse of MARKERWIDTH for each pulse pair. It starts with the Laser 1 pulse. | The marker runs | J10 on 2-3 |
-| `:OUTP:TRIG:SOUR CH1` | | A copy of the Laser 1 pulse: the same start, the same width (WIDTH), one pulse for each pulse pair | 0 V | J10 on 1-2 |
+| Setting | Default | The camera trigger and J12 carry | Rev 2 board |
+|---|---|---|---|
+| `:OUTP:TRIG:SOUR MARKer` | ✓ | The marker: one pulse of MARKERWIDTH for each pulse pair. It starts with the Laser 1 pulse. | J10 on 2-3 |
+| `:OUTP:TRIG:SOUR CH1` | | A copy of the Laser 1 pulse: the same start, the same width (WIDTH), one pulse for each pulse pair | J10 on 1-2 |
 
 ```
 :OUTP:TRIG:SOUR?          ->  MARK
@@ -464,8 +467,8 @@ times.
 ```
 
 - **The setting is not stored.** Each start and `*RST` set `MARK`.
-- With `CH1`, the pulses run only while the laser outputs carry pulses: armed, and after the
-  hold-off. `DISARM` stops them.
+- With both settings, the pulses run only while the laser outputs carry pulses: armed, and after
+  the hold-off. `DISARM` stops them, and both outputs are at 0 V while disarmed.
 - With `CH1`, the cameras get a pulse of WIDTH. The Prophesee sensors need a trigger pulse of
   500 ns or more. The firmware does not check this: set a WIDTH of 500 ns or more.
 - With `CH1`, MARKERWIDTH is not used and its limits are not checked. A change back to `MARK` is
@@ -601,14 +604,16 @@ does the same calibration and gives no reply. With the echo on, it gives one lin
    (427 ns; 213 ns at 300 MHz), 24 steps wide. It does this 17 times, with the J12 offset from
    −8 to +8 steps. For each offset it waits 10 ms and then measures the detector voltage (the
    mean of 512 ADC samples).
-3. It starts your pulse train again, with all your settings. It does this also after a failure.
+3. It loads all your settings again, and the camera trigger and J12 go back to 0 V (the board is
+   disarmed). It does this also after a failure.
 4. It calculates the time from the camera trigger to J12. If the result is good, it sets the
    offset to the opposite value, as `:OUTP:EXTS:OFFS` does, with the same rules for the flash.
    If the result is not good, it changes nothing and stores nothing.
 
 The command takes approximately 0.2 s. During this time the board does not read commands.
 
-> **The cameras get trigger pulses during the calibration.** For approximately 0.2 s the camera
+> **The cameras get trigger pulses during the calibration,** although the board is disarmed. This
+> is the only such case. For approximately 0.2 s the camera
 > trigger lines carry pulses at 2.3 MHz (4.7 MHz at 300 MHz). Each camera that records at this
 > time puts trigger events in its data. Do the calibration before a measurement, not during
 > one. J12 carries the same pulses: disconnect a device on J12 if these pulses can cause

@@ -102,15 +102,19 @@ driver (U19), and two settings do what J10 did on Rev 2.
 **`:OUTP:TRIG:SOUR MARKer | CH1`** (TRIGSOURCE; default `MARK`; `*RST` sets `MARK`; not stored in
 flash) sets what the camera trigger carries:
 
-| Source | Pulse on GP11 | While DISARMED | Rev 2 equivalent |
-|---|---|---|---|
-| `MARK` | MARKERWIDTH wide, with every pulse pair, rising with CH1 | Runs | J10 on 2-3 |
-| `CH1` | A copy of the CH1 pulse: same rise, WIDTH wide, one per pulse pair | LOW | J10 on 1-2 |
+| Source | Pulse on GP11 | Rev 2 equivalent |
+|---|---|---|
+| `MARK` | MARKERWIDTH wide, with every pulse pair, rising with CH1 | J10 on 2-3 |
+| `CH1` | A copy of the CH1 pulse: same rise, WIDTH wide, one per pulse pair | J10 on 1-2 |
 
-- As the CH1 copy the trigger state machine is loaded with CH1's own numbers, so it rises on the
-  same clock cycle as CH1 at the Pico pins. It runs only while the laser pins carry pulses (ARMED,
-  after the restart hold-off). `DISARM` closes the laser gate first and then stops the trigger; a
-  trigger pulse in progress ends at most a few cycles late.
+- **With both sources the trigger runs only while the laser pins carry pulses** (ARMED, after the
+  restart hold-off; `pulseOutputRuns()` in `src/pulse_timing.h`). Otherwise GP11 and GP9 are LOW.
+  `DISARM` closes the laser gate first and then stops the trigger and J12; a pulse in progress is
+  cut short there, and ends at most a few cycles after the stop. The one exception is the
+  [self-calibration of the offset](#self-calibration-of-the-offset), which puts its own pulses on
+  both pins while DISARMED.
+- As the CH1 copy the trigger state machine is loaded with CH1's own numbers. With both sources it
+  rises on the same clock cycle as CH1 at the Pico pins.
 - Prophesee cameras need a trigger of 500 ns or more. With `CH1` that is WIDTH ≥ 500 ns; the
   firmware does not check it.
 - A change of the source restarts the pulse train (while ARMED: through the restart hold-off).
@@ -247,7 +251,7 @@ ADC gain or for V0.
 
 | Item | Value | Reason |
 |---|---|---|
-| Trigger source | MARKer | The trigger and J12 run while DISARMED |
+| Trigger source | MARKer | The pulse width is then a setting of its own. The calibration starts the trigger and J12 itself, while DISARMED |
 | Period | 64 cycles (427 ns; 213 ns at 300 MHz) | A short period gives a large slope: VCAM × 2 / 64 for each cycle, 103 mV at 3.3 V and 56 mV at 1.8 V |
 | Trigger and J12 width | 24 cycles (160 ns; 80 ns at 300 MHz) | The XOR pulses of the two edges stay apart for \|x\| < 24 cycles. J12 has a duty of 37.5 % (the limit for R30 is 50 %). |
 | Offsets | −8 to +8 cycles, 17 points | The full range of `:OUTP:EXTS:OFFS` |
@@ -267,7 +271,8 @@ ADC gain or for V0.
 3. It waits 10 ms for the filter (15 ms for the first point), with the watchdog fed. Then it
    reads ADC0 512 times (2 µs for each sample) and uses the mean.
 4. After the last point, **and after each failure in the sweep**, it calls
-   `restartPulses(g_rt, false)`: this loads and starts the user's pulse train again. The user's
+   `restartPulses(g_rt, false)`: this loads the user's pulse train again and leaves the trigger
+   and J12 LOW, as always while DISARMED. The user's
    parameters are never changed during the sweep, so nothing has to be copied back.
 5. `extSyncCalFit()` calculates the lowest point of the V shape. If the fit is good, the firmware
    sets the offset to −(D + `kExtSyncCalBiasFs`) through `setExtSyncOffset()`: the same checks
@@ -378,10 +383,10 @@ laser timing.
 - **The firmware starts DISARMED.** An early start-up hook (`src/laser_gate.cpp`, `.preinit_array`
   priority 00110) drives GP12/GP13 LOW right after the chip's peripheral reset, before clock setup,
   USB, the Pico 2 W's radio-chip initialisation and `setup()`. They stay LOW until the host sends
-  `:OUTP ON` (over USB, or over the network link if it is set up). SYNC and the marker (camera trigger and J12) start as soon as `setup()` applies the defaults, and keep running
+  `:OUTP ON` (over USB, or over the network link if it is set up). The camera trigger and J12 stay LOW in the same way. SYNC starts in `setup()` and keeps running
   while DISARMED. A second hook (`src/clock_mode.cpp`, priority 00700, after the clock setup) reads
   the [clock jumper](#clock-jumper-j20-300-mhz-overclock); the laser pins are already LOW then.
-- **`:OUTP ON`** (arming) restarts CH1, CH2, the camera trigger and J12 together, so the first
+- **`:OUTP ON`** (arming) starts CH1, CH2, the camera trigger and J12 together, so the first
   laser pulse is full width and in step. The command ends at once; the pulses begin after a **restart
   hold-off** of one pulse period (the longer of the old and new periods, ≤ 1 s), counted from when
   the laser pins last carried pulses. Changing pulse settings while armed goes through the same

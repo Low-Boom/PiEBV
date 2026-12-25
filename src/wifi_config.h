@@ -18,6 +18,7 @@ constexpr size_t kWifiSsidMax = 32;      // IEEE 802.11: an SSID is 1 to 32 byte
 constexpr size_t kWifiPassMin = 8;       // WPA2 passphrase: 8 to 63 characters
 constexpr size_t kWifiPassMax = 63;
 constexpr uint16_t kNetPort = 4242;      // TCP port of the command link
+constexpr uint16_t kHttpPort = 80;       // TCP port of the control page
 constexpr char kNetHostname[] = "piebv"; // DHCP host name and mDNS name (piebv.local)
 
 struct WifiConfig {

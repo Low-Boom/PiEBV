@@ -324,7 +324,7 @@ check("echo", run("SYST:ECHO ON", "PULS:DOUB:DEL 1003NS", "FOO", "SYST:ECHO OFF"
 check("echo of the trigger source and the offset",
       run("SYST:ECHO ON", "OUTP:TRIG:SOUR CH1", "OUTP:TRIG:SOUR MARK", "OUTP:EXTS:OFFS -10 NS"),
       ["OK :SYST:ECHO 1", "OK :OUTP:TRIG:SOUR CH1 (camera trigger and Sync Out: a copy of the CH1 pulse, only while armed)",
-       "OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, also while disarmed)",
+       "OK :OUTP:TRIG:SOUR MARK (camera trigger and Sync Out: the marker, only while armed)",
        "OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, not stored)",
        'ERR 101,"Set-up not stored;simulator: nothing is stored"'])
 check("echo query", run("SYST:ECHO?", "SYST:ECHO 1;ECHO?"), ["0", "OK :SYST:ECHO 1", "1"])

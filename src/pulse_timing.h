@@ -56,13 +56,14 @@
 //
 // Camera trigger source (OUTPut:TRIGger:SOURce, TRIGSOURCE). Board Rev 3 has no trigger
 // jumper: GP11 drives the camera trigger buffers, and the firmware chooses what it carries.
-//   MARKer (0): a pulse of MARKERWIDTH with every pulse pair, rising with CH1. It runs
-//               also while DISARMED.
+//   MARKer (0): a pulse of MARKERWIDTH with every pulse pair, rising with CH1.
 //   CH1    (1): a copy of the CH1 laser pulse: same rise, WIDTH wide, one per pulse pair
-//               (also with COMBINE on). It runs only while the laser pads carry pulses
-//               (ARMED and past the restart hold-off); otherwise the pin is LOW.
+//               (also with COMBINE on).
 //               MARKERWIDTH is then not used and not checked. J12's duty is <= 50 %
 //               from the pulse-pair rule (2 x WIDTH <= 1/FREQ - DELAY).
+// Both run only while the laser pads carry pulses (ARMED and past the restart hold-off);
+// otherwise the pin is LOW. The one exception is the J12 self-calibration (extsync_cal.h):
+// it puts its own pulses on the trigger and on J12 while DISARMED.
 //
 // Pixel-reset gate (PIXel:GATE ARMed / ALWays): a fourth state machine runs the same pulse
 // program on GP16, whose output is INVERTED in the GPIO block, so its "pulse" is the
@@ -492,16 +493,16 @@ inline PulseCycles pulseOutputCycles(const RealizedTiming &rt, PulseOutput out) 
 
 // True if the state machine of `out` runs in a pulse train of `rt`. lasersLive: the laser
 // pads carry the train (ARMED, restart hold-off over). CH1 and CH2 always run (behind
-// the closed laser gate while not live). The trigger and External Sync Out run always
-// as the marker, and only with live lasers as the CH1 copy. The pixel-reset gate runs
-// always under PIXGATE 2 and only with live lasers under PIXGATE 1. A channel that does
-// not run is halted with its output latch LOW.
+// the closed laser gate while not live). The trigger and External Sync Out run only with
+// live lasers, for both trigger sources. The pixel-reset gate runs always under PIXGATE 2
+// and only with live lasers under PIXGATE 1. A channel that does not run is halted with
+// its output latch LOW.
 inline bool pulseOutputRuns(const RealizedTiming &rt, PulseOutput out, bool lasersLive) {
     switch (out) {
         case PulseOutput::Ch1:
         case PulseOutput::Ch2: return true;
         case PulseOutput::Trigger:
-        case PulseOutput::ExtSync: return rt.trigSource == 0 || lasersLive;
+        case PulseOutput::ExtSync: return lasersLive;
         case PulseOutput::PixGate: return rt.pixGate == 2 || (rt.pixGate == 1 && lasersLive);
     }
     return false;

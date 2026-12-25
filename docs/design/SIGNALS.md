@@ -43,9 +43,10 @@ Rev 3 has no trigger jumper. The firmware sets the source of the camera trigger 
   has its own `MARKERWIDTH`.
 - **`CH1`:** the cameras are triggered by a copy of the CH1 laser pulse, which the firmware makes
   on GP11: one pulse for each pulse pair, also with `:OUTP:COMB ON`. Prophesee specifies a
-  500 ns minimum trigger pulse, so this is only dependable with `WIDTH` ≥ 500 ns. The copy runs
-  only while ARMED, so with the lasers disarmed `CH1` gives the cameras no trigger (use `MARK`,
-  or arm with J11 on 2-3, for camera-only work).
+  500 ns minimum trigger pulse, so this is only dependable with `WIDTH` ≥ 500 ns.
+
+Both run only while ARMED: with the lasers disarmed the cameras get no trigger. For camera-only
+work, open J11 (or put it on 2-3) first, then arm.
 
 **The laser pulse lines carry no trigger load.** `_PULSE_OUT_CH1` goes only to U7 and R17, and
 `_PULSE_OUT_CH2` only to U8 and R18. R17 and R18 are each on a branch of 1.80 mm, and the two
@@ -225,10 +226,10 @@ the camera trigger line.)
 - **Power.** U19's ENA/ENB are on `LASER_PWR_OK` and its VDD on +12V, so J12 is live only with a
   15 V PD charger on J17; on the Pico's USB alone it stays at 0 V. C21 (0.1 µF) sits beside U19 pin 6
   with its own GND via, and C22 (10 µF) is its reservoir, as C9/C10 are for U13.
-- **Not gated by the laser interlock.** Arming and J11 act only on the laser pulses (U7/U8). With
-  the marker as the source, J12 keeps pulsing while the lasers are disarmed, as the camera
-  triggers do. With `CH1` as the source, J12 and the camera triggers pulse only while the firmware
-  is ARMED, also with J11 open.
+- **Gated by the arm state, not by the laser interlock.** J12 and the camera triggers pulse only
+  while the firmware is ARMED, with both trigger sources, also with J11 open: J11 acts only on the
+  laser pulses (U7/U8). The one exception is the [J12 self-calibration](#j12-self-calibration),
+  which puts its own pulses on both while DISARMED.
 - **Timing: the board measures the offset to the cameras and stores the correction.** J12
   follows GP9 through U19, and the camera trigger lines follow GP11 through U5 and U6, so the two
   are offset by a fixed delay that the datasheets don't pin down. `:OUTP:EXTS:OFFS` moves the GP9

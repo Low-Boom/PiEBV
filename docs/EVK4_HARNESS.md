@@ -122,8 +122,9 @@ Do these checks with a multimeter, with the harness disconnected at both ends.
 | P1.1, P1.3, P1.6, P1.8, P1.9, P1.10 to all other pins | open circuit |
 
 Then connect the harness to the board only, fit J22, and measure at P2 with the board powered:
-P2.3 to P2.4 must show a 1 MHz square wave of 0 V to about 3.3 V, and P2.5 to P2.6 the marker
-pulse. Connect the camera after that.
+P2.3 to P2.4 must show a 1 MHz square wave of 0 V to about 3.3 V. The marker runs only while the
+board is ARMED: open J11, so that the lasers stay off, and send `:OUTP ON`. P2.5 to P2.6 must then
+show the marker pulse. Send `DISARM`. Connect the camera after that.
 
 ## Camera settings
 

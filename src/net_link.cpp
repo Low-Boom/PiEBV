@@ -8,9 +8,14 @@
 #include <pico/cyw43_arch.h>
 #include "clock_mode.h"
 #include "tcp_link.h"
+#include "usb_net.h"
+#include "web_link.h"
 #include "hardware/clocks.h"
 #include "hardware/timer.h"
+#include "lwip/apps/mdns.h"
+#include "lwip/apps/mdns_out.h"
 #include "lwip/netif.h"
+#include "lwip/timeouts.h"
 
 namespace {
 
@@ -170,8 +175,18 @@ void radioStop(bool polite) {
         g_radioOff = true;
     }
     tcplink::stop(!polite);  // a failed radio: input that has arrived is still run
+    weblink::radioDown(!polite);
     if (running) {
+        LWIPMutex lock;
         g_radio.end();  // DHCP stop, interface removed (mDNS follows through its callback)
+        // lwIP leaves these mDNS timers of the interface running (up to 30 s), and each
+        // then writes through a null pointer.
+        for (sys_timeout_handler timer :
+             {mdns_multicast_timeout_reset_ipv4, mdns_multicast_probe_timeout_reset_ipv4,
+              mdns_multicast_timeout_25ttl_reset_ipv4, mdns_send_multicast_msg_delayed_ipv4,
+              mdns_send_unicast_msg_delayed_ipv4}) {
+            sys_untimeout(timer, g_radio.getNetIf());
+        }
     }
     g_radioOff = true;
     radioPowerOff();
@@ -206,9 +221,19 @@ const char *radioStart() {
         g_note = "the TCP server did not start";
         return g_note;
     }
+    weblink::radioUp();
     if (!g_mdnsStarted) {  // once: it follows the interface from here on
+        LWIPMutex lock;
         g_mdnsStarted = MDNS.begin(kNetHostname);
         MDNS.addService(kNetHostname, "tcp", kNetPort);
+        MDNS.addService("http", "tcp", kHttpPort);
+        // The core starts mDNS on every interface. Not on USB: a second one could use up
+        // lwIP's timers, and the USB address is fixed.
+        for (netif *n = netif_list; n; n = n->next) {
+            if (n != g_radio.getNetIf()) {
+                mdns_resp_remove_netif(n);
+            }
+        }
     }
     g_lastJoinMs = millis();
     g_lastPollMs = g_lastJoinMs;
@@ -338,6 +363,8 @@ void begin() {
         }
     }
     g_saved = true;
+    usbnet::begin();
+    weblink::start(kHttpPort);
 }
 
 void start(bool allowed) {
@@ -379,7 +406,9 @@ void service() {
         g_lastPollMs = now;
         pollJoin(now);
     }
+    usbnet::service();
     tcplink::service();  // also with the radio off: the last input of a host is still read
+    weblink::service();
 }
 
 int read() {
@@ -396,6 +425,18 @@ void flush() {
 
 ProtocolLink &link() {
     return tcplink::link();
+}
+
+int webRead() {
+    return weblink::read();
+}
+
+bool webInputPending() {
+    return weblink::inputPending();
+}
+
+ProtocolLink &webLink() {
+    return weblink::link();
 }
 
 void netInfo(NetInfo *n) {
@@ -462,6 +503,15 @@ bool inputPending() {
 }
 void flush() {}
 ProtocolLink &link() {
+    return g_link;
+}
+int webRead() {
+    return -1;
+}
+bool webInputPending() {
+    return false;
+}
+ProtocolLink &webLink() {
     return g_link;
 }
 void netInfo(NetInfo *n) {

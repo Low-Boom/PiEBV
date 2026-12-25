@@ -43,7 +43,9 @@ struct tcp_pcb {
     void *unsent = nullptr;
     u16_t snd_buf = TCP_SND_BUF;
     ip_addr_t remote_ip{};
+    u16_t local_port = 0;
     u8_t so_options = 0;
+    int16_t rto = 6, sv = 6;
     uint32_t keep_idle = 0, keep_intvl = 0, keep_cnt = 0;
     // --- callbacks
     void *arg = nullptr;

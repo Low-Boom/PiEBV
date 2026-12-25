@@ -12,7 +12,7 @@ Each check plays the part of the network: hosts that connect, send, close and re
 
 They exist because this part of the firmware cannot be seen in the [simulator](../piebv_sim), and
 because its errors are of a kind that a first test on a board does not show. Run both after any
-change to `src/tcp_link.*` or `src/protocol.*`.
+change to `src/tcp_link.*` or `src/protocol.*`, and `net_check` after a change to `src/web_link.*`.
 
 ## The check against the model (`net_check`)
 
@@ -21,7 +21,7 @@ Any C++17 compiler works. From this directory:
 ```
 g++ -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -DPIEBV_NET_CHECK \
     -I fake -I ../piebv_sim/fake -I ../../src -o net_check \
-    net_check.cpp ../../src/tcp_link.cpp ../../src/protocol.cpp
+    net_check.cpp ../../src/tcp_link.cpp ../../src/web_link.cpp ../../src/protocol.cpp
 ./net_check
 ```
 
@@ -44,6 +44,10 @@ What it checks:
 | lwIP has no memory | The reply waits once (the 250 ms budget) and is dropped. Later replies do not wait. Commands still run. |
 | More input than the buffer, in pieces | Every command is read once, in order, with the window never exceeded |
 | Radio fault with input waiting | Input that has arrived still runs (`DISARM`). While stopped, a new connection is reset. |
+| A browser on the command port | A connection that starts as an HTTP request is reset, none of its lines runs, and the link is free |
+| Web server (`src/web_link.cpp`) | The page and the replies are complete. Requests in pieces run. Requests without the header, with the name of another site as `Host`, too long, or incomplete do not. `DISARM` acts also when the host resets. Limits, time-outs, no memory, stop and start. |
+| Web server, host on the USB cable | Works with the radio off, may change the Wi-Fi set-up, and stays connected while the radio goes off. A Wi-Fi host may not change it. |
+| DHCP server of the USB link (`src/dhcp_reply.h`) | Offer, acknowledge and refuse; no gateway and no DNS server; a message that is cut off gets no answer. |
 | Stop with a host connected, then start | The connection is reset, nothing of its input is left, and a new start works |
 
 In every case the model also fails the check when the code:
