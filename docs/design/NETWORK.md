@@ -6,6 +6,15 @@ To *use* the link, see [Network (Wi-Fi)](../CONNECTING.md#network-wi-fi) and the
 [Wi-Fi commands](../COMMANDS.md#wi-fi-set-up).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
+**Contents:** [Decisions](#decisions) · [Structure](#structure) ·
+[Rules that the link must keep](#rules-that-the-link-must-keep) · [Radio](#radio) · [TCP link](#tcp-link) ·
+[Web server](#web-server) · [USB network](#usb-network) · [Radio stop and mDNS](#radio-stop-and-mdns) ·
+[Two links and `DISARM`](#two-links-and-disarm) · [Wi-Fi set-up commands](#wi-fi-set-up-commands) ·
+[Verification](#verification) · [What a failed network check means](#what-a-failed-network-check-means) ·
+[Not done](#not-done)
+
+The control page and the Python GUI have their own page: [GUI.md](GUI.md).
+
 > **Status:** tested on one board (Pico 2 W): join, the stored set-up, radio off and on, the TCP
 > link, the web server and the USB network (see [Verification](#verification)). Not measured: the
 > `DISARM` delays, the radio's fault handling and its range. Do the
@@ -20,7 +29,7 @@ These were set by the owner of the project:
 | Decision | Result in the firmware |
 |---|---|
 | The board joins an existing laboratory network | Station mode only. No access point. |
-| Arming is permitted over the network | The TCP link has all commands of the USB link (`:OUTP ON` included), except the Wi-Fi settings |
+| Arming is permitted over the network | Every computer that can reach the board can arm it. On the USB cable, every program on the computer can. The TCP link has all commands of the USB link (`:OUTP ON` included), except the Wi-Fi settings |
 | A lost link does not disarm | As on USB: a closed or lost connection changes no output |
 | No password on the network link | No login and no encryption. The link is for a controlled laboratory network. |
 | The set-up is done over USB | The Wi-Fi settings (`:SYST:COMM:WLAN:SSID`, `WLAN:PASS`, `:SYST:COMM:WLAN ON`, `OFF` and `WLAN:CLEar`) are refused from a Wi-Fi host with error -203. The USB cable permits them: the serial port, and the page on the USB network. |
@@ -60,6 +69,7 @@ The image for a plain Pico 2 (`pico2`) has no radio: `net_link` is then a set of
    host then closes or resets the connection.
 3. **A reply goes only to the host that sent the command.**
 4. **The pulse outputs do not depend on the link.** They come from PIO and the clock generator.
+   Network traffic can only delay the reply to a command.
    The radio's driver takes one PIO state machine outside pio0 (which `main.cpp` claims first) and
    two DMA channels.
 
@@ -75,7 +85,7 @@ that fails or gives no result is requested again after 5 s to 20 s.
 all power the radio chip off (`WL_REG_ON` low) and release the driver's bus. Each start is then the
 same power-up, and none needs an answer from an old chip state. The power-up loads the chip's
 firmware and is the one long call: it runs only while DISARMED, with the watchdog period set to
-8 s for that call. After a watchdog reset the radio is not started at power-up
+8 s for that call. Its time was not measured. After a watchdog reset the radio is not started at power-up
 (`:SYST:COMM:WLAN:LINK?` gives `OFF,"held off …"`), so a radio fault cannot restart the board again
 and again.
 
@@ -97,7 +107,8 @@ in lwIP's background work. The firmware cannot shorten these waits. It limits ho
 EEPROM sector. It is written only at the 150 MHz clock: after a flash write the SDK restores the
 flash interface timing of its start-up, which does not agree with the timing that
 `clock_mode.cpp` sets at 300 MHz. With the clock jumper fitted, a new set-up holds until power-off
-(error 101, `Set-up not stored`; `:SYST:COMM:WLAN:SAV?` gives `0`). The record is written unless the flash holds the same bytes, or is erased and the
+(error 101, `Set-up not stored`; `:SYST:COMM:WLAN:SAV?` gives `0`). A set-up that was stored at 150 MHz is used at
+300 MHz also. The record is written unless the flash holds the same bytes, or is erased and the
 set-up is empty; a record that cannot be read is always written over, because it can hold a
 passphrase.
 
@@ -161,11 +172,11 @@ and at 300 MHz.
 ## Two links and `DISARM`
 
 `loop()` reads the USB link, the TCP link and the web requests, in turns of at most 128 characters
-and 5 ms each. The times below are from before the web server, which adds one turn.
+and 5 ms each.
 
 A reply line waits for a host that is slow to take it only out of a time budget of the link:
 250 ms, which comes back at one eighth of the time that passes. When it is used up, replies are
-dropped without a wait until the host has drained the link again.
+dropped without a wait (`:DIAG:TXDR?` counts the bytes) until the host has drained the link again.
 
 - While more input of the link waits behind the command (a `DISARM` could be in it), each wait is
   charged to the budget in full. A queue of commands before a `DISARM` cannot add up.
@@ -178,7 +189,14 @@ dropped without a wait until the host has drained the link again.
 | Its own host slow | 0.54 s |
 | The hosts of both links slow | 1.24 s |
 
-These times were not measured on a board. The waits of the radio's driver (above) come on top.
+**These two values are from before the web server,** which adds one turn. They were not measured again with
+it, and not on a board. They agree with the design: 250 ms for the command in progress, then about 0.3 s for
+any number of queued commands, and about as much again for the other link. Other pages round them (about
+0.55 s or 0.6 s, and about 1.2 s).
+
+The waits of the radio's driver come on top: 1 s to 2 s for a failed test of the radio, at most twice, and
+about 1 s inside one send on a bad link, also in the background. A wait above the 3 s watchdog period
+restarts the board, DISARMED. The J11 interlock does not depend on the firmware.
 
 ## Wi-Fi set-up commands
 
@@ -197,21 +215,6 @@ These times were not measured on a board. The waits of the radio's driver (above
   name or passphrase would act as the command. A name must be UTF-8 text without control and
   writing-direction characters, because it is printed in replies. A passphrase must be printable
   ASCII (IEEE 802.11).
-
-## Web GUI
-
-The GUI server (`tools/piebv_gui`) owns the link to the board, over USB or over the network.
-
-- The set-up sequence (`:SYST:COMM:WLAN:SSID`, `WLAN:PASS`, `:SYST:COMM:WLAN ON`) holds the command
-  lock from its first command to its last, and the server checks that the board joined what was
-  asked for.
-- `DISARM` is written to the board at once, without the command lock, and its request is handled
-  before the request body is read.
-- An arming request (`:OUTP ON`) that waited for the lock is not sent if a `DISARM` was sent in
-  the meantime.
-- All POST routes other than `DISARM` need a JSON object body and refuse a request that carries
-  the Origin of another site.
-- The passphrase is masked in the console log, in error messages and in the page.
 
 ## Verification
 
@@ -240,6 +243,38 @@ lost input and no reply to the wrong host.
 - More than one board.
 - Radio range (the board has copper under the module's antenna) and interference with the
   camera and laser lines.
+
+## What a failed network check means
+
+The steps are in the [network checks](../FIRST_BOARD_CHECKS.md#network-checks). The numbers are those of
+that page.
+
+- **Check 1: Power-up time of the radio.** Send `:SYST:ECHO ON`, then `:SYST:COMM:WLAN:SSID "…"`,
+  `:SYST:COMM:WLAN:PASS "…"` and `:SYST:COMM:WLAN ON` over USB. Measure the time to the
+  `OK :SYST:COMM:WLAN 1 …` reply. The firmware allows 8 s for it (the watchdog period for this
+  call). `:DIAG:RES:CAUS?` giving `WATCHDOG` after `WLAN ON` means that the radio start hung.
+- **Check 7: Lost network.** Switch the access point off while connected and ARMED (J11 open), with a host
+  that polls queries over the network (the GUI does). `:SYST:COMM:WLAN:LINK?` over USB gives
+  `JOINING,"link lost"` and later `JOINING,"network not found"`. Switch it on: the board joins
+  again. During all of this, USB commands answer, `DISARM` over USB acts without a delay that
+  you can see, and `:DIAG:WATC:RES?` stays 0. This is the check for a reply that the host no
+  longer acknowledges.
+- **Check 8: Lost host.** Disconnect the host computer from the network without closing the connection.
+  Note the time until `:SYST:COMM:WLAN:CLI?` gives `""` (about 11 s for an idle connection).
+- **Check 9: Wrong passphrase, unknown network.** `:SYST:COMM:WLAN:LINK?` gives `JOINING` with the reason,
+  and USB commands answer. `FAULT` here is a firmware error: the test command to the radio must
+  get its answer also from a radio that is not joined. After a `FAULT`, from any cause,
+  `:SYST:COMM:WLAN ON` must start the radio again. Read `:SYST:COMM:WLAN:LINK?` for some hours of
+  normal use at the place of use: a `FAULT` with a radio that is in order means that the test of
+  the radio is too strict.
+- **Check 10: 300 MHz.** Fit the clock jumper and power-cycle. The stored set-up joins the network.
+  `WLAN ON` with a new name gives error 101 (`Set-up not stored`), and `:SYST:COMM:WLAN:SAV?`
+  gives `0`. This combination is outside the RP2350 specification and may not work on every
+  Pico.
+- **Check 11: Range.** Read `:SYST:COMM:WLAN:RSSI?` at the place of use. The In1 GND plane and the In2 +5V and
+  +3V3 islands run under the whole module, including its antenna, and F.Cu and B.Cu carry GND
+  fill and some tracks there; this copper shortens the radio's range. The board has no antenna
+  keep-out.
 
 ## Not done
 

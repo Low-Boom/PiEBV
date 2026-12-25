@@ -1,6 +1,16 @@
 # Rev 2 board tools
 
-These tools make the Rev 2 board from the Rev 1 EuroCard board. Rev 2 adds:
+> **History. You do not need these scripts to make the present board.** They converted the Rev 1 EuroCard board
+> into the Rev 2 board. The present board (Rev 3) and its fab files are made with `tools/reroute`
+> ([How the board was made](../../docs/design/REROUTE.md#how-the-board-was-made)). Do not run `build.sh` in this
+> folder on the present repository: it writes `PiEBV_Pico.kicad_pcb` in the root folder.
+>
+> Some scripts are still in use for Rev 3: `stats.py` (numbers of the board and its copper fingerprint), `cpl.py`
+> (placement file, before `tools/jlc_cpl`), and `images.sh` with `svg2png.js` (the images in `docs/img/`). The history of the board is in
+> [HISTORY.md](../../docs/design/HISTORY.md#board-revisions).
+
+These tools made the Rev 2 board from the Rev 1 EuroCard board. "The committed board" on this page is the Rev 2
+board. Rev 2 added:
 
 - the selectable camera I/O supply `+VCAM` (U20, J22, D1): 1.8 V for IDS cameras, 3.3 V for
   Prophesee EVK4 cameras;
@@ -111,7 +121,7 @@ Result on the committed board:
 - DRC: 0 errors, 0 unconnected items, 1 warning (the U14 footprint differs from its library
   copy; Rev 1 has this warning also).
 - Schematic parity: 225 notes (199 net-name notes, 22 field notes, 4 mounting holes that are not
-  in the schematic). `Hardware.md`, section Files, explains them.
+  in the schematic). [REV2_LAYOUT.md](../../docs/design/REV2_LAYOUT.md#kicad-checks) explains them.
 - `Sync1`–`Sync6` 74.082 mm; `Trigger1`–`Trigger6` 43.584 mm; `TDRSTN1`–`TDRSTN6` 51.472 mm.
   The spread in each group is 0.000 mm (below 0.001 mm). The Rev 1 spreads were 1.18 / 2.47 /
   1.37 mm. These are KiCad's readings: KiCad cuts each track at the pad outline, and the path

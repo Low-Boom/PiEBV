@@ -36,7 +36,7 @@ geometry.
 
 **Body direction.** The script also compares where JLC's part body lies (its component-shape and pin
 layers) with the KiCad body (courtyard). For pin headers and sockets, whose pins are all identical, JLC
-sometimes numbers the pins in mirror order relative to the body (J16 and TP3 here); the pin-number match
+sometimes numbers the pins in mirror order relative to the body (TP3 here); the pin-number match
 then puts the body on the wrong side. For those parts the script uses the rotation that puts the body on
 the KiCad body. For any other part with a body mismatch it reports `<< CHECK: JLC body ... from KiCad body`
 and changes nothing.

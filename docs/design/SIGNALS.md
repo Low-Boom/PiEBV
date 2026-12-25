@@ -1,14 +1,17 @@
 # PiEBV design: signals
 
-This page gives the analysis of the signal chains: the camera chains and the Sync routing, the
-trigger source and the CH1/CH2 skew, the pixel reset, the laser outputs with the amplitude budget
-and the output mode, External Sync Out timing, the camera line series resistors, the laser
-interlock and the status LED circuits.
+This page gives the analysis of the signal chains of the Rev 3 board. The track lengths and gaps are in
+[REROUTE.md](REROUTE.md).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
-> **Branch `pcb-reroute`:** the board was routed again. The track lengths and the skew values on
-> this page are those of the board before the re-route. The new lengths are in
-> [REROUTE.md](REROUTE.md).
+**Contents:** [Camera signal chains](#camera-signal-chains) ·
+[Why the sync clock is 1 MHz](#why-the-sync-clock-is-1-mhz) · [Trigger source](#trigger-source) ·
+[Pixel reset](#pixel-reset-pico-only) · [Laser outputs](#laser-outputs)
+([amplitude budget](#amplitude-budget), [output mode](#output-mode)) ·
+[External Sync Out (J12)](#external-sync-out-j12) ([self-calibration](#j12-self-calibration)) ·
+[Camera line series resistors](#camera-line-series-resistors)
+([IDS cameras](#levels-and-pins-of-an-ids-camera), [EVK4 cameras](#evk4-cameras-input-data-and-model)) ·
+[Laser interlock](#laser-interlock) · [Status LEDs](#status-leds)
 
 ---
 
@@ -19,20 +22,22 @@ dedicated gate per camera.
 
 **Sync (1 MHz)**
 `GP15` (clk_gpout1) → U1.2 (74LVC1G04) → `SYNC_N` → U2 ×6 (SN74LVC04AD hex) → `Sync1..6` → R52–R57 (47 Ω) → `Sync1_C..6_C` → J1–J6 pin 5
-(U1 and U2 on `+VCAM`)
-(TP3 taps `PWM_1MHz`). On the board, `PWM_1MHz` is 83.7 mm of 0.5 mm track, nearly all on B.Cu,
-with 1 via. `PWM_1MHz` and `SYNC_N` stay at least 21.70 mm from the laser pulse lanes. Gaps of
-`PWM_1MHz` (edge to edge on one layer, tracks and vias; `tools/eurocard/netgap.py`): 1.90 mm to
-`SYNC_N`, which carries the same 1 MHz sync; 0.232 mm to a GND via
-on In2.Cu at (194.84, 87.25), 0.888 mm to a +VCAM track (the buffer supply copper), 2.03 mm to a +5V via. Counting pads too:
-0.28 mm to U1's unused pin 1 (next to its input, pin 2), 0.872 mm to C1.1 (+VCAM), 1.58 mm from
-the J14.20 pad to a `PWM_Trig` track and 2.20 mm to J20.1 (`CLK_SEL_JMP`). The gaps from
-`PWM_1MHz` to the camera lines were not measured again after the new camera routing.
+(U1 and U2 on `+VCAM`; TP3 taps `PWM_1MHz`).
 
 **Trigger**
 `GP11` → `PWM_Trig` → U5.2 → `TRIG_N` → U6 ×6 → `Trigger1..6` →
 R58–R63 (47 Ω) → `Trigger1_C..6_C` → J1–J6 pin 4. The [External Sync Out](#external-sync-out-j12)
 channel to J12 has its own line: `GP9` → `EXT_SYNC_GPIO` → U19.2.
+
+## Why the sync clock is 1 MHz
+
+The sync clock is fixed at **1 MHz** and cannot be changed: the RP2350 clock generator divides the
+150 MHz system clock by exactly 150 (300 MHz: by exactly 300). `:SOUR:SYNC:FREQ?` reads it. It does
+not depend on the laser timing. The IDS uEye EVS cameras (Prophesee IMX636 sensor) need it at 1 MHz:
+a camera that runs as sync slave counts its 1 µs event timestamps on this clock, and Prophesee
+requires Sync In to be "a 1MHz pulse train to correspond to the internally generated 1µs timestamp
+resolution". Any other frequency makes the timestamps of every camera too long or too short, and an
+IMX636 slave sends no data until the clock arrives.
 
 ## Trigger source
 
@@ -40,7 +45,8 @@ Rev 3 has no trigger jumper. The firmware sets the source of the camera trigger 
 `:OUTP:TRIG:SOUR` ([firmware detail](FIRMWARE_HW.md#camera-trigger-source-and-external-sync-out-j12)):
 
 - **`MARK` (the default):** the cameras are triggered by the marker, which rises with CH1 and
-  has its own `MARKERWIDTH`.
+  has its own `MARKERWIDTH`. It repeats at exactly the rate of CH1, so it can never drift away from
+  the pulse that it marks.
 - **`CH1`:** the cameras are triggered by a copy of the CH1 laser pulse, which the firmware makes
   on GP11: one pulse for each pulse pair, also with `:OUTP:COMB ON`. Prophesee specifies a
   500 ns minimum trigger pulse, so this is only dependable with `WIDTH` ≥ 500 ns.
@@ -50,7 +56,7 @@ work, open J11 (or put it on 2-3) first, then arm.
 
 **The laser pulse lines carry no trigger load.** `_PULSE_OUT_CH1` goes only to U7 and R17, and
 `_PULSE_OUT_CH2` only to U8 and R18. R17 and R18 are each on a branch of 1.80 mm, and the two
-lanes have equal lengths ([REROUTE.md](REROUTE.md#rev-3-trigger-selection-in-firmware-2026-12-04)).
+lanes have equal lengths ([REROUTE.md](REROUTE.md#laser-lines-and-other-timing-lines)).
 So the trigger source cannot change the time between the two laser pulses.
 
 CH1 minus CH2 at U7/U8, simulated (`tools/signal_sim/rev3_sim.py`, typical corner, 4 mA GPIO):
@@ -60,23 +66,21 @@ CH1 minus CH2 at U7/U8, simulated (`tools/signal_sim/rev3_sim.py`, typical corne
 triggers and J12 idle low before the Pico drives the two pins and with no Pico fitted, instead of
 following a floating input. R9, R77, R17 and R18 are 4.7 k because of RP2350 erratum E9 (stepping A2): a pin with its input
 buffer on can source approximately 120 µA, and the datasheet gives an external pull-down of
-8.2 kΩ or less as a remedy (appendix D.5.1). Each resistor loads its GPIO with 0.70 mA while
+8.2 kΩ or less as a remedy (appendix D.5.1): without it the pin can stay near 2.2 V. Stepping A3
+and later do not have this fault. Each resistor loads its GPIO with 0.70 mA while
 the pin is high.
 
-**Rev 2 board.** Rev 2 selected the source with the jumper J10: 2-3 put the marker (GP11) on the
-trigger net `PWM_TRIG_TAP`, and 1-2 put the CH1 pulse line itself on it, through R19 (100 Ω).
-J12 was a hardware copy of that net. With J10 on 1-2 the trigger net loaded the CH1 line, and the
-Laser 1 pulse came later than the Laser 2 pulse by an amount that depended on the jumper. Rev 3
-removes this effect, and J10, R19 and their analysis are gone from this page. On a Rev 2 board,
-never fit a shunt across all three pins of J10: that ties GP13 (through R19) to GP11.
+Rev 2 selected the source with the jumper J10: see
+[HISTORY.md](HISTORY.md#rev-2-board-with-this-firmware).
 
 ## Pixel reset (Pico only)
 
-`GP16` → `PIXRST_GATE` → U3.1 and U3.2 (**74LVC1G00** NAND, on `+VCAM`, both inputs joined) →
+`GP16` → `PIXRST_GATE` → U3.1 and U3.2 (**74LVC1G04** inverter, on `+VCAM`, pins 1 and 2 joined) →
 `PIXRST_N` → U4 ×6 (`+VCAM`) → `TDRSTN1..6` → R64–R69 (47 Ω) → `TDRSTN1_C..6_C` → J1–J6 pin 3. R24 (10 k) pulls `PIXRST_GATE` up to +3V3.
 
-**The Pico is the only source.** With both inputs on `PIXRST_GATE`, U3 is an inverter, so after U4
-the cameras get TDRSTN = `PIXRST_GATE` (active low at the camera: `0 = pixels in reset`). The gate
+**The Pico is the only source.** U3 is a 74LVC1G04 (the part of U1 and U5) on the pattern of a
+74LVC1G00 NAND. Pin 1 of the 74LVC1G04 has no internal connection, so U3 inverts `PIXRST_GATE`. (A
+74LVC1G00 with both inputs joined does the same and can also be fitted.) After U4 the cameras get TDRSTN = `PIXRST_GATE` (active low at the camera: `0 = pixels in reset`). The gate
 idles high (R24 before the firmware runs, then the firmware drives it high while `:PIX:GATE` is `OFF`), so
 the cameras run unless the firmware asserts the reset. GP16 drives U3 directly at 3.3 V; U3's inputs
 are 5.5 V-tolerant at any supply (VIH 1.17 V at 1.8 V, 2.0 V at 3.3 V). The firmware side is under
@@ -126,7 +130,7 @@ VDD × 50 / (50 + R6 + ROH), where ROH is U13's output resistance:
 | Typical | 11.79 V | 68 Ω | 5 Ω | 4.79 V |
 | High | 12.05 V (ADJ 612 mV, divider +0.2 %) | 67.32 Ω | 0 Ω | **5.14 V** |
 
-Every corner passes, with ~0.8 % margin at the low end and ~1.2 % at the high end. Rev 2: each output
+Every corner passes, with ~0.8 % margin at the low end and ~1.2 % at the high end. Each output
 also drives its activity-LED sense divider (14.7 kΩ, 0.8 mA while high), which lowers the level by
 1.6 mV (typical) to 2.4 mV (low corner): 4.534 V at the low corner, 0.76 % above 4.5 V
 (`tools/signal_sim/results_rev2.md`, case 4). R12 = 100k
@@ -135,13 +139,18 @@ also drives its activity-LED sense divider (14.7 kΩ, 0.8 mA while high), which 
 the 20 ns WIDTH and the 1–2 ns matching, so the D package stays. Its current die (SLUSFA9) needs an
 input pulse of 10 ns typical, 15 ns maximum. The older D-package die needed 15 / 25 ns, and the die
 on the reel is not known (see above): check that a 20 ns WIDTH reaches J7/J8 at full height on the
-first board ([first-board check 1](../FIRST_BOARD_CHECKS.md#first-board-checks)); TI only guarantees an output above 1.5 V
+first board ([first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs)); TI only guarantees an output above 1.5 V
 into 1.8 nF at the minimum pulse. With the clock jumper (300 MHz) the shortest WIDTH, 10 ns, is
 below the maximum of either die (15 / 25 ns), so it can be lost or shortened; use WIDTH ≥ 20 ns (≥ 30 ns for an older die) at the outputs. The same
 applies to MARKERWIDTH at J12, through U19. The budget assumes a 50 Ω termination at the
-driver; a load 1 % high adds ~0.6 %. The trace drop from U17 to U13 was a few mV on the 126 mm
-layout (not re-calculated for the EuroCard routing). With 1 % divider
+driver; a load 1 % high adds ~0.6 %. With 1 % divider
 resistors the corners would sit only ~0.7 % inside the window, which is why R12/R13 are 0.1 %.
+
+The budget rests on datasheet corners for U17's reference and U13's output resistance, so a
+measurement closes it ([first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs)). The
+limits of that check are 0 V to 4.53–5.14 V (typically ~4.79 V) in 50 Ω mode, and in Hi-Z mode, with
+the scope at 1 MΩ, 0 V to 4.55–5.08 V with at most ~5 % overshoot (≤ ~5.3 V) at the far end of a 2 m
+cable (the source is ~49 Ω).
 
 ### Output mode
 
@@ -182,15 +191,8 @@ CHn_DRIVE ──┬── R25/R26 47 Ω 2 W ──┬── CHn_OUT ── BNC c
 - **Layout.** The 47 Ω resistor sits in line on the BNC centre-pin row, with jumper pin 2 on the same
   trace; pin 1 loops back over the resistor to `CHn_DRIVE`, and the 82 Ω resistor and its GND via
   sit beside the jumper. In Hi-Z mode that loop is an unterminated stub of ~14 mm, far too short to
-  matter at these edge rates. From the 47 Ω resistor onward the two channels are mirror images about
-  the line between the J7 and J8 centre pins. R6 and R7 are not symmetric about that line, so CH1's
-  trace from R6 takes larger 45° corners to make up the difference: U13 to the 47 Ω resistor is
-  19.593 mm on both channels, and so is every path on to the BNCs, in both modes. The silkscreen
-  reads `LASER n OUT`, with `50Ω` and `HiZ` beside the pin pairs. In the EuroCard re-layout the
-  whole output block (U7, U8, U13, J7, J8, J12, U19, J18, J19, J21 and their resistors and
-  capacitors) moved as one rigid block (moved, not turned), with its hand-routed copper unchanged,
-  so these lengths are unchanged (U13 output to 47 Ω resistor 19.59 mm, 47 Ω resistor to BNC
-  11.90 mm, on both channels).
+  matter at these edge rates. The tracks from the 47 Ω resistors to the BNCs are equal on both
+  channels (11.90 mm). The silkscreen reads `LASER n OUT`, with `50Ω` and `HiZ` beside the pin pairs.
 
 > **Match the output mode to the load.** In 50 Ω mode an open-circuit or high-impedance load sees
 > ~12 V; use Hi-Z mode for those.
@@ -215,8 +217,7 @@ J12 gives other equipment the pulse of the camera trigger: the marker with `:OUT
 a copy of the CH1 laser pulse with `:OUTP:TRIG:SOUR CH1` (see [Trigger source](#trigger-source)).
 The firmware drives J12 from GP9 with the same source, width and gating as the camera trigger on
 GP11, and with an offset of up to ±8 clock cycles (`:OUTP:EXTS:OFFS`). R77 (4.7 k) holds
-`EXT_SYNC_GPIO` low while the Pico does not drive it. (On a Rev 2 board, J12 is a hardware copy of
-the camera trigger line.)
+`EXT_SYNC_GPIO` low while the Pico does not drive it.
 
 - **Same circuit as a laser output.** U19 is a second UCC27524 on +12V; only channel A is used
   (INB tied to GND, OUTB open). R30 (68 Ω), R31 (47 Ω), R32 (82 Ω) and J21 are the values of R6,
@@ -263,10 +264,10 @@ the camera trigger line.)
   offset can be −10.10 to +30.90 ns, which needs 9 cycles at 300 MHz. On one board the offset is fixed: it holds to about 0.5 ns, plus 1–2 ns over temperature (estimates). It depends on J21: Hi-Z
   mode adds 0.5–0.8 ns. It depends also on the
   camera level (J22). So calibrate with the settings you use. The six trigger lines are length-matched from U6's outputs to the series
-  resistors R58–R63 (43.584 mm each, then 9.77 mm from each resistor to its header pin; the
+  resistors R58–R63 (58.616 mm each, then 6.999 mm from each resistor to its header pin; the
   `TRIG_N` fan-out to U6's inputs is not matched). In the simulation they arrive within
   0.05–0.13 ns of each other at 15 of the 16 corners, and within 0.23 ns at the fast corner
-  with `+VCAM` at 3.3 V (up to 0.3 ns on the 126 mm layout). Line 6 has the tap of the
+  with `+VCAM` at 3.3 V. Line 6 has the tap of the
   phase detector, which makes it later by 10 to 97 ps.
 
 - **Duty and loads.** J12 is high at most 50 % of the time: the firmware's MARKERWIDTH limit, or
@@ -274,10 +275,14 @@ the camera trigger line.)
   as for the laser outputs.
 - **Layout.** J21, R31 and R32 copy the Laser 1 block 40 mm lower, on J12's centre-pin row, and
   U19, C21, C22 and R30 copy U13's layout. These parts are in the rigid output block (see the
-  laser [Output mode](#output-mode) layout). The +12V and `LASER_PWR_OK` runs to U19 are autorouted
-  (`LASER_PWR_OK` has 88.2 mm of track on B.Cu). The silkscreen reads `EXT SYNC OUT`, with `50Ω` and
-  `HiZ` beside J21. Rev 3 has no write-in field for the J12 offset on the silkscreen: the
-  firmware stores the correction ([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+  laser [Output mode](#output-mode) layout). `LASER_PWR_OK` has 122.1 mm of track, all on F.Cu. The silkscreen reads `EXT SYNC OUT`, with `50Ω` and
+  `HiZ` beside J21. The firmware stores the correction of the
+  J12 offset ([first-board check 4](../FIRST_BOARD_CHECKS.md#check-4-external-sync-out-j12)).
+
+**In short:** J12 passes a 12 V driver and the camera trigger lines pass the camera buffers, so J12 is
+typically about 11 ns later, and from −9 to +28 ns from part to part. Calibrate each board one time if
+the instrument must line up with the cameras to better than ~30 ns. The cables are not in the
+measurement: RG-58 adds approximately 5.05 ns for each metre.
 
 ### J12 self-calibration
 
@@ -339,7 +344,7 @@ All values are model results, not measurements:
 
 ## Camera line series resistors
 
-**Series resistors in the camera lines (Rev 2).** Each camera line has a 47 Ω resistor (1 %,
+Each camera line has a 47 Ω resistor (1 %,
 0805, LCSC C17714) on the board, between the buffer output and the camera header pin:
 
 | Resistors | Lines | From | To |
@@ -365,7 +370,10 @@ With 47 Ω the edge at an IDS camera is at most 0.3 ns later. The EVK4 input cur
 3.7–4.6 mA (2.7 mA needed). A wrong J22 setting (3.3 V into an IDS camera) gives 3.20–3.40 V
 steady and 4.43 V peak at the 1.8 V pin. The
 fast and typical output resistances of the buffers are estimates, not data-sheet values: measure the overshoot
-at the camera end ([first-board check 3](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+at the camera end ([first-board check 3](../FIRST_BOARD_CHECKS.md#check-3-camera-lines)).
+
+The tables of this section are from the Rev 2 routing. The Rev 3 routing gives the same values to 0.04 V
+([Simulation](REROUTE.md#simulation)).
 
 The table above is for one line (`Trigger3`). `rev2_sim.py` also runs all 18 camera lines, each
 with its own routed copper, its resistor and its stub to the header pin
@@ -382,7 +390,64 @@ with its own routed copper, its resistor and its stub to the header pin
 The EVK4 has no pixel-reset input, so `TDRSTN` is run for IDS only. The rise time includes the
 board line and the 2 m cable.
 
-**Levels at an IDS camera.** The signals are driven by U2/U4/U6 on `+VCAM`, each through its 47 Ω series resistor (R52–R69). Delivered levels: VOH ≥ 1.5 V and VOL ≤ 0.2 V at light load over temperature, against a 1.8 V CMOS input's typical VIH of ~1.17–1.26 V and VIL of ~0.63 V. IDS doesn't publish the camera's own thresholds or input pull, so confirm on the bench.
+### Levels and pins of an IDS camera
+
+The signals are driven by U2/U4/U6 on `+VCAM`, each through its 47 Ω series resistor (R52–R69). Delivered levels: VOH ≥ 1.5 V and VOL ≤ 0.2 V at light load over temperature, against a 1.8 V CMOS input's typical VIH of ~1.17–1.26 V and VIL of ~0.63 V.
+
+Source: IDS UE-39B0XCP-E-GL datasheet, rev 2026-01-09. IDS documents the pins as 1.8 V but publishes no
+VIH/VIL, input pull or absolute maximum, so confirm on the bench
+([first-board check 3](../FIRST_BOARD_CHECKS.md#check-3-camera-lines)), after check 7 (`+VCAM`):
+
+- With one camera, measure TDRSTN, Trigger and Sync at the camera end of the harness, with a fast probe
+  and a short ground. Trigger runs only while ARMED: open J11, so that the lasers stay off, and send
+  `:OUTP ON`.
+- Compare the overshoot of each edge with what the camera allows. The series resistors are on the
+  board, so this is a measurement only: there is no resistor to fit.
+- Confirm that the camera does not drive pin 5 (it must be configured as a sync slave).
+
+**Pins 1, 6 and 8 are unconnected on the board** (so are 9 and 10): bare plated holes with no copper to any net, so the board can never short the camera's own supplies (pin 8 is its USB 5 V and pin 1 its 1.8 V output). The only remaining risk is a harness that joins pin 1 or 8 to a ground wire: build it with only wires 2, 3, 4, 5 and 7. Pin 6 is undocumented; don't assume it is a ground.
+
+**Set every camera as a sync *slave*.** The IMX636's SYNC pin is bidirectional (it drives when the sensor is master), and the board drives pin 5 push-pull. A camera left in master mode would fight U2.
+
+### EVK4 cameras: input data and model
+
+With J22 fitted the same headers drive EVK4 cameras at 3.3 V through the
+[EVK4 harness](../EVK4_HARNESS.md): pin 5 (Sync) to SYNC_IN_P, pin 4 (Trigger) to TRIG_IN_P, pins 7
+and 2 (GND) to SYNC_IN_N and TRIG_IN_N. Pin 3 (TDRSTN) is not used: the EVK4 has no pixel-reset input.
+The inputs are opto-coupled (2.5–5.5 V high), which is why they need 3.3 V and not 1.8 V. J22 sets the
+level of all six ports, so IDS and EVK4 cameras cannot be used together.
+
+**Why the harness has no resistors.** They are on the board (R52–R63). The output resistance of the
+SN74LVC04A is lower than the 105 Ω of the cable. Without a series resistor (+VCAM = 3.3 V) the peak is
+5.58 V, above the EVK4 limit of 5.5 V; the lowest level after a rising edge is 2.20 V, below the 2.5 V
+high level; and the input current when high is 4.2–5.3 mA (with 47 Ω: 3.7–4.6 mA; 2.7 mA needed).
+
+The EVK4 data of the harness page is from the Prophesee EVK4 HD camera manual, Revision 1.1 (6 January 2023),
+section "Electrical Specifications" and section "Synchronization signals". The values and the pin
+table of the harness page were compared with the text of that manual:
+<https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf>.
+The CenturyArks SilkyEvCam HD specification (Rev 1.0.0) shows the same pin assignment:
+<https://centuryarks.com/en/wp-content/uploads/2023/08/SilkyEvCam-HD_Spec_Rev100.pdf>.
+
+The manual gives no absolute maximum values and no part number for the optocoupler. The
+CenturyArks specification also gives no such value. Thus the −0.91 V undershoot cannot be compared
+with a limit (see [Open items](../EVK4_HARNESS.md#open-items)).
+
+The simulation is `tools/signal_sim/rev2_sim.py`, case 2 and case 3
+(`tools/signal_sim/results_rev2.md`). The EVK4 input is modelled as a 296 Ω resistor in series with
+an LED. This model is an estimate that fits the two currents in the manual.
+
+Open points of the harness design:
+
+- **Plug termination type.** The manual gives the plug part numbers `IX30G-B-10S-CV(7.0)` and
+  `IX31G-B-10S-CV(7.0)`. The pin table of the manual agrees with the table of the harness page (pins 7–10 are
+  "No Use"). Confirm the termination type and the cable diameter in the Hirose ix Industrial
+  data sheet. That data sheet was not examined for this document.
+- **Input model.** The 296 Ω + LED model is an estimate. On the first harness, measure the level
+  between P2.3 and P2.4 with the camera connected: it must be 2.5 V or more when high. If it is
+  lower, the remedy is a lower value for R52–R63 on the board. The harness has no part to change.
+- **Cable length.** 0.5 m and 2 m were simulated. For a longer cable, do the simulation again
+  (`lengths_m` in `tools/signal_sim/devices.json`).
 
 ---
 
@@ -406,7 +471,7 @@ J8 output = AND( LASER_EN , CH2 pulse )    -- U8
 on J11 **1-2** enables the hardware interlock (the firmware must also be ARMED; see
 [Boot and arming](FIRMWARE_HW.md#boot-and-arming)); **2-3** disables it. With the 1-2 shunt fitted, R2 wins:
 5 V × 10/(3.3+10) ≈ **3.76 V**, against U10's **VIH of 2.0 V**, about **1.76 V of margin**. U10's
-other input (`LASER_EN_TAP`) is held high by R3;
+other input (`LASER_EN_TAP`) is held high by R3.
 
 **E-stop switch: wire it across J11 1-2.** Replace the shunt with a *normally-closed* switch between
 J11.1 and J11.2. Closed, it acts like the shunt; pressing it or breaking its cable opens the circuit
@@ -441,7 +506,7 @@ the top edge (y = 34.8). D1 stands vertical at (235.5, 35.7).
 |---|---|---|---|---|
 | D2 | `12V OK` | green | the +12V rail is in its window (10.6–13.3 V): the USB-C charger gave 15 V and U17 regulates | +5V → R36 (1 kΩ) → D2 → Q1. Q1 (2N7002) conducts while `LASER_PWR_OK` is high. |
 | D3 | `ARMED` | red | the firmware is ARMED **and** J11 is closed **and** the +12V rail is good | `LASER_EN` → R37 (1 kΩ) → D3 → Q2 → Q1. Q2 conducts while GP17 (`ARMED_LED`) is high; R38 (100 kΩ) holds its gate low during a reset and with no Pico fitted. |
-| D1 | `3V3` | blue | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](POWER.md#vcam-the-camera-signal-supply). |
+| D1 | `3V3` | white | the camera I/O level is 3.3 V (J22 fitted) | `+VCAM` → R33 (100 Ω) → D1. See [+VCAM](POWER.md#vcam-the-camera-signal-supply). |
 | D4 | `L1` | red | a pulse leaves the Laser 1 driver (U13, to J7) | U21 (pulse stretcher) on `CH1_DRIVE_RAW` |
 | D5 | `L2` | red | a pulse leaves the Laser 2 driver (U13, to J8) | U22 on `CH2_DRIVE_RAW` |
 | D6 | `SYNC` | yellow | a pulse leaves the External Sync Out driver (U19, to J12) | U23 on `EXT_SYNC_DRIVE_RAW` |
@@ -467,8 +532,8 @@ The trigger input of each monostable is a compensated divider on the 12 V driver
 R43/C33/R44/C34 for Laser 2, R47/C35/R48/C36 for External Sync Out). The settled level at the pin
 is 3.18–3.76 V and the highest peak is 4.14 V
 (threshold 2.0 V, input rated to 5.5 V). The capacitors keep the divider ratio for fast
-edges near the ratio for DC, so the track to U23 (about 56 mm: 49.0 mm on B.Cu and 6.9 mm on
-F.Cu) does not slow the edge: a 10 ns pulse holds the pin
+edges near the ratio for DC, so the track to U23 (`SYNC_SENSE`: 36.5 mm on B.Cu and 24.4 mm
+on F.Cu) does not slow the edge: a 10 ns pulse holds the pin
 above 2.0 V for 8.7 ns or more, and the monostable needs 3 ns (`rev2_sim.py`, case 4). Keep the
 ratio C_top / C_bot near R_bot / R_top if you change a value; the input and track add 6–10 pF
 to C_bot. The divider takes 0.8 mA from the driver and lowers the output level by 2.4 mV at most

@@ -1,8 +1,179 @@
 # Connecting
 
-This page tells you how to connect a computer to the board: the USB serial port, the web GUI, Python
-scripts, and the network (Wi-Fi) link. This page is part of the PiEBV documentation. The
-overview and the list of all pages are in the [README](../README.md).
+This page tells you how to connect a computer to the board and control it. This page is part of the
+PiEBV documentation. The overview and the list of all pages are in the [README](../README.md).
+
+| Way | You need | Use it for |
+|---|---|---|
+| [Control page, USB cable](#over-the-usb-cable) | A browser | **Start here.** All settings, arming, Wi-Fi set-up |
+| [Control page, Wi-Fi](#over-wi-fi) | A browser, and the Wi-Fi set-up done once | The same, without a cable |
+| [Serial terminal](#usb-serial) | A terminal program | Commands by hand |
+| [Python script](#scripting-python) | Python and pyserial | Automatic measurements |
+| [TCP port 4242](#tcp-port-4242) | The Wi-Fi set-up done once | Scripts and terminals over the network |
+| [Python GUI](#python-gui-optional) | Python and pyserial | Optional: the simulator, or a plain Pico 2 |
+
+All ways use the same [commands](COMMANDS.md), and they work at the same time. Only one program at a
+time can open the serial port.
+
+> **Before you arm, read the [safety rules](SAFETY.md).** For all ways:
+>
+> - **There is no password.** Every computer that can reach the board can arm the lasers.
+> - **A closed page, a closed program or a lost link does not disarm.** Send `DISARM`.
+> - **If you cannot send `DISARM`,** stop the lasers in hardware: take the J11 shunt off 1-2, or
+>   unplug J17.
+
+## Control page of the board
+
+The board serves its own control page (firmware image `pico2w`, on a Pico 2 W). The computer needs
+only a browser.
+
+### Over the USB cable
+
+1. Connect the **Pico's micro-USB port** to the computer with a data cable. (J17 carries power only.)
+2. Open `http://192.168.242.1/` in a browser. Type `http://` also.
+3. Look at the top of the page: it shows the name of the board and **DISARMED**.
+
+This works with Wi-Fi on or off, and the computer keeps its internet connection. The board appears as
+a network adapter (`PiEBV network`) beside the serial port, and the computer gets the address
+192.168.242.2. Windows 11 needs no driver; Linux and macOS were not tested. Connect one board at a
+time: all boards have the same USB address.
+
+### Over Wi-Fi
+
+1. Do the [Wi-Fi set-up](#network-wi-fi) one time, over the USB cable.
+2. Open `http://<address>/`, for example `http://192.168.1.37/`. The address is in the *Network
+   (Wi-Fi)* card of the page, or send `:SYST:COMM:WLAN:IPAD?`. Where mDNS works, you can also use
+   `http://piebv.local/`.
+
+### Use the page
+
+- **Change a value:** type it, for example `10us` or `15`, and press Enter. A plain number in a
+  time field is in ns. **Apply** sends all
+  changed values of a card. The line below the field shows the value that the hardware makes. If the
+  board does not accept a value, the reason is below the field, and the old value stays in use.
+- **Arm:** click **ARM**, then click it again within 3 s.
+- **Disarm:** click **DISARM**, or press Esc anywhere on the page. If the page shows that the
+  DISARM failed or was not confirmed, stop the lasers in hardware.
+- **Commands:** type any [command](COMMANDS.md) in the console at the bottom of the page.
+
+The [description of the page](../tools/piebv_gui/README.md#the-page) lists all its parts.
+
+### Limits of the control page
+
+- **No password.** Every computer that can reach the board can open the page and arm the lasers.
+  On the USB cable, every program on the computer can. Closing the page does not disarm.
+- **Address.** Use the address or `piebv.local`. The board refuses commands from a page that was
+  opened with another name.
+- **Three requests at a time.** The board refuses a further one: the page then shows a lost poll. Two
+  or three open pages work.
+- **Wi-Fi set-up.** The page can change it only on the USB cable.
+- The page shows a change from another link at its next poll (1 s).
+
+## Network (Wi-Fi)
+
+A Pico 2 W can join an existing Wi-Fi network. The board then serves the control page there and
+listens on [TCP port 4242](#tcp-port-4242). The commands and the replies are the same as on USB,
+`:OUTP ON` (arming) included. The radio is off until you set it up. Bluetooth is not used.
+
+**What the network must be:**
+
+- An open network, or WPA2 with one passphrase for all users (WPA2-Personal). The board cannot join a
+  network that asks each user for a name and a password (WPA2-Enterprise, e.g. eduroam).
+- A 2.4 GHz band. The Pico 2 W radio does not use 5 GHz.
+- An address from DHCP.
+- **Only the laboratory's computers can reach it,** because the board has no password.
+
+### Set-up
+
+Do the set-up over the **Pico's USB cable**, with the lasers **DISARMED** and the clock jumper J20
+open.
+
+**On the control page** (`http://192.168.242.1/`), in the *Network (Wi-Fi)* card:
+
+1. Type the network name and the passphrase. For a network without a passphrase, tick *Open network*.
+2. Click **Join and Store**.
+3. Wait until *State* shows `CONNECTED`. *Address* then shows the address of the board.
+
+**Or with commands,** in a [serial terminal](#usb-serial):
+
+```
+:SYST:COMM:WLAN:SSID "Lab Network"
+:SYST:COMM:WLAN:PASS "correct horse"
+:SYST:COMM:WLAN ON
+:SYST:ERR?                                 ->  0,"No error"
+:SYST:COMM:WLAN:LINK?;IPAD?                ->  CONNECTED,"";"192.168.1.37"
+```
+
+- Put the name and the passphrase in quotes.
+- Send `WLAN:SSID` first, then `WLAN:PASS`: a new name discards a passphrase given before it.
+  For a network without a passphrase, send no `WLAN:PASS`.
+- The join takes some seconds. Send `:SYST:COMM:WLAN:LINK?` until it gives `CONNECTED`.
+- The settings give no reply. Send `:SYST:ERR?` after `WLAN ON`. If `WLAN ON` was refused, the error
+  text tells why, and the name and the passphrase that you sent are discarded. Send them again.
+
+**After the set-up**
+
+- The board joins the network at every power-up.
+- **Switch the radio off:** `:SYST:COMM:WLAN OFF`, or **Switch Off** on the page. It stays off at
+  power-up. `:SYST:COMM:WLAN ON` alone joins the same network again.
+- **Erase the name and the passphrase:** `:SYST:COMM:WLAN:CLE`, or **Erase Set-Up** on the page. They
+  are stored in the Pico's flash as plain text, and anyone who holds the board can read them. Erase
+  them before you give the board away.
+- If the network accepts only known devices, give its administrator the address from
+  `:SYST:COMM:WLAN:MAC?`. It is known after the first `WLAN ON`.
+
+All Wi-Fi commands, their text rules and their errors are in the
+[command reference](COMMANDS.md#wi-fi-set-up).
+
+### Limits
+
+**Safety**
+
+- **No password and no encryption.** Every computer that can reach the board on the network can
+  arm the lasers (`:OUTP ON`). Use a network that only the laboratory's computers can reach. The J11
+  interlock and the 12 V supply gate are not affected by the network.
+- **A lost link does not disarm,** as with USB. If the network fails while ARMED, send `DISARM` over
+  USB, or stop the lasers in hardware (take the J11 shunt off 1-2, or unplug J17).
+- **The network link can delay a `DISARM`.** The firmware acts on `DISARM` when it reads the
+  letters. A slow host or a radio fault can delay the reading:
+
+  | Cause | A `DISARM` acts later by |
+  |---|---|
+  | Its own host reads the replies slowly, or not at all | 0.54 s |
+  | The hosts of USB and of port 4242 are both slow | 1.24 s |
+  | The radio chip stops answering | 1 s to 2 s, at most two times. Then the board switches the radio off (state `FAULT`). |
+  | The radio link is bad | About 1 s for one wait of the radio's driver |
+
+  **None of these times was measured on a board.** The first two are from tests on a computer, before
+  the control page was added. If a wait is longer than 3 s, the watchdog restarts the board,
+  DISARMED. The J11 interlock does not depend on the firmware.
+- **Input that has arrived is run.** When a network host sends a command and then closes or
+  resets the connection, the command still runs, `DISARM` included. Its reply is lost if the
+  connection was reset.
+
+**Set-up**
+
+- The Wi-Fi set-up changes only over the Pico's USB cable. From the network, the Wi-Fi settings give
+  error -203. A network host can read the set-up, but not the passphrase.
+- The Wi-Fi settings `WLAN ON`, `OFF` and `CLEar` are refused while ARMED (error -200). While the
+  board does them it reads no command, `DISARM` included. This time was not measured.
+- With the clock jumper fitted (300 MHz) the set-up is not stored: error 101 (`Set-up not stored`)
+  goes into the error queue. The set-up holds until power-off. A set-up that was stored at 150 MHz is
+  used at 300 MHz also.
+- A name or a passphrase cannot contain the letters `disarm` in sequence (in any case): the board
+  reads them as the `DISARM` command.
+
+**Operation**
+
+- After a watchdog restart the radio stays off (`:SYST:COMM:WLAN:LINK?` gives
+  `OFF,"held off after a watchdog reset: …"`) until `:SYST:COMM:WLAN ON` or a power cycle. After a
+  `FAULT`, also send `:SYST:COMM:WLAN ON` over USB, or power-cycle.
+- The pulse timing does not depend on the network. Network traffic can only delay the reply to a
+  command.
+- The range of the radio was not measured. `:SYST:COMM:WLAN:RSSI?` gives the signal level in dBm.
+- Two boards on one network have the same name (`piebv.local`): use the addresses.
+- The `pico2` firmware image (plain Pico 2) has no control page and no network link:
+  `:SYST:COMM:WLAN:LINK?` gives `UNAVAILABLE`, and the Wi-Fi settings give error -241.
 
 ## USB serial
 
@@ -39,30 +210,16 @@ screen /dev/ttyACM0 115200                # Linux (macOS: /dev/cu.usbmodem*)
 PuTTY: connection type Serial, your COM port, speed 115200; under Connection → Serial set Flow
 control to None; under Terminal set Local echo to Force on.
 
-The firmware sends no greeting and nothing else that was not asked for. A setting gives no
-reply, and an error goes into an error queue. To check the link, send `*IDN?`. In a terminal, send
-`:SYST:ECHO ON` first: then each setting replies `OK …` and each error replies `ERR …`
-([echo](COMMANDS.md#echo-for-terminals)). After a restart, the firmware waits up to 1.5 s for
-the USB host before it starts the rest of its start-up.
+**First commands**
 
-## Web GUI
+1. Send `*IDN?`. The board replies with its name. (It sends no greeting of its own.)
+2. Send `:SYST:ECHO ON`. Then each setting replies `OK …` and each error replies `ERR …`
+   ([echo](COMMANDS.md#echo-for-terminals)). Without it, a setting gives no reply, and an error goes
+   into an error queue.
+3. Continue with the [examples](COMMANDS.md#examples) of the command reference.
 
-[`tools/piebv_gui`](../tools/piebv_gui) is a browser page for the same commands. It shows every setting
-with the value the hardware actually produces, and draws the timing of one pulse pair (and of three
-pairs in a row) from the values that the board returns. It runs a small web server on your computer; the only
-thing to install is pyserial:
-
-```
-python -m pip install pyserial
-python tools/piebv_gui/piebv_gui.py --connect auto        # then open http://127.0.0.1:8765
-```
-
-- It opens the Pico's serial port itself, so close any other terminal first.
-- Esc or the DISARM button disarms from anywhere on the page. Closing the page does not disarm.
-- `--connect sim` runs it against [`tools/piebv_sim`](../tools/piebv_sim) instead: the firmware's real
-  command code, built for your computer, with no board needed.
-
-See [its README](../tools/piebv_gui/README.md) for the full guide.
+After a restart, the firmware can take 1.5 s before it replies, and longer when it starts the Wi-Fi
+radio.
 
 ## Scripting (Python)
 
@@ -100,6 +257,7 @@ def errors():                                        # empties the error queue o
         found.append(e)
 
 try:
+    send(":SYST:ECHO OFF")                           # a terminal can have left it on
     print(query("*IDN?"))                            # e.g. "PiEBV,Pico 2 W,...,5dfedd5"
     if query(":DIAG:RES:CAUS?") == "WATCHDOG":
         raise RuntimeError("the board restarted itself: ask the operator")
@@ -132,168 +290,56 @@ Rules for host scripts:
 - **Closing the port does not disarm.** Always send `DISARM` yourself.
 - Every reply line ends in CR+LF. All commands are in the [command reference](COMMANDS.md).
 
-## Network (Wi-Fi)
-
-A Pico 2 W can also take the commands over Wi-Fi. The board joins an existing network and listens on
-**TCP port 4242**. The commands and the replies are the same as on USB, `:OUTP ON` (arming)
-included. The radio is off until you set it up. Bluetooth is not used.
-
-> **Not yet tested on a board.** The network code compiles, and its command handling is tested on a
-> computer. Do the [network checks](FIRST_BOARD_CHECKS.md#network-checks) before you rely on it.
-
-**What the network must be:** an open network, or WPA2 with one passphrase for all users
-(WPA2-Personal). A network that asks each user for a name and a password (WPA2-Enterprise, e.g.
-eduroam) cannot be joined. The network must have a 2.4 GHz band: the Pico 2 W radio does not use
-5 GHz. The address comes from DHCP.
-
-### Set-up
-
-Do the set-up on the **USB port**, with the lasers **DISARMED** and the clock jumper J20 open. Use
-the *Network (Wi-Fi)* card of the [control page](#control-page-of-the-board) on the USB cable or of
-the [web GUI](../tools/piebv_gui/README.md#network-wi-fi), or these commands in a serial terminal:
+**Without pyserial: HTTP.** The address of the control page also takes commands. Send
+`POST /scpi` with the header `X-PiEBV: 1` and the commands, one or more lines, as the body. The
+response holds the reply lines:
 
 ```
-:SYST:COMM:WLAN:SSID "Lab Network"
-:SYST:COMM:WLAN:PASS "correct horse"
-:SYST:COMM:WLAN ON
-:SYST:ERR?                                 ->  0,"No error"
-:SYST:COMM:WLAN:LINK?;IPAD?                ->  CONNECTED,"";"192.168.1.37"
+curl -H "X-PiEBV: 1" --data-binary ":FREQ?;:OUTP?" http://192.168.242.1/scpi
 ```
 
-- Put the name and the passphrase in quotes.
-- Send `WLAN:SSID` first, then `WLAN:PASS`: a new name discards a passphrase given before it.
-  For a network without a passphrase, send no `WLAN:PASS`.
-- `:SYST:COMM:WLAN ON` joins the network now and at every power-up. The join takes some seconds:
-  send `:SYST:COMM:WLAN:LINK?` until it gives `CONNECTED`, and read the address with
-  `:SYST:COMM:WLAN:IPAD?`.
-- The settings give no reply. Send `:SYST:ERR?` after `WLAN ON`. If `WLAN ON` (or `OFF`, or
-  `CLEar`) was refused, the error text tells why, and the name and the passphrase that you sent
-  are discarded. Send them again. Or send `:SYST:ECHO ON` first to get a reply to each command.
-- If the network accepts only known devices, give its administrator the address from
-  `:SYST:COMM:WLAN:MAC?`. It is known after the first `WLAN ON`.
-- `:SYST:COMM:WLAN OFF` switches the radio off, now and at power-up. `:SYST:COMM:WLAN ON` alone
-  then joins the same network again. `:SYST:COMM:WLAN:CLE` also erases the name and the
-  passphrase.
-- The name and the passphrase are stored in the Pico's flash as plain text. Anyone who holds the
-  board can read them. Send `:SYST:COMM:WLAN:CLE` before you give the board away.
+- Each request starts with an empty error queue, so read `:SYST:ERR?` in the same request.
+- The request, with its headers, holds 3072 bytes at most, and the reply 4096.
+- A request that the board refuses gives an HTTP error status and the reason as text. If the text is
+  `the commands were run, but their replies are too long`, the commands did run.
 
-All Wi-Fi commands and their rules are in the [command reference](COMMANDS.md#wi-fi-set-up).
+## TCP port 4242
 
-### Control page of the board
+When the [Wi-Fi link](#network-wi-fi) is set up, the board takes the commands on TCP port 4242, as on
+the serial port. Use the address from `:SYST:COMM:WLAN:IPAD?`, or `piebv.local` where the computer and
+the network support mDNS.
 
-The board serves its own control page (`pico2w` firmware): the computer needs only a browser.
-
-| Connection | Address |
+| From | How |
 |---|---|
-| The Pico's USB cable | `http://192.168.242.1/` |
-| Wi-Fi | `http://<address>/` (from `:SYST:COMM:WLAN:IPAD?`), or `http://piebv.local/` where mDNS works |
-
-It is the page of the [web GUI](../tools/piebv_gui/README.md), without the device list. The serial
-port and TCP port 4242 work at the same time, and the page shows a change from another link at its
-next poll (1 s).
-
-- **No password.** Every computer that can reach the board can open the page and arm the lasers.
-  On the USB cable, every program on the computer can. Closing the page does not disarm.
-- **USB.** The board is a network adapter (`PiEBV network`) beside the serial port, with Wi-Fi on
-  or off. The computer gets the address 192.168.242.2 and keeps its internet connection. Windows 11
-  needs no driver; Linux and macOS were not tested. Connect one board at a time: all boards have
-  the same USB address.
-- **Wi-Fi set-up.** The page can change it only on the USB cable.
-- **Address.** Use the address or `piebv.local`. The board refuses commands from a page that was
-  opened with another name.
-- **Limit.** The board takes three requests at a time and refuses a further one: the page then
-  shows a lost poll. Two or three open pages work.
-- **Scripts.** `POST /scpi` with the header `X-PiEBV: 1` and SCPI lines as the body gives the
-  response lines. Each request starts with an empty error queue, so read `:SYST:ERR?` in the same
-  request. The request holds 3072 bytes at most, the reply 4096.
-
-```
-curl -H "X-PiEBV: 1" --data-binary ":FREQ?;:OUTP?" http://192.168.1.37/scpi
-```
-
-### Connecting to port 4242
-
-Use the address from `:SYST:COMM:WLAN:IPAD?`, or the name `piebv.local` where the computer and
-the network support mDNS:
-
-```
-python tools/piebv_gui/piebv_gui.py --connect socket://192.168.1.37:4242
-```
-
-In a script, `PiEBV("socket://192.168.1.37:4242")` from `tools/piebv_gui/piebv_device.py` works as
-with a serial port. For a terminal, use `nc 192.168.1.37 4242`, or PuTTY with connection type *Raw*.
+| A script | Open `socket://192.168.1.37:4242` with `serial.serial_for_url()` of pyserial. `tools/piebv_example.py --port` takes this URL also. With the client of the GUI (`tools/piebv_gui/piebv_device.py`): `PiEBV("socket://192.168.1.37:4242")`. |
+| A terminal | `nc 192.168.1.37 4242`, or PuTTY with connection type *Raw* and port 4242 |
 
 - **One host at a time.** A second connection gets `ERR busy: another host is connected` (not an
-  SCPI reply) and is closed. A host that disappears without closing frees the link after about 11 s if the connection
-  was idle (longer if a reply was on its way; not measured). Until then a new connection gets
-  `ERR busy`.
+  SCPI reply) and is closed. A host that disappears without closing frees the link after about 11 s if
+  the connection was idle, and later if a reply was on its way (not measured). This also applies to
+  your own computer after its old connection was cut.
 - USB keeps working at the same time. A reply goes only to the link that sent the command.
   Each link has its own error queue, status registers and echo switch.
-- Each new network host starts with an empty error queue and with the echo off.
-- The network link has no connect banner. Send `*IDN?` to check the link.
+- Each new host starts with an empty error queue and with the echo off. There is no greeting: send
+  `*IDN?` to check the link.
+- A reply can arrive 40 ms to 200 ms late if it is long, or if you send the next command before you
+  read the reply.
+- A reply that the host does not take in time is dropped, as on USB (`:DIAG:TXDR?` counts the bytes).
 - A browser cannot use this port: the board resets a connection that starts as an HTTP request.
-- Two boards on one network have the same name: use the addresses.
+- The [limits of the network](#limits) apply: no password, and a lost link does not disarm.
 
-### Limits
+## Python GUI (optional)
 
-- **No password and no encryption.** Every computer that can reach the board on the network can
-  arm the lasers (`:OUTP ON`). Use a network that only the laboratory's computers can reach. The J11 interlock and
-  the 12 V supply gate are not affected by the network.
-- **A lost link does not disarm,** as with USB. If the network fails while ARMED, send `DISARM` over
-  USB, or stop the lasers in hardware (take the J11 shunt off 1-2, or unplug J17).
-- **The network link can delay a `DISARM`.** The firmware acts on `DISARM` when it reads the
-  letters. None of the times below was measured on a board. The J11 interlock does not depend on
-  the firmware.
-  - *A host that reads replies slowly, or not at all:* the replies of a link wait for its host
-    only out of a time budget of 250 ms, which comes back slowly (one eighth of the time that
-    passes). When it is used up, replies are dropped (`:DIAG:TXDR?` counts them) until the host has
-    caught up.
-    The waits of a host that reads at 20 kB/s or faster are not counted while it has sent nothing
-    more, so a script that sends a command, reads the reply and sends the next one loses no
-    line, also in a tight loop. Each link gives the other link its turn after one slow command.
-    In tests on a computer with slow hosts and long queues of commands, a `DISARM` acted after
-    at most 0.54 s on its own link, and after at most 1.24 s when the host of the other link
-    was slow also.
-  - *A radio chip that stops answering:* the firmware tests the radio with one command every 2 s
-    while joined, before each new join, and at once after a send that took long. While a test
-    runs, and after a failed test, it hands no frame to the radio's driver. The driver holds the
-    command loop for a failed test (1 s to 2 s by its time-outs). After the second failed test in
-    a row the board switches the radio chip off, and `:SYST:COMM:WLAN:LINK?` gives `FAULT`;
-    `:SYST:COMM:WLAN ON` over USB starts the radio again. If a wait is longer than the 3 s watchdog period, the watchdog restarts the
-    board, DISARMED.
-  - *A bad radio link:* the radio's driver can wait about 1 s inside one send, also in the
-    background. The firmware then holds further frames back until the next test of the radio.
-- **Input that has arrived is run.** When a network host sends a command and then closes or
-  resets the connection, the command still runs, `DISARM` included. Its reply is lost if the
-  connection was reset.
-- The Wi-Fi set-up changes only from USB. From the network, the Wi-Fi settings (`WLAN:SSID`,
-  `WLAN:PASS`, `WLAN ON`, `OFF` and `CLEar`) give error -203. A network host can read the set-up
-  with the `:SYST:COMM:WLAN` queries, but not the passphrase.
-- `WLAN ON`, `OFF` and `CLEar` are refused while ARMED (error -200). The radio start and the flash
-  write stop the command loop for a time that was not yet measured. No command, `DISARM`
-  included, is read in that time. The radio chip is switched off by `WLAN OFF` and `WLAN:CLEar`,
-  and each `WLAN ON` that changes the network starts it from power-off.
-- With the clock jumper fitted (300 MHz) the set-up is not written to flash: error 101
-  (`Set-up not stored`) goes into the error queue, and `:SYST:COMM:WLAN:SAV?` gives `0`. The
-  set-up holds until power-off. A set-up that was stored at 150 MHz is used at 300 MHz also.
-- A name or a passphrase cannot contain the letters `disarm` in sequence (in any case): the board
-  reads them as the `DISARM` command. A name must be UTF-8 text (plain ASCII is that) without
-  control characters and writing-direction characters, at most 32 bytes long; a name in another
-  encoding, such as Shift-JIS, is refused. A passphrase must be printable ASCII characters.
-- A host that connects while another host has the link gets `ERR busy`. This also applies to
-  your own computer after its old connection was cut without a close: the link is free again
-  after about 11 s if the old connection was idle, and later if a reply was on its way.
-- A reply that the network host does not take in time is dropped (`:DIAG:TXDR?` counts it), as
-  on USB. At most about 4 kB of replies wait for the host's acknowledgement.
-- A reply longer than one network packet, and the replies of commands that a host sends
-  without waiting for the reply before, can arrive 40 ms to 200 ms late: the board sends the
-  rest when the host has acknowledged the first part. (This keeps the board's network memory in
-  bounds.)
-- After a watchdog restart the radio stays off (`:SYST:COMM:WLAN:LINK?` gives
-  `OFF,"held off after a watchdog reset: …"`) until `:SYST:COMM:WLAN ON` or a power cycle.
-- The pulse timing does not depend on the network: the pulses and the sync clock come from timing
-  hardware, not from software. Network traffic can only delay the reply to a command.
-- The board has solid copper under the module's antenna, which shortens the radio's range. The
-  range was not measured. `:SYST:COMM:WLAN:RSSI?` gives the signal level in dBm.
-- The `pico2` firmware image (plain Pico 2) has no network link: `:SYST:COMM:WLAN:LINK?` gives
-  `UNAVAILABLE`, and the Wi-Fi settings give error -241.
+[`tools/piebv_gui`](../tools/piebv_gui/README.md) is a program that shows the same page from a small web
+server on your computer. You need it only for the simulator, for a board with the `pico2` image, or to
+use the page through the serial port or port 4242:
+
+```
+python -m pip install pyserial
+python tools/piebv_gui/piebv_gui.py --connect auto        # then open http://127.0.0.1:8765
+```
+
+- It opens the Pico's serial port itself, so close any other terminal first.
+- `--connect sim` runs it against [`tools/piebv_sim`](../tools/piebv_sim) instead: the firmware's real
+  command code, built for your computer, with no board needed.
+- Closing the page or stopping the program does not disarm.

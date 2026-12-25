@@ -1,35 +1,43 @@
 # PiEBV design: power
 
-This page gives the design of the supply rails: the USB-C PD input, +5 V, +12 V and its
+This page gives the design of the supply rails of the Rev 3 board: the USB-C PD input, +5 V, +12 V and its
 power-good gate, the fan supply, the +VCAM mux with its data-sheet values and load budget, +3.3 V, and the
-derivation of the board output rating.
+derivation of the board output rating. The VBUS gate has its own section in
+[REROUTE.md](REROUTE.md#vbus-gate-q3-u25), with the data of the power islands and tracks.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
-> **Branch `pcb-reroute`:** U17 (+12 V) and U24 (fan) are now on the gated rail `VBUS_SW`, not on
-> `VBUS_PD`. See [VBUS gate](REROUTE.md#vbus-gate-q3-u25). The island data on this page is that of
-> the board before the re-route.
+**Contents:** [Supply overview](#supply-overview) · [VBUS_PD](#vbus_pd-the-usb-c-pd-input) · [+5 V](#5-v) ·
+[+12 V](#12-v-the-laser-driver-supply) · [Power-good gate (U18)](#power-good-gate-u18) ·
+[Fan supply (U24, J23)](#fan-supply-u24-j23) · [+VCAM](#vcam-the-camera-signal-supply) · [+3.3 V](#33-v) ·
+[Board output rating](#board-output-rating)
 
 ---
 
 ## Supply overview
 
 Two inputs. **J17 (USB-C, power only)** is the main supply. The **Pico's own USB** carries data,
-and on its own runs everything *except the laser outputs*.
+and on its own runs everything *except the laser outputs, J12 and the fan*.
 
 ```
 J17 USB-C ─ U14 CH224A (asks the charger for 15 V) ─ VBUS_PD (5 V until negotiated, then 15 V)
    ├─ U15 AP63205WU buck ─ +5V_PD ─ U16 LM66100 ideal diode ─┐
    │                                                        ├─ +5V island = Pico VSYS ─ U9 (1.8 V) ─┐
    │               Pico USB VBUS ─ Pico's own Schottky (D1 on the Pico module, not the board's LED D1) ───┘
-   ├─ U17 LT3065 (adj., 500 mA, 400 mA limit) ─ +12V (11.8 V) ─ U13 VDD (C9, C10, C17), U19 VDD (C21, C22)
-   │    U18 TPS3700 window on +12V (10.6–13.3 V) ─ LASER_PWR_OK ─ U13 and U19 ENA/ENB  (R16 100k pull-up)
-   └─ U24 L78M12AB (12 V, 0.5 A part; C37 in, C38 out; D7 from output to input) ─ +12V_FAN ─ J23 pin 1 (cooling fan, 200 mA maximum)
+   └─ Q3, U25: VBUS gate (on above ~13.3 V, off below ~12.9 V) ─ VBUS_SW
+        ├─ U17 LT3065 (adj., 500 mA, 400 mA limit) ─ +12V (11.8 V) ─ U13 VDD (C9, C10, C17), U19 VDD (C21, C22)
+        │    U18 TPS3700 window on +12V (10.6–13.3 V) ─ LASER_PWR_OK ─ U13 and U19 ENA/ENB  (R16 100k pull-up)
+        └─ U24 L78M12AB (12 V, 0.5 A part; C37 in, C38 out; D7 from output to input) ─ +12V_FAN ─ J23 pin 1 (cooling fan, 200 mA maximum)
 
      U9 ─ +1V8 ──────── U20 VIN1 ─┐
-                                  U20 TPS2116 ─ +VCAM ─ U1–U6 (camera buffers), D1, R51
+                                  U20 TPS2116 ─ +VCAM ─ U1–U6 (camera buffers), U26, D1, R51
 Pico 3V3_OUT ─ +3V3 ─┬─ U20 VIN2 ─┘   J22 open: +VCAM = +1V8.  J22 fitted: +VCAM = +3V3.
                      └─ U20 MODE, R34 and R70 (pull-ups of U20 PR1), R24, U21–U23 (activity LED monostables)
 ```
+
+**A charger that does not give 15 V.** With 5 V, 9 V or 12 V on `VBUS_PD` the VBUS gate stays off:
+`VBUS_SW` is below about 0.6 V (calculated), so the +12V rail and the fan have no supply. The logic and the
+cameras run from the buck. (The board before the VBUS gate gave lower voltages on both:
+[HISTORY.md](HISTORY.md#before-the-vbus-gate).)
 
 ## VBUS_PD (the USB-C PD input)
 
@@ -46,10 +54,31 @@ VDD pin and would be destroyed. VHV, VBUS, CC1 and CC2 are rated to
 32 V (the CH224K's CC pins: 8 V). Until the PD contract completes VBUS_PD sits at 5 V; after
 it, 15 V. The CH224A has no output switch, so everything downstream must tolerate both, and
 does. Any charger rated **above 27 W** must offer 15 V under the USB-PD rules; a smaller one may
-not, and the laser outputs then stay disabled (see below). The capacitors on
-VBUS_PD are C12 (10 µF) and C11 at U14, C16 at U17 and C37 at U24 (1 µF each). The total is 13 µF
-nominal (12 µF before the fan supply). This is above the USB-C 10 µF sink limit. It is accepted.
-It was already above the limit before the fan supply.
+not, and the laser outputs then stay disabled (see below).
+
+**Capacitance on the input.** C12 (10 µF) and C11 (1 µF, at U14) are on VBUS_PD: 11 µF nominal, above the
+USB-C 10 µF sink limit. This is accepted. C16 (at U17) and C37 (at U24), 1 µF each, are behind the VBUS gate,
+which turns on slowly (C39). (All four together: 13 µF.)
+
+**What a first power-up shows** (first-board check 2). The CH224A datasheet does not say what it does when the
+charger lacks the requested 15 V. The board is safe either way (the VBUS gate stays off, and U18 keeps the
+lasers disabled below ~11 V on +12V), but a small charger may leave them disabled. Measure VBUS_PD (C12) with the charger
+you will deploy. This also confirms that the CH224A completes the PD contract with DP/DM shorted
+at the chip (a connection carried over from the CH224K; WCH documents it only for the CH224K).
+If it does not, VBUS_PD stays at 5 V: lasers off, logic still running.
+
+**Why the solder-bridge check (first-board check 5) comes before the first power-up.**
+
+- J17's pads are as little as 0.27 mm apart, U20's leads have 0.5 mm pitch (SOT-583) and U16's and U17's leads
+  0.65 mm pitch, on lead-free HASL.
+- U14's CC pins are rated to 32 V, but a VBUS-to-CC bridge would put VBUS_PD on the cable's CC line. So check that
+  VBUS_PD is not shorted to GND, CC1 or CC2.
+- U14 pins 1 (VHV) and 8 (VBUS) sit directly on VBUS_PD, so also check U14 pin 1 against pin 2 (GND) and pin 8
+  against pin 9 (CFG1, rated only 3.8 V).
+- U17's IN (pins 1-3) and OUT (pins 11-12) are on opposite sides of the package and cannot bridge. Check OUT
+  against ADJ (pin 10): a bridge there sets +12V to about 0.6 V (U18 then holds the outputs off).
+- +5V_PD and +5V must not be shorted to GND (at U16).
+- J17's four shell legs are through-hole with no paste: confirm that they are soldered.
 
 ## +5 V
 
@@ -113,14 +142,10 @@ running. The outputs of U13 and U19 are held low:
 
 - with J17 unplugged: +12V = 0 V, U13 is in undervoltage lockout (and U18, below its own lockout,
   holds OUTA low);
-- before the PD agreement (VBUS_PD = 5 V) and with a 5 V-only charger: U17 can't regulate,
-  +12V ≈ 4.7 V;
-- **if the charger offers only 9 V:** +12V ≈ 8.7 V, far below the undervoltage threshold. The
-  CH224A datasheet (like the CH224K's) does not say what the chip does when 15 V is unavailable, which is why the rail
-  sits well above 9 V;
-- when U17 can't regulate or is current limiting, e.g. on a 12 V charger setting or an overload:
-  +12V below ~11 V;
-- **if U17 fails short:** +12V would follow VBUS_PD to 15 V and put ~6.3 V into the LDP-V trigger
+- before the PD agreement (VBUS_PD = 5 V) and with a charger that gives only 5, 9 or 12 V: the VBUS gate is
+  off, so U17 and +12V have no supply;
+- when U17 is current limiting (an overload) or can't regulate: +12V below ~11 V;
+- **if U17 fails short:** +12V would follow `VBUS_SW` to 15 V and put ~6.3 V into the LDP-V trigger
   input; the overvoltage side switches the outputs off. It is there to catch a failed regulator,
   not to police the LDP-V's 5.2 V limit, which U17's own accuracy guarantees.
 
@@ -133,23 +158,19 @@ J23 supplies a 2-wire 12 V DC cooling fan. The board is specified for one 12 V, 
 maximum fan current is 200 mA (the design limit).
 
 **Circuit.** U24 is an ST **L78M12ABDT-TR** linear regulator (L78M12AB, 12 V, 0.5 A part,
-DPAK / TO-252-2, LCSC C61534). Its input is VBUS_PD. Its output is the net `+12V_FAN`. C37 (1 µF, 0805) is the
+DPAK / TO-252-2, LCSC C61534). Its input is `VBUS_SW`, behind the VBUS gate. Its output is the net `+12V_FAN`. C37 (1 µF, 0805) is the
 input capacitor and C38 (1 µF, 0805) is the output capacitor: they are the same part as the other
 1 µF 50 V capacitors (C28323). D7 (1N4148W, SOD-123, LCSC C81598) is in parallel with U24, from
-the output to the input: its cathode is on VBUS_PD and its anode is on `+12V_FAN`. J23 is a 1×2 vertical 2.54 mm pin header, the same part as J20 and
+the output to the input: its cathode is on `VBUS_SW` and its anode is on `+12V_FAN`. J23 is a 1×2 vertical 2.54 mm pin header, the same part as J20 and
 J22 (C32713268): pin 1 is `+12V_FAN`, pin 2 is GND. The silkscreen shows `J23  FAN 12V`,
 `0.2 A MAX`, `+` beside pin 1 and `-` beside pin 2.
 
-The first version of the fan supply used a CJ78M12. The ST part replaced it because the ST data
-sheet states the protection functions. The footprint and the pinout are the same.
+The ST part is used because its data sheet states the protection functions.
 
 | VBUS_PD | `+12V_FAN` | Fan |
 |---|---|---|
 | 15 V (after the PD negotiation) | about 12 V | runs |
-| 9 V or 12 V charger setting | about 7 V or 10 V | turns slowly |
-| 5 V (before the negotiation, or a charger that does not offer 15 V) | about 3 V | normally does not turn (not guaranteed for every fan) |
-
-No hazard to U24 was identified on the lower charger voltages.
+| 5 V, 9 V or 12 V | no supply (the VBUS gate is off) | does not run |
 
 - ST data sheet (DocID2146 Rev 20, "L78M - Precision 500 mA regulators"), values for the
   L78M12AB:
@@ -170,7 +191,7 @@ No hazard to U24 was identified on the lower charger voltages.
   permits 15 V ±5 % at the charger, so with a low charger and cable drop the input can be a
   little below 14.5 V. The output is then outside the specified conditions and can be somewhat
   below 12 V. That is acceptable for a fan.
-- D7 protects U24 when VBUS_PD falls (the charger is unplugged, or a USB-PD reset occurs). C38,
+- D7 protects U24 when `VBUS_SW` falls (the charger is unplugged, or a USB-PD reset occurs). C38,
   the capacitor of the fan and the turning fan then hold `+12V_FAN` up. D7 carries the current
   back to the input. Thus U24 does not get a reverse voltage from the output to the input.
 - The fan is always on while 15 V is present. There is no firmware control and no tachometer
@@ -208,17 +229,18 @@ confirm that the selected fan starts at the lowest and the highest input (about 
 - The junction temperature was not measured. The reviewer's estimate for this copper is
   30–45 °C/W. This is an estimate, not a measurement.
 
-The placement and the copper are in [Routing](LAYOUT.md#routing).
+**Placement** (board coordinates, mm): U24 (262.0, 123.5) with its tab to the left, D7 (270.4, 123.5), C37 (273.8,
+125.78), C38 (273.8, 121.22), J23 pin 1 (`+`) at (254.0, 123.5) and pin 2 above it at (254.0, 120.96).
 
 ## +VCAM (the camera signal supply)
 
 `+VCAM` powers **U1–U6, all the camera-facing logic** (decoupling C1/C2/C3, 0.1 µF, beside
 U1/U3/U5). It is 1.8 V or 3.3 V:
 
-| J22 | +VCAM | Cameras | D1 (blue, `3V3`) |
+| J22 | +VCAM | Cameras | D1 (white, `3V3`) |
 |---|---|---|---|
 | **open (default)** | 1.8 V, from U9 | IDS uEye EVS (1.8 V sensor pins) | dark |
-| shunt fitted | 3.3 V, from the Pico's 3V3_OUT | Prophesee EVK4, with the harness of [docs/EVK4_HARNESS.md](../EVK4_HARNESS.md) | lit |
+| shunt fitted | 3.3 V, from the Pico's 3V3_OUT | Prophesee EVK4, with the [EVK4 harness](../EVK4_HARNESS.md) | lit |
 
 **The 1.8 V rail** is made by **U9, an NCP718xSN180** fixed 1.8 V linear regulator fed from +5 V
 (the NCP718 accepts 2.5–24 V in). Output capacitor C7 (2.2 µF), input capacitor C6 (1 µF).
@@ -231,7 +253,7 @@ passes VIN1 if its PR1 pin (pin 4) is above VREF and VIN2 if PR1 is below VREF. 
 PR1 is the net `VCAM_SEL`. R34 and R70 (10 kΩ each, in parallel) pull PR1 up to +3V3. One open
 solder joint (R34 or R70) cannot leave PR1 floating. R70 stands directly above R34, at
 (225.7, 32.9). J22 pin 2 connects to PR1 through
-R35 (1 kΩ). J22 pin 1 is GND. In Rev 2 the two inputs are in this order for safety: the default
+R35 (1 kΩ). J22 pin 1 is GND. The two inputs are in this order for safety: the default
 and the fault cases below give 1.8 V.
 
 The data in this section are from the TI data sheet SLVSFG1A (January 2021, revised May 2021).
@@ -264,12 +286,12 @@ The states on this board:
 
 **3.3 V destroys the 1.8 V pins of an IDS camera.** J22 sets the level of all six camera ports
 together. Fit J22 only when no IDS camera is connected, and look at D1 before you connect a
-camera: D1 lit = 3.3 V. D1 is a blue LED on +VCAM through R33 (100 Ω): a blue LED needs more than
-about 2.5 V, so it is dark at 1.8 V and takes about 4 mA at 3.3 V. Do not replace it with a red,
+camera: D1 lit = 3.3 V. D1 is a white LED (C34499, 2.6 V to 3.2 V) on +VCAM through R33 (100 Ω): a white or
+blue LED needs more than about 2.5 V, so it is dark at 1.8 V and takes about 4 mA at 3.3 V. Do not replace it with a red,
 yellow or yellow-green LED (those light at 1.8 V). Change J22 with the power off: the mux
 switches break-before-make, but the cameras see the level change. Before you connect an IDS
 camera, measure +VCAM at TP8 with a meter: it must be 1.8 V with J22 open
-([first-board check 7](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+([first-board check 7](../FIRST_BOARD_CHECKS.md#check-7-camera-signal-level)).
 
 **Faults** (found by the [first-board checks](../FIRST_BOARD_CHECKS.md#first-board-checks)):
 - A solder bridge from PR1 (U20 pin 4) to pin 3 (+1V8) or to pin 5 (+3V3) keeps PR1 high, so
@@ -278,8 +300,9 @@ camera, measure +VCAM at TP8 with a meter: it must be 1.8 V with J22 open
 - PR1 floats (level not defined) only if both R34 and R70 are missing or open. This fault can
   give the wrong level: check for it. A single open resistor leaves the 1.8 V default in place.
 - The data sheet does not state the output when PR1 is high and VIN1 (+1V8) is absent while
-  +3V3 is present (U9 failed). This is a bench test
-  ([first-board check 7](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+  +3V3 is present (U9 failed). This is a bench test: with J22 open and no camera connected, hold the U9
+  output (TP7) low and confirm that +VCAM (TP8) does not go to 3.3 V
+  ([first-board check 7](../FIRST_BOARD_CHECKS.md#check-7-camera-signal-level)).
 
 **Load.** Six IDS cameras: CMOS inputs, no DC current. Six EVK4 cameras: each Sync and Trigger
 input is an opto-coupler LED that takes 3.7–4.6 mA while the line is high (with the on-board
@@ -336,8 +359,7 @@ Hi-Z mode loads everything less (see [Output mode](SIGNALS.md#output-mode)).
 marker's, at most 50 % (`2 × MARKERWIDTH ≤ 1/FREQ`), or with `:OUTP:TRIG:SOUR CH1` the duty of one
 CH1 pulse per pair, at most 50 % also with `:OUTP:COMB ON` (the pulse-pair rule,
 `DELAY ≤ 1/FREQ − 2 × WIDTH`). Into 50 Ω that is the same ~96 mA (at most 103 mA) and at most
-0.71 W in R30 while high. Into a shorted BNC at that duty R30 averages at most 1.08 W. (On a
-Rev 2 board, J10 on 1-2 with `:OUTP:COMB ON` put both pulses on J12: 67 % duty and 1.45 W.) The
+0.71 W in R30 while high. Into a shorted BNC at that duty R30 averages at most 1.08 W. The
 firmware never holds J12 high, so 1.5–2.16 W (the stuck-high fault case of R6/R7) needs a firmware
 or GP9 fault as well as a short. Still, don't short J12. All three outputs high into 50 Ω draw
 at most ~310 mA, under U17's 360 mA minimum limit. Shorts on several outputs at once can exceed it:

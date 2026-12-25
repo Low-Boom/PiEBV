@@ -1,14 +1,17 @@
 # PiEBV design: firmware and hardware
 
-This page gives the firmware behaviour that the hardware depends on: the pin choice, the
-derivation of the timing limits, combined mode, the camera trigger source and External Sync Out,
-the pixel-reset gate, boot and arming, and the clock jumper (300 MHz overclock).
-
-**This firmware is for board Rev 3.** Rev 3 has no trigger jumper (J10 and R19 are removed), and
-J12 is driven from GP9. On a Rev 2 board GP9 is not connected: J12 there is a hardware copy of the
-camera trigger line, the offset setting has no effect, and J10 must be on 2-3 for GP11 to reach
-the cameras.
+This page gives the firmware behaviour that the hardware depends on. **This firmware is for board Rev 3.**
+For a Rev 2 board, see [HISTORY.md](HISTORY.md#rev-2-board-with-this-firmware).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
+
+**Contents:** [Firmware pin map](#firmware-pin-map) · [Timing limits](#timing-limits) ·
+[Combined mode](#combined-mode-outputcombine-on) ·
+[Camera trigger source and J12](#camera-trigger-source-and-external-sync-out-j12)
+([calibration sector](#calibration-sector), [self-calibration](#self-calibration-of-the-offset),
+[first-board detail](#first-board-detail-of-the-calibration)) ·
+[Pixel-reset gate](#pixel-reset-gate-pixgate) ·
+[Timing: what you set is what you get](#timing-what-you-set-is-what-you-get) ·
+[Boot and arming](#boot-and-arming) · [Clock jumper (J20)](#clock-jumper-j20-300-mhz-overclock)
 
 ---
 
@@ -25,21 +28,29 @@ ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 
 | Constant | GPIO | Board net | Drives |
 |---|---|---|---|
-| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 4.7 k to GND. Not connected on a Rev 2 board. |
+| `kPinExtSync` | 9 (J14 pad 12) | `EXT_SYNC_GPIO` | U19 → J12 (External Sync Out); R77 4.7 k to GND |
 | `kPinTrigger` | 11 | `PWM_Trig` | U5 → U6 → Trigger1–6; R9 4.7 k to GND |
 | `kPinCh2` | 12 | `_PULSE_OUT_CH2` | U8 → U13 → J8 (Laser 2); R18 4.7 k to GND |
 | `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 4.7 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
-| `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (NAND with both inputs joined: an inverter) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
+| `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (74LVC1G04 inverter, pins 1 and 2 joined) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
 | `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
-| `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](SIGNALS.md#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. Not connected on a Rev 1 board. |
-| `kPinCalAdc` | 26 (ADC0; Pico pin 31, J15 pad 10) | `CAL_ADC` | An input. The phase detector of the J12 self-calibration (Rev 3 board): XOR of trigger line 6 and the J12 driver output → 10 kΩ → 0.1 µF → GP26 ([Self-calibration of the offset](#self-calibration-of-the-offset)). Analog pin: no pulls, digital input buffer off. Not connected on a Rev 2 board. |
+| `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](SIGNALS.md#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. |
+| `kPinCalAdc` | 26 (ADC0; Pico pin 31, J15 pad 10) | `CAL_ADC` | An input. The phase detector of the J12 self-calibration (Rev 3 board): XOR of trigger line 6 and the J12 driver output → 10 kΩ → 0.1 µF → GP26 ([Self-calibration of the offset](#self-calibration-of-the-offset)). Analog pin: no pulls, digital input buffer off. |
 
 **CH1 is the higher GPIO (GP13) and CH2 the lower (GP12).** The order is deliberate; don't "tidy"
 them into ascending order.
 
 `src/board.h` repeats this table as a comment. Keep the two in step: when the constants and the
 schematic once drifted apart, the whole board looked dead.
+
+### Check of the Pico socket mapping
+
+The Pico numbers its pins like a chip: along one row from 1 to 20 (from the USB end), then **back** along the other row from 21 to 40, so pin 40 (VBUS) sits opposite pin 1. Both socket footprints on the board number their pads 1 → 20 in the same direction, so the reversal lands entirely on J15.
+
+**Sanity check for any change here:** the Pico's ground pins pair up to a constant sum (3↔38, 8↔33, 13↔28, 18↔23, each summing to 41), so grounds land on pads 3, 8, 13 and 18 of *both* sockets, directly opposite each other. A mapping that doesn't line the grounds up across the two rows is wrong.
+
+> **Neither ERC nor DRC can catch a mistake here.** The Pico symbol is self-consistent, and U11 (the Pico) deliberately has no PCB footprint, so DRC has nothing to compare. Check every pad against the Pico's pinout by hand after any change.
 
 ## Timing limits
 
@@ -58,17 +69,18 @@ waveform correct:
   External Sync Out must be able to rise before the camera trigger. So every channel's delay word
   carries the same lead of K = 8 cycles (`kExtSyncLeadCycles`), and the External Sync Out channel
   carries K + offset. The lead is the same for CH1, CH2, the trigger and the pixel gate, so their
-  relative timing does not change. It takes 8 cycles of the period: each limit below that was
-  "5 cycles" (the fixed low time of the pulse program) is now 13 cycles (86.667 ns; 43.333 ns at
-  300 MHz). The first pulses after a start come 8 cycles later.
+  relative timing does not change. It takes 8 cycles of the period. With the 5 cycles of fixed low time of
+  the pulse program this gives the 13 cycles (86.667 ns; 43.333 ns at 300 MHz) of the limits below. The first pulses after a start come 8 cycles later.
 - **Pulse pairs stay separate:** `DELAY ≤ 1/FREQ − 2 × WIDTH`, so CH2 ends at least one WIDTH
   before the next pair's CH1 starts. That also limits WIDTH to half the period.
 - **Shortest pulse:** WIDTH and MARKERWIDTH must realize to ≥ 3 cycles (20.000 ns; 10.000 ns at
   300 MHz); 16 ns or less (at 150 MHz) is **rejected**, not rounded up. The PIO program itself needs `DELAY ≤ 1/FREQ − WIDTH − 13 cycles`,
-  which only matters for widths under 13 cycles.
+  which only matters for widths under 13 cycles (80.000 ns or less). The error text names the limit
+  that applies.
 - **The marker is at most 50 % duty:** `2 × MARKERWIDTH ≤ 1/FREQ`. This is the one limit set for the
   hardware, not the waveform: J12 carries the same pulse, and the limit keeps R30's average power
-  inside its rating with J12 shorted (see [Board output rating](POWER.md#board-output-rating)). The PIO
+  inside its rating with J12 shorted (see [Board output rating](POWER.md#board-output-rating)). With
+  the default of 2 µs the frequency can thus go up to 250 kHz. The PIO
   program also needs MARKERWIDTH ≤ 1/FREQ − 13 cycles − a positive EXTSYNCOFFSET, which is the
   tighter limit only for periods under about 26 cycles. With the CH1 copy as the trigger source,
   J12 carries WIDTH: the pulse-pair rule keeps it at or under 50 % duty, MARKERWIDTH is not
@@ -85,11 +97,12 @@ per period, so check its ratings; the firmware imposes none.
 
 The one extra rule is that the pulses stay separate on the shared pins: `DELAY ≥ WIDTH + 1 PIO
 cycle` (6.667 ns). At `DELAY = WIDTH`, CH2 rises on the cycle CH1 falls, the higher-numbered state
-machine wins the latch, and the two pulses merge into one of 2 × WIDTH. `:OUTP:COMB` can only be
+machine wins the latch, and the two pulses merge into one of 2 × WIDTH. Example: at a
+WIDTH of 100 ns the DELAY must be 106.667 ns or more. `:OUTP:COMB` can only be
 changed while DISARMED.
 
 With `:OUTP:TRIG:SOUR CH1` the camera trigger and J12 carry one pulse per pair in combined mode
-too: the CH1 pulse. (On Rev 2, J10 on 1-2 gave the cameras both pulses.)
+too: the CH1 pulse.
 
 **Don't use a BNC tee instead.** Joining J7 and J8, or splitting one output to two drivers, gives
 3–3.4 V pulses in 50 Ω mode, or 6.9 V where the pulses overlap (see [Laser outputs](SIGNALS.md#laser-outputs)).
@@ -102,10 +115,10 @@ driver (U19), and two settings do what J10 did on Rev 2.
 **`:OUTP:TRIG:SOUR MARKer | CH1`** (TRIGSOURCE; default `MARK`; `*RST` sets `MARK`; not stored in
 flash) sets what the camera trigger carries:
 
-| Source | Pulse on GP11 | Rev 2 equivalent |
-|---|---|---|
-| `MARK` | MARKERWIDTH wide, with every pulse pair, rising with CH1 | J10 on 2-3 |
-| `CH1` | A copy of the CH1 pulse: same rise, WIDTH wide, one per pulse pair | J10 on 1-2 |
+| Source | Pulse on GP11 |
+|---|---|
+| `MARK` | MARKERWIDTH wide, with every pulse pair, rising with CH1 |
+| `CH1` | A copy of the CH1 pulse: same rise, WIDTH wide, one per pulse pair |
 
 - **With both sources the trigger runs only while the laser pins carry pulses** (ARMED, after the
   restart hold-off; `pulseOutputRuns()` in `src/pulse_timing.h`). Otherwise GP11 and GP9 are LOW.
@@ -130,7 +143,8 @@ before (−) the GP11 edge.
   clock cycle (6.667 ns; 3.333 ns at 300 MHz). A tie (exactly half a cycle) rounds away from 0;
   the other fields round a tie up, which is the same for a positive value. So each value below
   8.5 cycles realizes: `-56.6 NS` at 150 MHz is 8.49 cycles and gives −8 cycles, and `1.6 NS` at
-  300 MHz is 0.48 cycle and gives 0. A value with decimals below 1 fs goes to the nearest fs first.
+  300 MHz is 0.48 cycle and gives 0. `-11.4 NS` is 1.71 cycles and gives −2 cycles (−13.333 ns);
+  `-10 NS` is exactly 1.5 cycles and also gives −2. A value with decimals below 1 fs goes to the nearest fs first.
   The query returns the realized value, with its sign.
 - Range: ±8 cycles (±53.333 ns; ±26.667 ns at 300 MHz). A value outside it is rejected with
   `EXTSYNCOFFSET must be within +-8 cycles (+-53.333 ns)`.
@@ -141,8 +155,9 @@ before (−) the GP11 edge.
   command loop for a moment). Flash is written only at 150 MHz: at 300 MHz the offset is in use
   until power-off and the command gives error 101 (`Set-up not stored`).
 - A stored offset that is outside ±8 cycles at the present clock (stored at 150 MHz, read at
-  300 MHz) is not used: the offset is 0, and the error queue of the USB link (error -222) and
-  `:DIAG:HARD?` say so.
+  300 MHz, for example 40 ns) is not used: the offset is 0. The error queue of the USB link gets
+  error -222 (`the stored EXTSYNCOFFSET is outside +-8 cycles at this clock: 0 is used`), and
+  `:DIAG:HARD?` gives the same text until you set a value.
 - If pio1 SM0 cannot be claimed at boot, J12 stays LOW and everything else works.
   `:DIAG:HARD?` then gives `Sync Out off: pio1 unavailable …`.
 - `:DIAG:HARD?` gives the J12 problem and the stored-offset problem together, with `; ` between
@@ -154,7 +169,7 @@ CTRL: `NEXT_PIO_MASK`, `NEXTPREV_SM_ENABLE`, `NEXTPREV_SM_DISABLE`, `NEXTPREV_CL
 The cycle model in `tools/timing_check/check_extsync.py` takes the start of both blocks as the
 same clock cycle. That is not measured on a board. A fixed difference between pio0 and pio1 would
 be a whole number of cycles and would be part of the measured J12 offset
-([first-board check 4](../FIRST_BOARD_CHECKS.md#first-board-checks)).
+([first-board check 4](../FIRST_BOARD_CHECKS.md#check-4-external-sync-out-j12)).
 
 ### Calibration sector
 
@@ -175,8 +190,8 @@ one set-up cannot erase the other one, also if the power fails during the write.
 - The firmware checks the layout at each start (`cal::layoutProblem()`): `_FS_start` is
   `0x103FE000`, `_FS_end` and `_EEPROM_start` are `0x103FF000`, and `__flash_binary_end` is not
   above `0x103FE000`. If one is wrong, the firmware does not read or write the sector, uses the
-  offset 0, and `:DIAG:HARD?` gives `EXTSYNCOFFSET cannot be stored: …` (error -314 at start).
-  `static_assert`s in `cal_store.h` and `cal_store.cpp` check the flash size and the two sector
+  offset 0, and `:DIAG:HARD?` gives `EXTSYNCOFFSET cannot be stored: …` (error -314 at start),
+  and a new offset gives error 101. `static_assert`s in `cal_store.h` and `cal_store.cpp` check the flash size and the two sector
   offsets.
 - Bluetooth is off, so the core's Bluetooth key store (two sectors inside the image) is not in the
   image. If it is linked in, it is below `__flash_binary_end` and the same check applies.
@@ -217,8 +232,6 @@ The sector is a log of 256 slots of 16 bytes:
   run from RAM. The radio driver waits for that time, as it does for a write of the Wi-Fi set-up.
   A record write is one page program, which is much shorter than a sector erase. The two times
   were not measured on a board.
-- The earlier record (`PCL1`, 16 bytes at byte 128 of the EEPROM sector, offset in whole ns) is not
-  read. No board was built with it.
 - `tools/cal_check` checks the record, the scan and the write sequence on a computer.
 
 ### Self-calibration of the offset
@@ -252,7 +265,7 @@ ADC gain or for V0.
 | Item | Value | Reason |
 |---|---|---|
 | Trigger source | MARKer | The pulse width is then a setting of its own. The calibration starts the trigger and J12 itself, while DISARMED |
-| Period | 64 cycles (427 ns; 213 ns at 300 MHz) | A short period gives a large slope: VCAM × 2 / 64 for each cycle, 103 mV at 3.3 V and 56 mV at 1.8 V |
+| Period | 64 cycles (427 ns, thus 2.3 MHz; 213 ns at 300 MHz) | A short period gives a large slope: VCAM × 2 / 64 for each cycle, 103 mV at 3.3 V and 56 mV at 1.8 V |
 | Trigger and J12 width | 24 cycles (160 ns; 80 ns at 300 MHz) | The XOR pulses of the two edges stay apart for \|x\| < 24 cycles. J12 has a duty of 37.5 % (the limit for R30 is 50 %). |
 | Offsets | −8 to +8 cycles, 17 points | The full range of `:OUTP:EXTS:OFFS` |
 | Laser channels | 3 cycles wide, 16 cycles apart | A valid load for `realizeTiming()`. The calibration does not start them. |
@@ -290,7 +303,9 @@ can wait. The camera trigger lines and J12 carry the measurement pulses for this
   response is rounded: the gate cannot make pulses shorter than 2 to 3 ns, and the two edges can
   have different delays (up to approximately 1.5 ns). Farther away the two XOR pulses together
   are 2 × |x| + a constant, where x is the **mean** of the offsets of the rising and the falling
-  edges. So D is this mean. The firmware cannot measure the two edges separately.
+  edges. So D is this mean. The firmware cannot measure the two edges separately. If
+  they have different delays, the offset of the rising edge differs from D by half of the difference
+  (design estimate: at most 0.75 ns).
 - It fits a straight line to each arm and takes the point where the two lines cross. An arm with
   1 or 2 points uses the slope of the other arm with the opposite sign, and only its level is
   fitted.
@@ -341,7 +356,86 @@ low. The XOR output is then the trigger pulse for all offsets (37.5 % of VCAM): 
   it. The radio driver does not use the ADC on an RP2350.
 - "Not calibrated" is not a hardware fault: `:DIAG:HARD?` does not report it.
   `:OUTP:EXTS:STOR?` gives `1` if the flash holds an offset record and this is the offset in use.
-- On a Rev 2 board GP26 is not connected, and the command fails with error -241.
+
+### First-board detail of the calibration
+
+The steps and the pass criteria are in
+[check 4](../FIRST_BOARD_CHECKS.md#check-4-external-sync-out-j12) of the first-board checks. This is the
+full text behind them, with the points that are still open.
+
+- **Calibrate the J12-to-camera offset (the normal procedure for each board).** The board
+  measures the offset itself with its phase detector (GP26). You do not need an oscilloscope
+  for this step.
+  1. Power the board with the 15 V charger on J17 (`12V OK` LED lit) and with the camera
+     power on. Use the 150 MHz clock (clock jumper open). The board must be DISARMED.
+  2. Send `:OUTP:EXTS:STOR?`. A board that was not calibrated gives `0`.
+  3. Send `:OUTP:EXTS:CAL?`. The command takes approximately 0.2 s. During this time the
+     camera trigger lines and J12 carry pulses at 2.3 MHz: disconnect a device that these
+     pulses can disturb.
+  4. Read the reply: `<code>,<measured>,<offset>,<remaining>`. Example:
+     `0,1.070222900E-08,-1.333333333E-08,-2.631104000E-09` means that J12 was 10.702 ns
+     later than the camera trigger, that the board set the offset to −13.333 ns (−2 steps),
+     and that J12 is now 2.631 ns early. The code must be `0`, the measured value must be
+     in the range that the simulation of the board gives, −10 ns to +31 ns
+     ([External Sync Out](SIGNALS.md#external-sync-out-j12)), and the remaining value
+     must be within half a step (±3.333 ns).
+  5. Send `:SYST:ERR?`: it must give `0,"No error"`. Send `:OUTP:EXTS:STOR?`: it must give `1`.
+  6. A code that is not `0` is an error. `:SYST:ERR?` gives the text;
+     [COMMANDS.md](../COMMANDS.md#external-sync-out-calibration) and
+     [Troubleshooting](../TROUBLESHOOTING.md#troubleshooting) give the cause. Error -241 with
+     `no Sync Out pulse: 15 V supply missing?` means that the charger is not connected.
+  7. Record the measured value, the offset, the remaining value and the settings of J21 and
+     J22 in your notes for this board: the silkscreen has no field for them.
+- **Repeat test (first board).** Send `:OUTP:EXTS:CAL?` ten times, also after ten
+  `:OUTP ON` / `DISARM` cycles and after a power cycle. Record the spread of the measured
+  value. The accuracy of the calibration is a design estimate until this test and the
+  comparison below are done: `tools/extsync_cal_check` gives 0.06 ns for the calculation on
+  simulated data, which says nothing about the real detector. The measured value also
+  contains any fixed difference between the two PIO blocks (GP11 is on pio0, GP9 on pio1),
+  which was not measured before.
+- **Calibration without the charger (first board).** Unplug J17 (Pico on USB only) and send
+  `:OUTP:EXTS:CAL?`: the code must be `-241`, `:SYST:ERR?` must give
+  `-241,"Hardware missing;no Sync Out pulse: 15 V supply missing?"`, and `:OUTP:EXTS:OFFS?` must
+  give the same value as before. Send `:OUTP ON`, then `:OUTP:EXTS:CAL?`: the code must be
+  `-221`. Send `DISARM`.
+- **Settings after a calibration (first board).** Set values that are not the defaults
+  (for example `:FREQ 2 KHZ`, `:MARK:WIDT 5 US`, `:PIX:GATE ALW`), send `:OUTP:EXTS:CAL?`,
+  and check that the queries give the set values. During the calibration, Laser 1 and Laser 2
+  (J7, J8) must stay at 0 V (do this with J11 on 1-2). After it, the camera trigger lines and
+  J12 must be at 0 V. Then open J11, send `:OUTP ON`, and check with the scope that the marker
+  has the set period and width again.
+- **Optional: compare with an oscilloscope (do this on the first board).** Send
+  `:OUTP:EXTS:OFFS 0`. Measure J12 through the 50 Ω-terminated
+  input, Trigger1 at J1 pin 4 with a 10× probe and a short ground spring, at the 50 % points of
+  the rising edges (J12 ~2.4 V, Trigger1 0.9 V). Deskew the two scope channels first, and
+  subtract the delay of J12's cable (RG-58 ~5.05 ns/m). Positive = J12 later. Measure the
+  falling edges in the same way. Then send `:OUTP:EXTS:CAL?` and compare:
+  - The measured value of the calibration is the mean for the rising and the falling edges,
+    at the output of the buffer of line 6 and at the output of the J12 driver. The scope
+    measures at the connectors. The firmware adds the board constant `kExtSyncCalBiasFs`
+    (`src/board.h`, 3.46 ns from the simulation) for this difference. If the two results
+    still differ by a constant value, record it, so that the constant can be corrected.
+  - To set a value by hand, send `:SYST:ECHO ON`, then `:OUTP:EXTS:OFFS` with the scope value
+    and the opposite sign, while DISARMED and at 150 MHz. Send the value with its decimals:
+    the firmware rounds it one time, to the nearest step. Example: Sync Out measured 11.4 ns late
+    → `:OUTP:EXTS:OFFS -11.4 NS` (1.71 steps) →
+    `OK :OUTP:EXTS:OFFS -1.333333333E-08 (-13.333 ns, -2 cyc, stored)`. The step is 6.667 ns
+    (3.333 ns at 300 MHz) and the range is ±8 cycles. Measure again: the rest must be within
+    half a step (here 11.4 − 13.333 = −1.9 ns: J12 is now 1.9 ns early).
+- Power-cycle and check that `:OUTP:EXTS:OFFS?` gives the set value, that `:OUTP:EXTS:STOR?`
+  gives `1`, and that `*RST` does not
+  change them. `:DIAG:HARD?` must give `"OK"` and `:SYST:ERR?` must give `0,"No error"`.
+- **Flash sector of the offset (first board, Pico 2 W).** The offset and the Wi-Fi set-up are in
+  different flash sectors. Store a Wi-Fi set-up (`:SYST:COMM:WLAN ON`), then set three
+  different offsets, then power-cycle: the last offset and the Wi-Fi set-up must both be
+  there (`:OUTP:EXTS:OFFS?`, `:SYST:COMM:WLAN:SSID?`, `:SYST:COMM:WLAN:SAV?` gives `1`). Store
+  the Wi-Fi set-up again with another name and power-cycle: the offset must be the same.
+  Then set an offset with the radio joined, and check that the link comes back
+  (`:SYST:COMM:WLAN:LINK?`). These flash writes were checked only on a computer
+  (`tools/cal_check`), not on a board.
+- These values are for `+VCAM` = 1.8 V. With J22 fitted (3.3 V) the camera buffers are faster
+  and the camera edge is about 2.6 ns earlier (typical; `tools/signal_sim/rev3_sim.py`). Calibrate
+  again (`:OUTP:EXTS:CAL?`) after a change of J22 or J21.
 
 ## Pixel-reset gate (`:PIX:GATE`)
 
@@ -354,7 +448,7 @@ pulses, `:PIX:GATE ALWays` always. This gate is the only source of the camera pi
 has no pixel-reset input, so with `:PIX:GATE OFF` the pixels are never held in reset.
 
 A stopped gate leaves its output latch LOW, which (inverted) leaves the pin HIGH, so DISARM, a
-restart hold-off and a reset all leave the pixels free. Rules: PIXLEAD ≥ 13 cycles (86.667 ns; the
+restart hold-off and a reset all leave the pixels free. Rules (checked only while the gate is `ARMed` or `ALWays`): PIXLEAD ≥ 13 cycles (86.667 ns; the
 5 fixed low cycles of the program and the common lead of 8), and
 PIXLEAD + DELAY + WIDTH + PIXLAG ≤ 1/FREQ − 3 cycles. The first pair after a start has no reset
 before it. SYNC uses no state machine (it is the clock generator), and it is independent of the
@@ -389,10 +483,11 @@ laser timing.
 - **`:OUTP ON`** (arming) starts CH1, CH2, the camera trigger and J12 together, so the first
   laser pulse is full width and in step. The command ends at once; the pulses begin after a **restart
   hold-off** of one pulse period (the longer of the old and new periods, ≤ 1 s), counted from when
-  the laser pins last carried pulses. Changing pulse settings while armed goes through the same
+  the laser pins last carried pulses. After a restart of the board, the pulses cannot start until 1 s
+  after it. Changing pulse settings while armed goes through the same
   restart. The hold-off keeps the laser pulse spacing ≥ the set period under any sequence of
   commands, so a host looping `:OUTP ON` / `DISARM` can't fire faster than FREQ. The camera trigger and J12 pause
-  during it. `:OUTP:PEND?` gives the time left.
+  during it, so cameras miss triggers in that time. `:OUTP:PEND?` gives the time left.
 - **`DISARM` can never be refused and acts at once.** The six characters `DISARM` (any case)
   anywhere in the input disarm immediately (mid-line, inside an over-long line, after backspace
   edits) and cancel a pending start; nothing else on that line runs. This is not SCPI: it is a
@@ -413,15 +508,11 @@ laser timing.
   passes; once it is used up, replies stop waiting until the host catches up. While more input
   of the link waits behind a command (a DISARM could be in it), every wait is charged to the
   budget. While nothing waits behind it, a wait is charged only as far as the host reads slower
-  than 20 kB/s, so a host that polls fast loses no line. So a host that reads slowly, or not at
-  all, delays a DISARM queued on its own link by at most about 0.55 s (250 ms for the command
-  in progress, then about 0.3 s for any number of queued commands), and can't trip the watchdog.
-  With the network link in use, a DISARM on one link can also wait for the other link: the main
-  loop ends a link's turn after 5 ms, so the other link costs one slow command for each turn,
-  until its own budget is used up. Both hosts slow: about 1.2 s in all. (Tests on a computer
-  with long command queues: 0.54 s and 1.24 s. Not measured on a board.) A radio chip that
-  stops answering can hold the command loop for 1 s to 2 s, at most twice
-  ([network limits](../CONNECTING.md#limits)).
+  than 20 kB/s, so a host that polls fast loses no line. So a slow host can
+  delay a DISARM only for a limited time, and can't trip the watchdog. The main loop ends a link's turn
+  after 5 ms, so another link costs one slow command for each turn, until its own budget is used up. The
+  test values, and what they do not cover, are in
+  [Two links and `DISARM`](NETWORK.md#two-links-and-disarm).
   Replies that couldn't be sent are dropped a whole line at a time, and their bytes are counted
   (`:DIAG:TXDR?`, for each link).
 - **No greeting.** The firmware sends nothing that was not asked for. A problem of the pulse
@@ -447,7 +538,7 @@ the chance per reset is at most the duty.
 - *A debugger warm reset (SYSRESETREQ)* leaves the PIO running while the boot ROM latches the pins,
   so a pin caught HIGH can stay HIGH until the start-up hook runs: milliseconds. **Before any SWD
   session or debugger reset: DISARM and open J11 (or unplug J17).** The one deliberate exception is
-  the watchdog test in [first-board check 1](../FIRST_BOARD_CHECKS.md#first-board-checks), done into a 50 Ω scope input with
+  the watchdog test in [first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs), done into a 50 Ω scope input with
   no laser driver connected.
 
 ## Clock jumper (J20): 300 MHz overclock
@@ -513,7 +604,7 @@ right of it (silkscreen `CLOCK JUMPER`, `OPEN = 150 MHz`, `FIT = 300 MHz (OVERCL
 1. Fit the heat sink on the RP2350. Fit the shunt, power-cycle, and check that
    `:DIAG:CLOC?;CLOC:MODE?` gives `300000000;"OVERCLOCK (jumper fitted)"`.
 2. With J11 open (lasers off) and the outputs into 50 Ω scope inputs, repeat the timing points of
-   [first-board check 1](../FIRST_BOARD_CHECKS.md#first-board-checks) at the finer step, e.g.
+   [first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs) at the finer step, e.g.
    `:PULS:DOUB:DEL 13 NS` → 13.333 ns and `:PULS:WIDT 10 NS` → 10.000 ns.
 3. Soak test: run at the highest frequency and the shortest settings you will use, in the enclosure, at
    the highest room temperature you expect, for several hours (overnight is better). Use the scope's

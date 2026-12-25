@@ -21,7 +21,7 @@ mirror the change there first, or the checks will keep testing the old program.
 
 ## Running
 
-Any C++17 host compiler works (g++, clang++, MSVC, or `zig c++`):
+Any C++17 host compiler works (g++, clang++, MSVC, or zig):
 
 ```
 cd tools/timing_check
@@ -35,12 +35,19 @@ python check_pixgate.py
 python check_extsync.py
 ```
 
+No C++ compiler? In an activated Python environment, `uv pip install ziglang`, then write
+`python -m ziglang c++` in place of `g++` and leave out `-fsanitize=…`. On Windows, give the output file the ending
+`.exe`.
+
+**Read the output.** Each script ends with exit code 0 also when it prints mismatches. A run is good only if
+each result line ends in `mismatches 0` (or `bad 0`, `bad = 0`) and each `boundary` line in `ok`.
+
 Set `PIDG_HARNESS` to use a harness binary somewhere else. On Windows, give a native path
 (`C:\...\harness.exe`): an MSYS-style path (`/c/...`) fails with `WinError 2`. Expected key lines:
 
 | Script | Look for |
 |---|---|
-| `check_exhaustive.py` | `fixed exhaustive P=8..47: 11480 configs, bad = 0` |
+| `check_exhaustive.py` | `fixed exhaustive P=8..47: 11480 configs, bad = 0`. (The last line, `current math CH2-CH1 error by D …`, shows the error of an earlier formula, for comparison. It is not a failure.) |
 | `check_random.py` | `accepted 1158 rejected 2442 simulated 1158 mismatches 0` |
 | `check_marker_lock.py` | `marker rises with every CH1 and CH2-CH1 = DELAY for 168 configs; 0 rejected ...`, then `boundary 2 x MARKERWIDTH <= 1/FREQ: ok` and `boundary MARKERWIDTH <= 1/FREQ - 13 cycles: ok` |
 | `check_sync.py` | `fixed 1 MHz sync clock rates 6 bad 0` |
@@ -63,4 +70,4 @@ calibration passes `realizeTiming()` for each offset at 150 MHz and 300 MHz.
 These checks cover the arithmetic and the program's cycle behaviour. They do not cover
 `src/main.cpp` and `src/pio_pulse.cpp` (which state machines are started and stopped, and
 the one-write start of pio0 and pio1), and they do not
-replace a scope check on the board (see docs/FIRST_BOARD_CHECKS.md).
+replace a scope check on the board (see the [first-board checks](../../docs/FIRST_BOARD_CHECKS.md)).

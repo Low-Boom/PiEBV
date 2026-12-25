@@ -3,16 +3,21 @@
 Transmission-line simulation of the PiEBV trigger, laser and External Sync Out nets. It uses the
 routed geometry from `PiEBV_Pico.kicad_pcb` and datasheet device values. It calculates:
 
-- the CH1-to-CH2 skew at U7/U8 and at J7/J8, for each J10 position, with and without R19;
+- the CH1-to-CH2 skew at U7/U8 and at J7/J8 (for the Rev 2 board: for each position of the jumper J10, with and
+  without R19);
 - the delay from the GP11 edge to J12 and to the camera trigger pins (J1-J6 pin 4), and the
   J12-minus-camera offset at the min / typ / max corners;
 - the J7/J8 and J12 levels, overshoot and settling, in both output modes;
-- the power in R30, R31 and R32 (a check of the values in Hardware.md);
+- the power in R30, R31 and R32 (a check of the values in [POWER.md](../../docs/design/POWER.md#board-output-rating));
 - the effect of a different U19 driver, of the GP11 drive strength and slew rate, and of a
   separate GPIO for U19 (option d).
 
+**For the present board (Rev 3) run `rev3_sim.py`, then `cal_sim.py`.** `signal_sim.py` and `rev2_sim.py` have the
+Rev 2 geometry (with J10 and R19) and hold the models that the Rev 3 scripts use.
+
 Run it again after a change to the routing of these nets, to a part in these chains, or to a
-value in `devices.json`. The last results are in `results.md`.
+value in `devices.json`. The last results are in `results_rev3.md` and `results_cal.md` (Rev 3),
+and in `results.md` and `results_rev2.md` (Rev 2).
 
 | File | What it does |
 |---|---|
@@ -40,17 +45,22 @@ run time in the header line differs).
 
 ```
 cd tools/signal_sim
-"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" signal_sim.py
+"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" rev3_sim.py
 ```
 
+This is the form for the Windows command prompt. In git-bash, write
+`"$LOCALAPPDATA/Programs/KiCad/10.0/bin/python.exe"`. Expected last line:
+`rev3_sim: 177 runs, <time> s -> results_rev3.md`. On an unchanged board the new file differs from the one in git only in
+the run time. On Linux:
+
 ```
-python3 signal_sim.py
-python3 rev2_sim.py
-python3 rev3_sim.py
+python3 rev3_sim.py      # Rev 3
+python3 signal_sim.py    # Rev 2
+python3 rev2_sim.py      # Rev 2
 ```
 
-The run takes about 1.5 to 4 min (169 ngspice runs); `rev2_sim.py` takes about 1 min (154 runs); `rev3_sim.py` takes about 1.5 min (177 runs). The script prints `results.md` and then the number
-of runs and the time. Set `KICAD_BIN` to use a KiCad `bin` folder in a different location. If ngspice
+`rev3_sim.py` takes about 1.5 min (177 ngspice runs), `signal_sim.py` 1.5 to 4 min (169 runs) and `rev2_sim.py` about
+1 min (154 runs). Each script writes its results file in this folder. Set `KICAD_BIN` to use a KiCad `bin` folder in a different location. If ngspice
 stops with an error, the script writes the netlist to `failed_netlist.cir` and stops.
 
 ### Make the geometry again
@@ -68,8 +78,7 @@ after a change to the solver code; a full solve takes about 8 min. The script pr
 vias, loops, pads that it cannot reach, and track that lies fully inside a pad. A good net has
 `comps 1 loops 0 unreached []`. To add a net, add it to `NETS` and its source pad to `ROOT`.
 
-**Re-routed board (branch `pcb-reroute`).** The net names of that board start with `/`; the
-script removes it. `PIEBV_BOARD` and `PIEBV_GEOMETRY` set a different board file and output file.
+**Net names and other boards.** The net names of the present board start with `/`; the script removes it. `PIEBV_BOARD` and `PIEBV_GEOMETRY` set a different board file and output file.
 Case 5 of `rev2_sim.py` reads `../reroute/plane.json`, which `../reroute/plane_check.py` makes.
 
 ## Model
@@ -106,7 +115,7 @@ table is at the end of `results.md`.
 
 **Corners.** min = strong GPIO and every device at its fast corner. typ = all typical.
 max = weak GPIO and every device at its slow corner. Output levels use the +12V and 1 % resistor
-corners of Hardware.md "Amplitude budget". The J12-minus-camera offset takes the corners of the
+corners of the [amplitude budget](../../docs/design/SIGNALS.md#amplitude-budget). The J12-minus-camera offset takes the corners of the
 two paths independently.
 
 ## Checks
@@ -214,9 +223,8 @@ It does not have the nets `CAL_TRIG`, `CAL_DIV` and `CAL_SYNC`; their lengths ar
 result with the detector parts and the difference to the same board without them.
 
 `Ckt.cam_net` of `signal_sim.py` puts the series resistor of a camera line (R58-R63) between the two
-pads of that resistor. An earlier version took the first resistor pad of the net. With the R78.1 pad
-on `Trigger6` that put R63 at the tap, which left 52.7 mm of the line as an open stub and made line 6
-about 0.2 ns early in the result. A run of that version is not valid for a board with the tap.
+pads of that resistor. (A run of an earlier version is not valid for a board with the tap: see
+[HISTORY.md](../../docs/design/HISTORY.md#simulation-the-board-before-and-after-the-re-route).)
 
 | Case | Question | Result (see `results_rev3.md` for the tables) |
 |---|---|---|
