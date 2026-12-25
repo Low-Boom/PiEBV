@@ -8,6 +8,7 @@
 #include <strings.h>    // strncasecmp
 #include "usb_net.h"
 #include "web_page.h"   // kWebPage, kWebPageLen: made by tools/web_page.py
+#include "wifi_config.h"  // kNetHostname
 
 // The lwIP callbacks only copy input and note what happened. Everything else is done
 // from loop() in service(), with the lwIP lock held.
@@ -53,6 +54,9 @@ public:
     bool connected() override { return g_run != nullptr; }
     int room() override { return (int)kReplyMax; }
     size_t write(const uint8_t *buf, size_t n) override {
+        if (!g_run) {  // the radio went off under the request
+            return n;
+        }
         if (n > kReplyMax - g_run->txLen) {
             g_run->txFull = true;  // the host gets an error, not a part of the replies
         } else {
@@ -173,6 +177,28 @@ const char *header(const Slot &s, const char *name) {
     return nullptr;
 }
 
+// True if the Host header holds an address or the board's own name. A page of another
+// site can make its own DNS name point at the board (DNS rebinding). The browser then
+// lets that page send any header, but it puts the page's name here.
+bool ownHost(const char *h) {
+    if (!h) {
+        return false;
+    }
+    h += strspn(h, " ");
+    const size_t n = strcspn(h, "\r"), name = sizeof(kNetHostname) - 1;
+    if (n && (h[0] == '[' || strspn(h, "0123456789.:") == n)) {
+        return true;
+    }
+    if (strncasecmp(h, kNetHostname, name) != 0) {
+        return false;
+    }
+    const char *rest = h + name;  // "", ".local", and a port
+    if (strncasecmp(rest, ".local", 6) == 0) {
+        rest += 6;
+    }
+    return rest == h + n || *rest == ':';
+}
+
 // Acts on a request once it is complete.
 void parse(Slot &s) {
     s.rx[s.rxLen] = '\0';
@@ -197,6 +223,10 @@ void parse(Slot &s) {
     }
     if (!header(s, "X-PiEBV:")) {
         respondText(s, "403 Forbidden", "the header X-PiEBV is missing\n");
+        return;
+    }
+    if (!ownHost(header(s, "Host:"))) {
+        respondText(s, "403 Forbidden", "open the page with the address of the board, or with piebv.local\n");
         return;
     }
     const char *length = header(s, "Content-Length:");

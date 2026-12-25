@@ -245,16 +245,15 @@ or WPA2 with a shared passphrase). Set it up one time over USB, with the lasers 
 :SYST:COMM:WLAN:LINK?;IPAD?      ->  CONNECTED,"";"192.168.1.37"
 ```
 
-With the Pico's USB cable connected, open `http://192.168.242.1/` in a browser: the board serves its own
-control page, without Wi-Fi and without a program. On Wi-Fi, open
-`http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives). For scripts, use TCP port 4242, for example
-`python tools/piebv_gui/piebv_gui.py --connect socket://192.168.1.37:4242`. The web GUI has a card
-for the same set-up.
+Then open `http://192.168.1.37/` (the address that `:SYST:COMM:WLAN:IPAD?` gives) in a browser: the
+board serves its own control page. With the Pico's USB cable connected, the same page is at
+`http://192.168.242.1/`, also without Wi-Fi, and it has a card for this set-up. Scripts use TCP
+port 4242 (`socket://192.168.1.37:4242`).
 
 - The network link has **no password and no encryption**: each computer that can reach the board
   can arm the lasers. Use it only on a network that you control.
 - A lost network link does not disarm.
-- The link has not been tested on a board.
+- The link was tested on one board. Its `DISARM` delays were not measured.
 
 The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#network-wi-fi).
 

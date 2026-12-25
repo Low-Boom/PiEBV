@@ -15,6 +15,9 @@ def read(name):
 
 
 page = read("index.html")
+for name in ("board.js", "app.js"):
+    if "</script" in read(name).lower():  # it would end the inlined script early
+        raise SystemExit("web_page.py: " + name + " must not contain </script")
 for tag, content in (
     ('<link rel="stylesheet" href="style.css">', "<style>" + read("style.css") + "</style>"),
     ('<script src="app.js"></script>', "<script>" + read("board.js") + "</script><script>" + read("app.js") + "</script>"),

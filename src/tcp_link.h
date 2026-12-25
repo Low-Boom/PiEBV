@@ -15,6 +15,8 @@
 //     everything in the buffer, and only then is the link free for the next host.
 //   * Nothing waits for the host. Replies are queued with tcp_write() and dropped when
 //     lwIP cannot take them (ReplyOut, protocol.h, counts them).
+//   * A connection that starts as an HTTP request (a browser) is reset: a page of
+//     another site must not send commands through a browser on the network.
 //   * A second host gets "ERR busy: another host is connected" and is closed.
 
 #include <Arduino.h>

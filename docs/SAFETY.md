@@ -27,14 +27,13 @@ overview and the list of all pages are in the [README](../README.md).
 - **Losing the USB link does not disarm.** If the Pico's USB cable is pulled, the PC goes to sleep
   or a script is killed while ARMED, the board keeps running from J17 and the lasers keep pulsing,
   with no way to send `DISARM`. Stop them in hardware: take the J11 shunt off 1-2, or unplug J17.
-- **With Wi-Fi on, arming (`:OUTP ON`) can come from the network,** also from the control page that the
-  board serves to every browser on it. The page is also on the USB cable, with Wi-Fi on or off: there,
-  every program on the computer can arm, as over the serial port. The network link has no password and no
-  encryption: every computer that can reach the board can arm it. Losing the network link does not
-  disarm. `DISARM` over USB stays available, but the network link can delay it: by design by about
+- **Arming (`:OUTP ON`) can come from the network.** With Wi-Fi on, every computer that can reach the
+  board can arm it: over TCP port 4242, or from the control page that the board serves. On the USB
+  cable, every program on the computer can: over the serial port, or from the same page. There is no
+  password and no encryption. Losing the network link does not disarm. `DISARM` over USB stays available, but the network link can delay it: by design by about
   0.6 s for a slow network host, and by 1 s to 2 s, at most twice, if the radio chip stops
-  answering (a wait above 3 s ends in a watchdog restart, which also disarms). The network link was not yet
-  tested on a board, and these times were not measured. See [Network (Wi-Fi)](CONNECTING.md#network-wi-fi). The link is off until it
+  answering (a wait above 3 s ends in a watchdog restart, which also disarms). These times were not
+  measured on a board. See [Network (Wi-Fi)](CONNECTING.md#network-wi-fi). Wi-Fi is off until it
   is set up over USB.
 - **Before uploading new firmware, send `DISARM`.** The upload restarts the Pico, and a restart in
   the middle of a pulse can stretch that one pulse by an estimated 35–80 ns.

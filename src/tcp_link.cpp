@@ -47,6 +47,7 @@ struct Conn {
     tcp_pcb *pcb = nullptr;      // nullptr: no host, or its connection ended (reset, time-out)
     volatile bool open = false;  // a host has the link, until the loop has read its last input
     bool peerClosed = false;     // the host closed its sending side (FIN)
+    bool started = false;        // input has arrived
     uint8_t rx[TCP_WND];
     size_t rxHead = 0, rxCount = 0;
     size_t consumed = 0;         // bytes read since the last tcp_recved()
@@ -87,6 +88,24 @@ err_t onRecv(void *, tcp_pcb *pcb, pbuf *p, err_t err) {
     if (err != ERR_OK) {
         pbuf_free(p);
         return err;
+    }
+    if (!g_conn.started) {
+        g_conn.started = true;
+        // A browser, sent here by a page of another site: the lines of its request would
+        // run as commands, and the body of a POST can be OUTP ON. Reset it, as its host
+        // would. Browsers send these three methods without asking first; no command
+        // starts with them.
+        for (const char *method : {"GET ", "POST ", "HEAD "}) {
+            const size_t n = strlen(method);
+            if (p->len >= n && memcmp(p->payload, method, n) == 0) {
+                pbuf_free(p);
+                g_conn.pcb = nullptr;  // serviceConn() frees the link
+                tcp_recv(pcb, nullptr);
+                tcp_err(pcb, nullptr);
+                tcp_abort(pcb);
+                return ERR_ABRT;
+            }
+        }
     }
     if (p->tot_len > sizeof(g_conn.rx) - g_conn.rxCount) {
         return ERR_MEM;  // cannot happen (window = buffer size); lwIP keeps p and offers it again
@@ -301,6 +320,7 @@ void connEnd(bool abort) {
             }
         }
         g_conn.peerClosed = false;
+        g_conn.started = false;
         g_conn.rxHead = g_conn.rxCount = 0;
         g_conn.consumed = 0;
         g_conn.unsent = 0;

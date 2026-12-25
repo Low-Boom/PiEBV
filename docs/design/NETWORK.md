@@ -6,10 +6,10 @@ To *use* the link, see [Network (Wi-Fi)](../CONNECTING.md#network-wi-fi) and the
 [Wi-Fi commands](../COMMANDS.md#wi-fi-set-up).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
-> **Status:** the link was not tested on a board. The code compiles, and its command handling
-> and connection handling were tested on a computer (see [Verification](#verification)). The
-> radio, its driver, the join and the flash write did not run. Do the
-> [network checks](../FIRST_BOARD_CHECKS.md#network-checks) first.
+> **Status:** tested on one board (Pico 2 W): join, the stored set-up, radio off and on, the TCP
+> link, the web server and the USB network (see [Verification](#verification)). Not measured: the
+> `DISARM` delays, the radio's fault handling and its range. Do the
+> [network checks](../FIRST_BOARD_CHECKS.md#network-checks) on each new board.
 
 ---
 
@@ -19,11 +19,12 @@ These were set by the owner of the project:
 
 | Decision | Result in the firmware |
 |---|---|
-| The board joins an existing laboratory network | Station mode only. No access point, no set-up web page. |
+| The board joins an existing laboratory network | Station mode only. No access point. |
 | Arming is permitted over the network | The TCP link has all commands of the USB link (`:OUTP ON` included), except the Wi-Fi settings |
 | A lost link does not disarm | As on USB: a closed or lost connection changes no output |
 | No password on the network link | No login and no encryption. The link is for a controlled laboratory network. |
-| The set-up is done over USB | The Wi-Fi settings (`:SYST:COMM:WLAN:SSID`, `WLAN:PASS`, `:SYST:COMM:WLAN ON`, `OFF` and `WLAN:CLEar`) are refused from the network link with error -203 |
+| The set-up is done over USB | The Wi-Fi settings (`:SYST:COMM:WLAN:SSID`, `WLAN:PASS`, `:SYST:COMM:WLAN ON`, `OFF` and `WLAN:CLEar`) are refused from a Wi-Fi host with error -203. The USB cable permits them: the serial port, and the page on the USB network. |
+| The board serves its own control page | A web server on port 80, over Wi-Fi and over the USB cable. No program on the computer. |
 
 ## Structure
 
@@ -31,8 +32,10 @@ These were set by the owner of the project:
  USB host ── Serial ──────────────┐
                                   ├─ ProtocolLink (USB) ─┐
                                   │                      ├─ Protocol ── hooks ── pulse hardware
- TCP host ── lwIP ── tcp_link ────┴─ ProtocolLink (TCP) ─┘        (main.cpp)
-                │
+ TCP host ── lwIP ── tcp_link ────┼─ ProtocolLink (TCP) ─┤        (main.cpp)
+ browser ─── lwIP ── web_link ────┴─ ProtocolLink (web) ─┘
+              │ │
+              │ └─ usb_net: network adapter on the USB cable
         radio driver (CYW43) ── net_link: join, fault handling, flash record
 ```
 
@@ -40,9 +43,11 @@ These were set by the owner of the project:
 |---|---|
 | `src/protocol.*` | The SCPI command protocol. One `ProtocolLink` for each host link: its own line buffer, `DISARM` match, reply path, error queue, status registers and echo switch. The settings and the arm state are shared. A reply goes only to the link that sent the command. |
 | `src/tcp_link.*` | The TCP server, on lwIP's callback interface, for one host at a time |
+| `src/web_link.*` | The web server: the control page and `POST /scpi`, for Wi-Fi and USB hosts |
+| `src/usb_net.*`, `src/dhcp_reply.h` | The network adapter on the USB cable (USB CDC-NCM) and its DHCP server |
 | `src/net_link.*` | The radio: power, join, fault handling, the stored set-up, the values for the `:SYST:COMM:WLAN` queries |
 | `src/wifi_config.h` | Set-up values, their limits and the flash record. No hardware calls, so the simulator uses the same code. |
-| `src/main.cpp` | Reads both links in turns; owns the watchdog and the arm state |
+| `src/main.cpp` | Reads the links in turns; owns the watchdog and the arm state |
 
 The image for a plain Pico 2 (`pico2`) has no radio: `net_link` is then a set of empty functions,
 `:SYST:COMM:WLAN:LINK?` gives `UNAVAILABLE`, and the Wi-Fi settings give error -241.
@@ -113,10 +118,11 @@ work. The link is a server on lwIP's callback interface (`tcp_link.cpp`):
 | Second host | Gets `ERR busy: another host is connected` (not an SCPI reply) and our FIN. At most two at a time, each for at most 2 s. | lwIP has 5 connection blocks in all |
 | Closed connection | Reset after 2 s if its host does not finish the close | It would hold its reply buffers for 2 minutes |
 | Silent host | TCP keep-alive: 5 s idle, then 3 probes 2 s apart | The link is free again after about 11 s |
+| Browser | A connection that starts with `GET`, `POST` or `HEAD` is reset | A page of another site can make a browser on the network send a request to this port, and its lines would run as commands. On a board, such a request changed a setting before this rule. |
 
 ## Web server
 
-`web_link.cpp` serves the control page on port 80, on the same lwIP interface and with the same
+`web_link.cpp` serves the control page on port 80, on lwIP's callback interface and with the same
 rules as the TCP link.
 
 | Subject | Design | Reason |
@@ -125,8 +131,8 @@ rules as the TCP link.
 | Commands | `POST /scpi`, run through a `ProtocolLink` of its own, in the same turns as the other links | The same commands, checks and `DISARM` match |
 | State | None between requests: each one starts with an empty error queue | Browsers do not get each other's errors |
 | Replies | Collected in memory, then sent | No reply waits for a host |
-| Other sites | A request without the header `X-PiEBV` is refused, and the page cannot be framed | A page of another site, open in a browser on the network, must not arm the lasers. (A DNS name that is made to point at the board gets past this.) |
-| Connections | Three, one request each. A connection that has sent nothing gives way to a new one. Reset after 5 s without progress. | lwIP has 5 connection blocks in all |
+| Other sites | `POST /scpi` needs the header `X-PiEBV` and a `Host` header with an address or the board's name. The page cannot be framed. | A page of another site, open in a browser on the network, must not arm the lasers. A browser does not let such a page send the header. If the page makes its own DNS name point at the board, the browser sends that name as `Host`. |
+| Connections | Three, one request each; a further one is reset. A connection that has sent nothing gives way to a new one. Reset after 5 s without progress. | lwIP has 5 connection blocks in all |
 | Lost frames | First repeat after at most 0.5 s, not lwIP's 3 s | Measured at -74 dBm: about 1 % of the requests lost a frame and took 2 s to 2.5 s; now 0.5 s at most |
 | `DISARM` in the page | Sent at once, and again behind the exchange that is under way | An `:OUTP ON` request that is late on the network must not act last |
 
@@ -144,12 +150,18 @@ serial port. The control page is at `http://192.168.242.1/`, with Wi-Fi on or of
 | Wi-Fi set-up | A request that came over the cable may change it | The same rule as for the serial port. The interface that the connection came in on decides, not its address. |
 | Port 4242 | Only while Wi-Fi is on | Not needed on USB, where the serial port has the same commands |
 
-When the radio stops, `net_link.cpp` also stops the mDNS timers that lwIP leaves behind for the
-removed interface. They write through a null pointer.
+## Radio stop and mDNS
+
+When the radio stops, lwIP removes mDNS from the interface but leaves up to five of its timers
+running (for example `mdns_multicast_timeout_reset_ipv4`). Each then writes through a null
+pointer, and the watchdog restarts the board. `net_link.cpp` stops these timers. `WLAN OFF` and
+`WLAN ON` with network traffic failed in 5 of 22 cycles before, and in 0 of 25 after, at 150 MHz
+and at 300 MHz.
 
 ## Two links and `DISARM`
 
-`loop()` reads the USB link, then the TCP link, in turns of at most 128 characters and 5 ms.
+`loop()` reads the USB link, the TCP link and the web requests, in turns of at most 128 characters
+and 5 ms each. The times below are from before the web server, which adds one turn.
 
 A reply line waits for a host that is slow to take it only out of a time budget of the link:
 250 ms, which comes back at one eighth of the time that passes. When it is used up, replies are
@@ -206,9 +218,9 @@ The GUI server (`tools/piebv_gui`) owns the link to the board, over USB or over 
 | Check | What it covers |
 |---|---|
 | `pio run`, `pio run -e pico2` | Both images compile without warnings |
-| [`tools/net_check`](../../tools/net_check/README.md) `net_check` | `tcp_link.cpp` and `protocol.cpp` against a model of lwIP that fails on a call without the lwIP lock and on use of a connection that is gone |
+| [`tools/net_check`](../../tools/net_check/README.md) `net_check` | `tcp_link.cpp`, `web_link.cpp`, `dhcp_reply.h` and `protocol.cpp` against a model of lwIP that fails on a call without the lwIP lock and on use of a connection that is gone |
 | `tools/net_check/lwip` `lwip_check` | The same code linked with lwIP's own sources and the firmware's lwIP options: reset after `DISARM`, half-close, server restart, heap use, receive window, second hosts, keep-alive |
-| Web server on a board (Pico 2 W, not armed) | 60 s with two web clients, USB and port 4242 at the same time: no wrong reply. The page in a browser. Arming from the page was tested with the simulator only. |
+| One board (Pico 2 W, not armed, 150 and 300 MHz) | Join, and the stored set-up after a power cycle. 60 s with the page and commands over USB, commands over Wi-Fi, the serial port and port 4242 together: no wrong reply. The page in a browser on both connections, with the Wi-Fi set-up over USB. Requests of a foreign site are refused on port 80 and reset on port 4242. `WLAN OFF` and `ON` under load. Arming from the page was tested with the simulator only. |
 | [`tools/piebv_sim`](../../tools/piebv_sim/README.md) | The Wi-Fi commands and all replies, with a radio that joins at once; `scpi_check.py` checks the SCPI replies, the Wi-Fi set-up included |
 | USB replies against `main` | 1500 random inputs gave the same replies as before the network link (a check of the earlier text commands, before the change to SCPI) |
 | GUI against the simulator | The set-up paths, passphrase masking, arming behind a delayed join followed by `DISARM`, malformed requests, the page in a browser. Done with the earlier text commands, and again after the change to SCPI. |
@@ -221,10 +233,11 @@ lost input and no reply to the wrong host.
 
 **Not verified:**
 
-- Everything in `net_link.cpp` that needs the radio: power-up time, join, the power-off and
-  power-on cycle, the fault handling, the flash write.
-- lwIP together with DHCP, ARP, mDNS and the radio's driver, which share its memory.
-- All times on the board: the radio start, the `DISARM` delays, the driver's waits.
+- The fault handling of the radio (a chip that stops answering).
+- lwIP's memory at its limit, with DHCP, ARP, mDNS and the radio's driver.
+- The `DISARM` delays and the driver's waits on the board.
+- The USB network with Linux, macOS, a cable that is pulled, and a computer that sleeps.
+- More than one board.
 - Radio range (the board has copper under the module's antenna) and interference with the
   camera and laser lines.
 

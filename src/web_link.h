@@ -6,7 +6,8 @@
 //   GET /       the control page (tools/piebv_gui/static, packed by tools/web_page.py)
 //   POST /scpi  the body is SCPI program messages, one per line; the reply body is their
 //               response lines. Needs the header "X-PiEBV", which a page of another site
-//               cannot send (the browser asks the board first, and the board refuses).
+//               cannot send (the browser asks the board first, and the board refuses),
+//               and a Host header with an address or the board's name (piebv.local).
 //
 // Each POST is a host of its own: it starts with an empty error queue, clear status
 // registers and the echo off. So browsers do not see each other's errors, and a request

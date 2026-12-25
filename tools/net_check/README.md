@@ -44,7 +44,8 @@ What it checks:
 | lwIP has no memory | The reply waits once (the 250 ms budget) and is dropped. Later replies do not wait. Commands still run. |
 | More input than the buffer, in pieces | Every command is read once, in order, with the window never exceeded |
 | Radio fault with input waiting | Input that has arrived still runs (`DISARM`). While stopped, a new connection is reset. |
-| Web server (`src/web_link.cpp`) | The page and the replies are complete. Requests in pieces, without the header, too long, or incomplete are handled; `DISARM` acts also when the host resets. Limits, time-outs, no memory, stop and start. |
+| A browser on the command port | A connection that starts as an HTTP request is reset, none of its lines runs, and the link is free |
+| Web server (`src/web_link.cpp`) | The page and the replies are complete. Requests in pieces run. Requests without the header, with the name of another site as `Host`, too long, or incomplete do not. `DISARM` acts also when the host resets. Limits, time-outs, no memory, stop and start. |
 | Web server, host on the USB cable | Works with the radio off, may change the Wi-Fi set-up, and stays connected while the radio goes off. A Wi-Fi host may not change it. |
 | DHCP server of the USB link (`src/dhcp_reply.h`) | Offer, acknowledge and refuse; no gateway and no DNS server; a message that is cut off gets no answer. |
 | Stop with a host connected, then start | The connection is reset, nothing of its input is left, and a new start works |

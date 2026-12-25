@@ -190,8 +190,8 @@ Ordered by what would bite hardest.
 
 ## Network checks
 
-The network link ([Network (Wi-Fi)](CONNECTING.md#network-wi-fi)) was not tested on a board. Do
-these checks with J11 open (no laser output), at 150 MHz first.
+The network link ([Network (Wi-Fi)](CONNECTING.md#network-wi-fi)) was tested on one board
+only. Do these checks with J11 open (no laser output), at 150 MHz first.
 
 1. **Power-up time of the radio.** Send `:SYST:ECHO ON`, then `:SYST:COMM:WLAN:SSID "…"`,
    `:SYST:COMM:WLAN:PASS "…"` and `:SYST:COMM:WLAN ON` over USB. Measure the time to the

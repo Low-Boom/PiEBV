@@ -295,8 +295,9 @@ static void webPass() {
     }
 }
 
-static std::string post(const std::string &body, const char *headers = "X-PiEBV: 1\r\n") {
-    return std::string("POST /scpi HTTP/1.1\r\nHost: x\r\n") + headers + "content-length: " + std::to_string(body.size()) +
+static std::string post(const std::string &body, const char *headers = "X-PiEBV: 1\r\n",
+                        const char *host = "192.168.242.1") {
+    return std::string("POST /scpi HTTP/1.1\r\nhost: ") + host + "\r\n" + headers + "content-length: " + std::to_string(body.size()) +
            "\r\n\r\n" + body;
 }
 
@@ -387,7 +388,18 @@ static void webChecks() {
     CHECK(!g_armed);
 
     g_case = "web: requests that must not run";
-    for (const std::string &bad : {post("OUTP ON", ""), post("OUTP ON", "Origin: http://evil\r\nX-Other: X-PiEBV: 1\r\n"),
+    for (const char *own : {"192.168.8.155:80", "piebv.local", "PiEBV", "piebv.local:80", "[fe80::1]"}) {
+        a = connect();
+        hostSends(a, post("OUTP?", "X-PiEBV: 1\r\n", own));
+        passes(3);
+        CHECK(content(a) == "0\r\n");
+    }
+    for (const std::string &bad : {post("OUTP ON", ""), post("OUTP ON", "X-PiEBV: 1\r\n", "evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "192.168.8.155.evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "piebv.local.evil.example"),
+                                   post("OUTP ON", "X-PiEBV: 1\r\n", "piebvx"), post("OUTP ON", "X-PiEBV: 1\r\n", ""),
+                                   std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\nContent-Length: 7\r\n\r\nOUTP ON"),
+                                   post("OUTP ON", "Origin: http://evil\r\nX-Other: X-PiEBV: 1\r\n"),
                                    std::string("GET /scpi?OUTP ON HTTP/1.1\r\nX-PiEBV: 1\r\n\r\n"),
                                    std::string("OPTIONS /scpi HTTP/1.1\r\n\r\n"),
                                    std::string("POST /scpi HTTP/1.1\r\nX-PiEBV: 1\r\n\r\nOUTP ON\n"),
@@ -548,6 +560,26 @@ int main() {
         CHECK(w->out == "-203,\"Command protected;the Wi-Fi set-up changes only from the Pico USB port\"\r\n0\r\n");
         CHECK(wifiSets == 0);
         hostCloses(w);
+        loopPass();
+        loopPass();
+        CHECK(!linkHasHost());
+    }
+
+    g_case = "a browser on the command port";
+    for (const char *method : {"POST", "GET", "HEAD"}) {
+        tcp_pcb *b = hostConnects();
+        CHECK(hostSends(b, std::string(method) + " / HTTP/1.1\r\nHost: 192.168.8.155:4242\r\n\r\nOUTP ON\n") == ERR_ABRT);
+        loopPass();
+        loopPass();
+        CHECK(b->aborted && !g_armed && !linkHasHost());
+    }
+    {
+        tcp_pcb *b = hostConnects();  // not at the start of a connection: text as any other
+        hostSends(b, "OUTP?\n");
+        hostSends(b, "POST\nOUTP?\n");
+        loopPass();
+        CHECK(!b->aborted && b->out.compare(0, 3, "0\r\n") == 0);
+        hostCloses(b);
         loopPass();
         loopPass();
         CHECK(!linkHasHost());

@@ -149,8 +149,8 @@ eduroam) cannot be joined. The network must have a 2.4 GHz band: the Pico 2 W ra
 ### Set-up
 
 Do the set-up on the **USB port**, with the lasers **DISARMED** and the clock jumper J20 open. Use
-the *Network (Wi-Fi)* card of the [web GUI](../tools/piebv_gui/README.md#network-wi-fi), or these
-commands in a serial terminal:
+the *Network (Wi-Fi)* card of the [control page](#control-page-of-the-board) on the USB cable or of
+the [web GUI](../tools/piebv_gui/README.md#network-wi-fi), or these commands in a serial terminal:
 
 ```
 :SYST:COMM:WLAN:SSID "Lab Network"
@@ -181,31 +181,31 @@ All Wi-Fi commands and their rules are in the [command reference](COMMANDS.md#wi
 
 ### Control page of the board
 
-| Connection | Open in a browser |
+The board serves its own control page (`pico2w` firmware): the computer needs only a browser.
+
+| Connection | Address |
 |---|---|
-| The Pico's USB cable (`pico2w` firmware) | `http://192.168.242.1/` |
-| Wi-Fi | `http://<address>/` (the address from `:SYST:COMM:WLAN:IPAD?`), or `http://piebv.local/` where mDNS works |
+| The Pico's USB cable | `http://192.168.242.1/` |
+| Wi-Fi | `http://<address>/` (from `:SYST:COMM:WLAN:IPAD?`), or `http://piebv.local/` where mDNS works |
 
-The board serves the page itself: the computer needs no Python and no other program. It is the page of the
-[web GUI](../tools/piebv_gui/README.md), without the device list.
+It is the page of the [web GUI](../tools/piebv_gui/README.md), without the device list. The serial
+port and TCP port 4242 work at the same time, and the page shows a change from another link at its
+next poll (1 s).
 
-- The USB port and TCP port 4242 stay in use at the same time. All of them set the same board, and
-  the page shows a change from another link at its next poll (1 s).
-- On the USB cable the board is a network adapter (`PiEBV network`, USB CDC-NCM) beside the serial
-  port. It gives the computer the address 192.168.242.2, and no gateway and no DNS server, so the
-  computer's internet connection does not change. Tested with Windows 11, which needs no driver.
-  Linux and macOS have a driver for this type of adapter, but were not tested.
-- One board at a time: each board has the same USB address. The address also does not work if the
-  computer is on another network that uses 192.168.242.x.
-- The Wi-Fi set-up changes only over USB: with the page on the USB cable, or over the serial port. On
-  Wi-Fi the page shows it, but cannot change it.
-- More than one browser can have the page open. The board takes three connections at a time; two
-  or three open pages are a practical limit.
-- **There is no password.** Every computer that can reach the board can open the page and arm the
-  lasers. Closing the page does not disarm.
-- A script can use the same path: `POST /scpi` with the header `X-PiEBV: 1` and SCPI lines as the
-  body. The reply holds the response lines. Each request starts with an empty error queue, so read
-  the errors in the same request. Headers and body together: 3072 bytes at most; replies: 4096.
+- **No password.** Every computer that can reach the board can open the page and arm the lasers.
+  On the USB cable, every program on the computer can. Closing the page does not disarm.
+- **USB.** The board is a network adapter (`PiEBV network`) beside the serial port, with Wi-Fi on
+  or off. The computer gets the address 192.168.242.2 and keeps its internet connection. Windows 11
+  needs no driver; Linux and macOS were not tested. Connect one board at a time: all boards have
+  the same USB address.
+- **Wi-Fi set-up.** The page can change it only on the USB cable.
+- **Address.** Use the address or `piebv.local`. The board refuses commands from a page that was
+  opened with another name.
+- **Limit.** The board takes three requests at a time and refuses a further one: the page then
+  shows a lost poll. Two or three open pages work.
+- **Scripts.** `POST /scpi` with the header `X-PiEBV: 1` and SCPI lines as the body gives the
+  response lines. Each request starts with an empty error queue, so read `:SYST:ERR?` in the same
+  request. The request holds 3072 bytes at most, the reply 4096.
 
 ```
 curl -H "X-PiEBV: 1" --data-binary ":FREQ?;:OUTP?" http://192.168.1.37/scpi
@@ -231,6 +231,7 @@ with a serial port. For a terminal, use `nc 192.168.1.37 4242`, or PuTTY with co
   Each link has its own error queue, status registers and echo switch.
 - Each new network host starts with an empty error queue and with the echo off.
 - The network link has no connect banner. Send `*IDN?` to check the link.
+- A browser cannot use this port: the board resets a connection that starts as an HTTP request.
 - Two boards on one network have the same name: use the addresses.
 
 ### Limits
