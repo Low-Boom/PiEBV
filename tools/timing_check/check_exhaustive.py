@@ -46,3 +46,4 @@ for P in range(8, 48):
             errs.setdefault(min(D, 4), set()).add(err)
             assert rises(e1)[1] - rises(e1)[0] == P
 print("current math CH2-CH1 error by D (4 = D>=4):", {k: sorted(v) for k, v in errs.items()})
+raise SystemExit(1 if bad else 0)

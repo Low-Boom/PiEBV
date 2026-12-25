@@ -40,3 +40,4 @@ for clk, line in zip(clks, out):
         bad += 1
         print("board clock is not an exact 1 MHz divider", clk, div, actual)
 print("fixed 1 MHz sync clock rates", len(cases), "bad", bad)
+raise SystemExit(1 if bad else 0)

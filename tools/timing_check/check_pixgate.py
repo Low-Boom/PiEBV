@@ -129,3 +129,4 @@ for (L, G, want), line in zip(rows, lines):
                 rises(eg)[0] != FIRST_RISE + start:
             bad.append(("edges", L, G, rises(eg)[:2], falls(eg)[:2]))
 print("boundary PIXLEAD >= 13 cycles, reset >= 3 cycles:", "ok" if not bad else bad)
+raise SystemExit(1 if mism or bad else 0)
