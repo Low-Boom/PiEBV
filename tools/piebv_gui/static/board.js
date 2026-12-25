@@ -56,7 +56,7 @@
   const SETTINGS = {
     FREQ: [":FREQ", "hz"], WIDTH: [":PULS:WIDT", "s"], DELAY: [":PULS:DOUB:DEL", "s"], MARKERWIDTH: [":MARK:WIDT", "s"],
     TRIGSOURCE: [":OUTP:TRIG:SOUR", ["MARK", "CH1"],
-      ["camera trigger and Sync Out: the marker, also while disarmed", "camera trigger and Sync Out: a copy of the CH1 pulse, only while armed"]],
+      ["camera trigger and Sync Out: the marker, only while armed", "camera trigger and Sync Out: a copy of the CH1 pulse, only while armed"]],
     EXTSYNCOFFSET: [":OUTP:EXTS:OFFS", "s"],
     COMBINE: [":OUTP:COMB", ["0", "1"], ["CH1 on LASER 1, CH2 on LASER 2", "CH1 + CH2 on LASER 1 and LASER 2"]],
     PIXGATE: [":PIX:GATE", ["OFF", "ARM", "ALW"],

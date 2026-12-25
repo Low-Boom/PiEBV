@@ -21,6 +21,9 @@ overview and the list of all pages are in the [README](../README.md).
   can only see the first one, so `:OUTP?` giving `1` does not by itself mean the outputs are live. The third
   gate (U18) checks that the board's 12 V laser-driver supply is between 10.6 and 13.3 V, which needs
   the 15 V charger.
+- **The camera trigger and J12 run only while ARMED.** To run the cameras without the lasers, open
+  J11 **before** you send `:OUTP ON`. J11 stops only the laser outputs. The firmware gate is then
+  open: J11 holds the lasers off, so do not close it before you send `DISARM`.
 - **Losing the USB link does not disarm.** If the Pico's USB cable is pulled, the PC goes to sleep
   or a script is killed while ARMED, the board keeps running from J17 and the lasers keep pulsing,
   with no way to send `DISARM`. Stop them in hardware: take the J11 shunt off 1-2, or unplug J17.

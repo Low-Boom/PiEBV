@@ -14,8 +14,8 @@
 //   - TRIGGER (GP11): the camera Trigger line of all six camera ports. Board Rev 3
 //     has no trigger jumper; OUTPut:TRIGger:SOURce chooses what the pin carries.
 //     MARKer (default): a pulse of MARKERWIDTH with every pulse pair, rising with
-//     CH1, also while DISARMED. CH1: a copy of the CH1 laser pulse (same rise,
-//     WIDTH wide, one per pulse pair), only while the laser pads carry pulses.
+//     CH1. CH1: a copy of the CH1 laser pulse (same rise, WIDTH wide, one per pulse
+//     pair). Both run only while the laser pads carry pulses: LOW while DISARMED.
 //     Each camera timestamps it into its event stream.
 //   - EXTSYNC (GP9): External Sync Out, BNC J12 (board Rev 3; not connected on a
 //     Rev 2 board, where J12 is a hardware copy of the camera trigger). pio1 SM0
@@ -25,7 +25,8 @@
 //     the RP2350 starts and stops pio0 and pio1 with one CTRL write.
 //   - CALADC (GP26, ADC0, an input): the phase detector of the J12 self-calibration
 //     (board Rev 3; extsync_cal.h). OUTPut:EXTSync:CALibrate measures the offset
-//     between J12 and the camera trigger with it and sets OUTPut:EXTSync:OFFSet.
+//     between J12 and the camera trigger with it and sets OUTPut:EXTSync:OFFSet. It is
+//     the one case that puts pulses on TRIGGER and EXTSYNC while DISARMED.
 //   - SYNC (GP15): the continuous 1 MHz camera sync clock, clk_gpout1 dividing clk_sys
 //     by exactly 150, or 300 with the clock jumper (sync_clock.cpp). No PIO: it is
 //     independent of the laser timing, and it runs even if pio0 cannot be claimed.
@@ -36,12 +37,12 @@
 //     inputs on GP16); stopped, the gate is high and the pixels run free.
 //
 // Laser arming. The firmware boots DISARMED: CH1/CH2 are held LOW by
-// laser_gate (from a pre-init hook, before anything else runs), while SYNC and
-// the marker run. ARM restarts CH1, CH2, TRIGGER and EXTSYNC together after the
+// laser_gate (from a pre-init hook, before anything else runs), TRIGGER and EXTSYNC
+// are LOW, and SYNC runs. ARM starts CH1, CH2, TRIGGER and EXTSYNC together after the
 // restart hold-off, so the first laser pulse after ARM is full width and correctly
-// phased; DISARM gates CH1/CH2 LOW immediately and cancels a pending start. The
-// hardware interlock (J11 / U10) and power-good gate (U18) act independently of
-// this.
+// phased; DISARM gates CH1/CH2 LOW immediately, then stops TRIGGER and EXTSYNC LOW,
+// and cancels a pending start. The hardware interlock (J11 / U10) and power-good gate
+// (U18) act independently of this.
 //
 // Watchdog. A hardware watchdog (kWatchdogMs) resets the chip if loop() stops
 // running. The chip then comes back up DISARMED, and DIAGnostic:RESet:CAUSe? reports
@@ -333,8 +334,8 @@ void closeLaserGate() {
 //     PIO output latches LOW (stopPulseChannelsLow).
 //  3. Load the new cycle counts. If any load fails, stop here and start nothing.
 //  4. Lasers not live: enable the Disarmed group now, on the same clock cycle (CH1/CH2
-//     run behind the closed gate; TRIGGER and EXTSYNC run as the marker and stay LOW as
-//     the CH1 copy; the gate SM runs only under PIXel:GATE ALWays).
+//     run behind the closed gate; TRIGGER and EXTSYNC stay LOW; the gate SM runs only
+//     under PIXel:GATE ALWays).
 //     Lasers live: leave everything stopped and schedule the start for the end of
 //     the restart hold-off. servicePendingStart(), called from loop(), then opens
 //     the gate (latch LOW -> no edge) and enables the Live group together, so the first
@@ -424,15 +425,16 @@ const char *setArmed(bool arm) {
         closeLaserGate();  // re-asserted even if already closed
         if (g_startPending) {
             // A start was waiting out the hold-off: cancel it, and start the loaded
-            // channels of the Disarmed group behind the closed gate so the marker resumes.
+            // channels of the Disarmed group behind the closed gate. TRIGGER and EXTSYNC
+            // were halted LOW for the hold-off and stay so.
             g_startPending = false;
             const PulseGroup run = pulseGroup(GroupKind::Disarmed, g_rt);
             startPulseChannelsInSync(run.ch, run.count);
         } else if (g_armed) {
             // Stop what runs only while ARMED: the gate under PIXel:GATE ARMed (its latch
-            // LOW = the pixels free), and TRIGGER and EXTSYNC as the CH1 copy (LOW). A
-            // pulse or reset in progress ends at the halt (at most a few cycles later,
-            // the time to its forced SET PINS 0). The laser pads are LOW already.
+            // LOW = the pixels free), and TRIGGER and EXTSYNC (LOW). A pulse or reset in
+            // progress ends at the halt (at most a few cycles later, the time to its
+            // forced SET PINS 0). The laser pads are LOW already.
             const PulseGroup stop = pulseGroup(GroupKind::ArmedOnly, g_rt);
             if (stop.count) {
                 stopPulseChannelsLow(stop.ch, stop.count);
@@ -556,7 +558,8 @@ struct CalBench {
 //  1. Refuse while ARMED or while a laser start is pending, and without the pulse hardware.
 //  2. The sweep: 17 offsets, each with the measurement set on the trigger and on J12 only
 //     (CalBench), about 11 ms each. The cameras receive these trigger pulses.
-//  3. Always: load and start the user's pulse train again (restartPulses(g_rt)).
+//  3. Always: load the user's pulse train again (restartPulses(g_rt)), which leaves the
+//     trigger and J12 LOW (DISARMED).
 //  4. Fit. On success, set the offset to -D through setExtSyncOffset(): the same checks
 //     and the same flash rules as OUTPut:EXTSync:OFFSet. A failed fit sets nothing.
 void calibrateExtSync(const PulseParams &user, PulseParams *result, RealizedTiming *realized, ExtSyncCalReport *rep) {
@@ -759,7 +762,7 @@ void setup() {
         }
     }
 
-    // Applies the compiled-in defaults: SYNC and the marker start, lasers stay DISARMED.
+    // Applies the compiled-in defaults: SYNC starts, the board stays DISARMED.
     // (The hooks are installed even if pio0 is unavailable, so commands still get
     // an answer -- applyPulseParams() then starts SYNC only, refuses every change, and
     // ARM is refused.)

@@ -691,14 +691,11 @@ function buildRows(m, k0, k1) {
   }
   const l1 = m.combine ? ch1.concat(ch2) : ch1;
   const l2 = m.combine ? ch2.concat(ch1) : ch2;
-  const lasersNote = m.armed ? "" : "Laser outputs are held LOW while DISARMED (drawn faint): the timing shown is what ARM will produce.";
+  const note = m.armed ? "" : "The laser outputs, the camera trigger and Sync Out are held LOW while DISARMED (drawn faint): the timing shown is what ARM will produce.";
   const rows = [
-    { name: "Laser 1", sub: "J7" + (m.combine ? " · both pulses" : " · CH1"), color: 1, highs: l1, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
-    { name: "Laser 2", sub: "J8" + (m.combine ? " · both pulses" : " · CH2"), color: 2, highs: l2, inactive: !m.armed, note: lasersNote, state: ["LOW", "HIGH"] },
-    m.trigCh1
-      ? { name: "Trigger", sub: "copy of CH1", color: 3, highs: mk, inactive: !m.armed, state: ["LOW", "HIGH"],
-          note: m.armed ? "" : "The camera trigger (:OUTP:TRIG:SOUR CH1) runs only while ARMED (drawn faint)." }
-      : { name: "Marker", sub: "camera trigger", color: 3, highs: mk, state: ["LOW", "HIGH"] },
+    { name: "Laser 1", sub: "J7" + (m.combine ? " · both pulses" : " · CH1"), color: 1, highs: l1, inactive: !m.armed, note, state: ["LOW", "HIGH"] },
+    { name: "Laser 2", sub: "J8" + (m.combine ? " · both pulses" : " · CH2"), color: 2, highs: l2, inactive: !m.armed, note, state: ["LOW", "HIGH"] },
+    { name: m.trigCh1 ? "Trigger" : "Marker", sub: m.trigCh1 ? "copy of CH1" : "camera trigger", color: 3, highs: mk, inactive: !m.armed, note, state: ["LOW", "HIGH"] },
   ];
   if (m.gate !== null) {
     const on = m.gate > 0;

@@ -327,7 +327,7 @@ def signed_ns_text(value):
     out = out.rstrip("0").rstrip(".") if "." in out else out
     return "0" if out in ("-0", "0", "") else out
 TRIG_NAMES = ["MARK", "CH1"]
-_TRIG_TEXT = ["camera trigger and Sync Out: the marker, also while disarmed",
+_TRIG_TEXT = ["camera trigger and Sync Out: the marker, only while armed",
               "camera trigger and Sync Out: a copy of the CH1 pulse, only while armed"]
 _COMBINE_TEXT = ["CH1 on LASER 1, CH2 on LASER 2", "CH1 + CH2 on LASER 1 and LASER 2"]
 _GATE_TEXT = ["off: no pixel reset", "pixels reset between pulse pairs while armed",

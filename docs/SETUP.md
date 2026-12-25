@@ -21,7 +21,7 @@ with 50 Ω inputs (or 50 Ω feed-through terminators).
 2. **Seat the Pico,** components up, USB toward the left edge ([details](#seating-the-pico)).
 3. **Set the jumpers:** J18 and J19 on **1-2** (50 Ω outputs, for the LDP-V). Leave **J11 empty**
    for now, so the lasers stay off, and **J20 empty** (the rated 150 MHz clock). The camera
-   trigger has no jumper: after each start the cameras are triggered by the marker
+   trigger has no jumper: after each start its source is the marker, and it runs only while ARMED
    ([camera trigger source](#jumpers)).
 4. **Power up:** the charger into J17, and the Pico's micro-USB into your computer.
 5. **Open a serial terminal** on the Pico's port ([how](CONNECTING.md#usb-serial)) and turn on local echo,
@@ -87,9 +87,10 @@ list, with exact test points, is under
    - then J18/J19 on 2-3 with the scope at 1 MΩ: 0 V to 4.55–5.08 V, with at most ~5 % overshoot at
      the end of the longest cable you will use. Put the shunts back on the mode you need afterwards.
    - **External Sync Out (J12),** J21 on 1-2, same 50 Ω scope: a 0 V to 4.53–5.14 V pulse of
-     the marker width (`:MARK:WIDT`) with every period, also while DISARMED (with the default
-     trigger source, `:OUTP:TRIG:SOUR MARK`); J21 on 2-3 at 1 MΩ: 4.55–5.08 V. Then let the
-     board calibrate the offset of J12 to the camera trigger: send `:OUTP:EXTS:CAL?`
+     the marker width (`:MARK:WIDT`) with every period while ARMED (with the default
+     trigger source, `:OUTP:TRIG:SOUR MARK`), and 0 V after `DISARM`; J21 on 2-3 at 1 MΩ:
+     4.55–5.08 V. J11 can be open for this check. Then send `DISARM` and let the board
+     calibrate the offset of J12 to the camera trigger: send `:OUTP:EXTS:CAL?`
      ([check 4](FIRST_BOARD_CHECKS.md#first-board-checks)).
 4. **Camera signal level, before any camera is connected:** with J22 open, measure the test pad
    `VCAM` (TP8) with a meter. It must be 1.76–1.84 V and the white `3V3` LED dark. With a shunt on
@@ -99,6 +100,7 @@ list, with exact test points, is under
    and `12V OK` lit; `L1`, `L2` and `SYNC` flash with the pulses.
 6. **Cameras:** with **one** camera connected, measure pixel reset, trigger and sync at the camera
    end of the harness, and confirm the camera is not driving pin 5 (it must be a sync slave). The
+   trigger runs only while ARMED: open J11, so that the lasers stay off, and send `:OUTP ON`. The
    series resistors are on the board (R52–R69), so this check is a measurement only. Only
    then connect all six.
 
@@ -137,11 +139,12 @@ The harness has no resistors: the series resistors are on the board.
 command `:OUTP:TRIG:SOUR` sets what the trigger input of all six cameras and External Sync Out
 (J12) carry ([command reference](COMMANDS.md#camera-trigger-and-external-sync-out)):
 - `:OUTP:TRIG:SOUR MARK` (the default after each start and after `*RST`): the marker. It rises
-  with every Laser 1 pulse, has its own width (`:MARK:WIDT`, 2 µs by default) and keeps running
-  while DISARMED.
-- `:OUTP:TRIG:SOUR CH1`: a copy of the Laser 1 pulse, so only while ARMED. The cameras need a
+  with every Laser 1 pulse and has its own width (`:MARK:WIDT`, 2 µs by default).
+- `:OUTP:TRIG:SOUR CH1`: a copy of the Laser 1 pulse. The cameras need a
   trigger pulse of at least 500 ns, so this is only dependable with a pulse width
   (`:PULS:WIDT`) of 500 ns or more. The firmware does not check this.
+- Both run only while ARMED. To trigger the cameras without the lasers, open J11 first, then send
+  `:OUTP ON`.
 - The setting is not stored: send it again after each restart.
 - A Rev 2 board has the jumper J10 for this: 2-3 is the marker, 1-2 is the Laser 1 pulse. Keep
   J10 on 2-3 with this firmware (see the [README](../README.md)).
@@ -173,8 +176,8 @@ rated 150 MHz. After any watchdog restart the Pico stays at 150 MHz until it is 
 
 **The same pulse as the camera trigger, for other equipment.** The firmware drives J12 from its
 own Pico pin (GP9) with the pulse of the camera trigger: with every marker
-(`:OUTP:TRIG:SOUR MARK`, also while DISARMED), or with every Laser 1 pulse (`:OUTP:TRIG:SOUR CH1`,
-only while ARMED). It is built like a laser output, so the levels are the same:
+(`:OUTP:TRIG:SOUR MARK`), or with every Laser 1 pulse (`:OUTP:TRIG:SOUR CH1`). It pulses only
+while ARMED, also with J11 open. It is built like a laser output, so the levels are the same:
 
 - **J21 on 1-2 (50 Ω mode):** about 4.8 V (4.53–5.14 V) into a 50 Ω input.
 - **J21 on 2-3 (Hi-Z mode):** about 4.8 V (4.55–5.08 V) into a high-impedance input, from a ~50 Ω
@@ -194,7 +197,8 @@ only while ARMED). It is built like a laser output, so the levels are the same:
      send `:SYST:ERR?` and see [Troubleshooting](TROUBLESHOOTING.md#troubleshooting).
 
   The calibration takes approximately 0.2 s. **During this time the cameras get trigger pulses
-  at 2.3 MHz, and J12 carries the same pulses.** Do it before a measurement, not during one.
+  at 2.3 MHz, and J12 carries the same pulses, although the board is DISARMED.** Do it before a
+  measurement, not during one.
 - The offset has steps of 6.667 ns (range ±53.333 ns; with the 300 MHz clock jumper, steps of
   3.333 ns, range ±26.667 ns). After the calibration the rest is at most half a step.
 - The calibration measures on the board: at the output of the camera trigger buffer and at the
@@ -230,8 +234,8 @@ undefined.
 | Plugged in | What works |
 |---|---|
 | **J17 (15 V charger) + Pico USB** | Everything. This is the normal set-up. |
-| Pico USB only | Commands, and sync, trigger and pixel reset to the cameras. **The laser outputs stay off** (no 12 V supply for the board's output driver); the `12V OK`, `ARMED`, `L1`, `L2` and `SYNC` LEDs stay dark. |
-| J17 only | The board runs, DISARMED, with the fixed 1 MHz sync clock and marker running. There is no serial link, so it can't be armed. |
+| Pico USB only | Commands, and sync, trigger (while ARMED) and pixel reset to the cameras. **The laser outputs stay off** (no 12 V supply for the board's output driver); the `12V OK`, `ARMED`, `L1`, `L2` and `SYNC` LEDs stay dark. |
+| J17 only | The board runs, DISARMED, with the fixed 1 MHz sync clock running. There is no serial link, so it can't be armed, and the cameras and J12 get no trigger. |
 
 **Charger:** a USB-C PD charger that offers **15 V**. In practice that means any PD charger rated
 30 W or more. With a 5 V or 9 V-only charger the board still runs, but the laser outputs stay off.

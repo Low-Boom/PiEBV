@@ -77,7 +77,7 @@ The README gives the overview. The pages below give the detail.
 | **Laser 1** (CH1) | BNC J7 | Trigger for the first laser driver: a 5 V pulse (with J18 set to match the input), of the set pulse width (`:PULS:WIDT`), at the set frequency (`:FREQ`) |
 | **Laser 2** (CH2) | BNC J8 | Trigger for the second laser driver: the same pulse, starting exactly the set delay (`:PULS:DOUB:DEL`) after Laser 1 |
 | **Sync** | Camera ports J1–J6 | A steady 1 MHz clock that all six cameras keep time by |
-| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
+| **Trigger** (the marker) | Camera ports J1–J6 | A pulse at the same instant as every Laser 1 pulse, only while armed. Each camera records it as a timestamp in its data. (`:OUTP:TRIG:SOUR CH1` switches the cameras to a copy of the Laser 1 pulse instead.) |
 | **Pixel reset** | Camera ports J1–J6 | Holds the camera sensors blank between flash pairs. Controlled only by PiEBV (`:PIX:GATE`) |
 | **External Sync Out** | BNC J12 | The same pulse as the camera trigger (the marker, or the Laser 1 copy) for other equipment, earlier or later by the calibrated offset (`:OUTP:EXTS:OFFS`): a 5 V pulse, with J21 set to match the input. The board calibrates the offset itself (`:OUTP:EXTS:CAL?`). |
 
@@ -264,10 +264,10 @@ The details and the limits are in [docs/CONNECTING.md](docs/CONNECTING.md#networ
 | `:FREQ <f>`, `:FREQ?` | Hz | 1000 | How many pulse pairs per second |
 | `:PULS:WIDT <t>`, `:PULS:WIDT?` | s | 100 ns | Length of both laser pulses |
 | `:PULS:DOUB:DEL <t>`, `:PULS:DOUB:DEL?` | s | 10 µs | Time from the start of the Laser 1 pulse to the start of the Laser 2 pulse. `0` makes them start together. |
-| `:OUTP ON` | – | disarmed | Allow the laser pulses (arm) |
+| `:OUTP ON` | – | disarmed | Allow the laser pulses (arm). The camera trigger and J12 also carry pulses only while armed. |
 | `DISARM` | – | – | Stop the laser pulses at once; recognised anywhere in what you type. `:OUTP OFF` also disarms. |
 | `:OUTP?` | – | – | The arm state: `0` or `1` |
-| `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry. `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair, also while disarmed. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair), only while armed. |
+| `:OUTP:TRIG:SOUR MARK\|CH1`, `:OUTP:TRIG:SOUR?` | – | `MARK` | What the camera trigger and J12 carry while armed (while disarmed both are LOW). `MARK`: the marker, a pulse of `:MARK:WIDT` with every pulse pair. `CH1`: a copy of the Laser 1 pulse (same start, same width, one per pulse pair). |
 | `:OUTP:EXTS:OFFS <t>`, `:OUTP:EXTS:OFFS?` | s | 0 | Time of the J12 pulse after (+) or before (−) the camera trigger pulse, at the Pico pins. The firmware rounds the value one time, to the nearest clock cycle (decimals are permitted: `-11.4 NS`). Range ±8 clock cycles (±53.3 ns; ±26.7 ns at 300 MHz). A calibration of the board: stored in a flash sector of its own, and `*RST` keeps it. Set it while disarmed. |
 | `:OUTP:EXTS:CAL?`, `:OUTP:EXTS:CAL` | – | – | Self-calibration of the J12 offset (Rev 3 board, with the 15 V charger connected, while disarmed). The board measures the time from the camera trigger to J12 and sets `:OUTP:EXTS:OFFS` to the opposite value. The query returns `<code>,<measured>,<offset>,<remaining>`; code `0` = done. It takes approximately 0.2 s, and the cameras get trigger pulses during this time. The accuracy is a design estimate: it is not yet measured on a board. |
 | `:OUTP:EXTS:STOR?` | – | – | `1` if the flash holds the J12 offset that is in use; `0` if it holds none (a board that was not calibrated) or a different one. |
