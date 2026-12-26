@@ -5,8 +5,7 @@ The firmware's command protocol, running on your computer. `piebv_sim` compiles 
 reads serial bytes on stdin and writes the board's replies on stdout. Every reply, error and
 realized value is the one the board would give (the simulator is the USB link).
 
-It exists so the [web GUI](../piebv_gui) and host scripts can be developed and tried without a board:
-`python tools/piebv_gui/piebv_gui.py --connect sim`.
+It can be run directly or by SCPI host scripts without a board.
 
 ## Building
 

@@ -14,7 +14,7 @@ To use the board, start with the [README](../README.md). The pins, the limits an
 | | [design/LAYOUT.md](design/LAYOUT.md) | Images of all layers, stackup, finish and footprints, assembly data, enclosure mechanics, KiCad checks and what not to update in KiCad |
 | **Firmware** | [design/FIRMWARE_HW.md](design/FIRMWARE_HW.md) | Pin choice, where the timing limits come from, combined mode, J12 offset, its flash sector and its self-calibration, pixel-reset gate, boot and arming, 300 MHz clock |
 | | [design/NETWORK.md](design/NETWORK.md) | Wi-Fi, TCP link, web server and USB network: decisions, `DISARM` delays, radio faults, what was verified and what was not |
-| | [design/GUI.md](design/GUI.md) | How the control page and the Python GUI work: order of DISARM and ARM, restart detection, Wi-Fi set-up |
+| | [design/GUI.md](design/GUI.md) | How the control page works: order of DISARM and ARM, restart detection, Wi-Fi set-up |
 | **History** | [design/HISTORY.md](design/HISTORY.md) | Changes from Rev 1 to Rev 2 to Rev 3, old command names and `STATUS` keys, earlier firmware behaviour, earlier fabrication checks |
 | | [design/REV2_LAYOUT.md](design/REV2_LAYOUT.md) | Routing, power islands and positions of the Rev 2 board |
 | **Words** | [design/WORDS.md](design/WORDS.md) | Reference designators, net names, VIH, open-drain and the other words of these pages |

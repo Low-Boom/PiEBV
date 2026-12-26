@@ -1,10 +1,8 @@
 "use strict";
 // Only in the page that the board itself serves (tools/web_page.py puts it before app.js).
-// It takes the place of piebv_gui.py and piebv_device.py: it gives app.js the same JSON
-// replies, and gets them with SCPI messages to POST /scpi (src/web_link.h). Keep the
-// settings, the status messages and the texts in step with piebv_device.py.
+// It gives app.js the SCPI-backed API used by the page. All replies come from POST /scpi
+// (src/web_link.h).
 (() => {
-  document.documentElement.classList.add("onboard");
   // app.js: "socket:" = no Wi-Fi changes from here. The address is that of src/usb_net.cpp.
   const target = location.hostname === "192.168.242.1" ? "usb" : "socket://" + location.host;
 
@@ -203,7 +201,7 @@
     };
   }
 
-  // As wifi_setup() in piebv_device.py. The board checks the lengths and the characters.
+  // The board checks the lengths and the characters.
   async function wifi({ action, ssid, passphrase }) {
     const quote = (s) => '"' + s.replace(/"/g, '""') + '"';
     for (const [what, text] of [["network name", ssid], ["passphrase", passphrase]]) {
@@ -249,12 +247,11 @@
     });
   }
 
-  // ---- the routes of piebv_gui.py
+  // ---- the board-page API used by app.js
   window.boardApi = async (path, body) => {
     const url = new URL(path, location.href);
     switch (url.pathname) {
       case "/api/state": return state();
-      case "/api/ports": return { ports: [], sim: false };
       case "/api/log": return { entries: entries.filter((e) => e.seq > +url.searchParams.get("since")), next: seq };
       case "/api/disarm": { const r = await disarm(); return { ...r, state: await state() }; }
       case "/api/arm": { const r = await arm(); return { ...r, state: await state() }; }

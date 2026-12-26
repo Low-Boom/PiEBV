@@ -316,6 +316,7 @@ static std::string content(const tcp_pcb *pcb) {
 }
 
 static bool g_usbInput = false;  // the host is on the USB cable
+static int wifiSets = 0;         // calls of the wifiSet hook
 bool usbnet::inputIsUsb() {
     return g_usbInput;
 }
@@ -346,12 +347,14 @@ static void dhcpChecks() {
 static void webChecks() {
     err_t r = ERR_OK;
     auto connect = [&r] { return hostConnects(&r, g_webListener); };
-    auto passes = [](int n) { while (n--) webPass(); };
+    tcp_pcb *a = nullptr;
+    // The host acknowledges after each pass: a connection closes when its queue is empty.
+    auto passes = [&a](int n) { while (n--) webPass(), hostAcks(a); };
     CHECK(weblink::start(80) && g_webListener);
     weblink::radioUp();
 
     g_case = "web: the page, through a send queue that is shorter";
-    tcp_pcb *a = connect();
+    a = connect();
     hostSends(a, "GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     for (int i = 0; i < 40 && !a->gone; ++i) {
         webPass();
@@ -446,6 +449,15 @@ static void webChecks() {
     fake_advance_us(6000000);
     webPass();
 
+    g_case = "web: a request in slow pieces: the time limit is for the whole request";
+    a = connect();
+    for (int i = 0; i < 3; ++i) {
+        hostSends(a, i ? "X-Slow: 1\r\n" : "POST /scpi HTTP/1.1\r\n");
+        fake_advance_us(2000000);
+        webPass();
+    }
+    CHECK(a->aborted);
+
     g_case = "web: no memory in lwIP, then a host that takes nothing";
     a = connect();
     hostSends(a, post("OUTP?"));
@@ -454,15 +466,35 @@ static void webChecks() {
     passes(5);
     CHECK(!a->gone && g_nowUs - t0 < 10000);
     g_writeFails = false;
-    passes(1);
+    passes(2);
     CHECK(content(a) == "0\r\n");
-    a = connect();
-    hostSends(a, "GET / HTTP/1.1\r\n\r\n");
-    passes(5);
-    CHECK(!a->gone);
-    fake_advance_us(6000000);
-    webPass();
-    CHECK(a->aborted);
+    for (const std::string &request : {std::string("GET / HTTP/1.1\r\n\r\n"), post("OUTP?")}) {  // partly, wholly queued
+        a = connect();
+        hostSends(a, request);
+        for (int i = 0; i < 5; ++i) webPass();
+        CHECK(!a->gone);
+        fake_advance_us(6000000);
+        webPass();
+        CHECK(a->aborted);
+    }
+
+    g_case = "web: the bytes of a reply that is wholly queued count in the limit for all";
+    std::string idns;
+    for (int i = 0; i < 40; ++i) idns += "*IDN?\n";
+    tcp_pcb *q[2];
+    hooksLongIdn = true;
+    for (tcp_pcb *&p : q) {
+        p = connect();
+        hostSends(p, post(idns));
+        for (int i = 0; i < 8; ++i) webPass();
+    }
+    hooksLongIdn = false;
+    auto unacked = [](const tcp_pcb *p) { return TCP_SND_BUF - p->snd_buf; };
+    CHECK(unacked(q[0]) > TCP_MSS && unacked(q[0]) + unacked(q[1]) <= 3 * TCP_MSS);
+    for (tcp_pcb *p : q) {
+        for (int i = 0; i < 3; ++i) hostAcks(p), webPass();
+    }
+    CHECK(content(q[0]) != "BAD" && content(q[0]) == content(q[1]));
 
     g_case = "web: radio fault and radio off";
     a = connect();
@@ -485,13 +517,13 @@ static void webChecks() {
     a = connect();
     hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));  // the hook calls radioDown(false)
     passes(3);
-    CHECK(content(a) == "0,\"No error\"\r\n");
+    CHECK(content(a) == "0,\"No error\"\r\n" && wifiSets == 1);
     g_usbInput = false;
     weblink::radioUp();
     a = connect();
     hostSends(a, post(":SYST:COMM:WLAN OFF\n:SYST:ERR?"));
     passes(3);
-    CHECK(content(a).compare(0, 5, "-203,") == 0);
+    CHECK(content(a).compare(0, 5, "-203,") == 0 && wifiSets == 1);
 }
 
 static bool linkHasHost() {
@@ -509,15 +541,9 @@ int main() {
         return nullptr;
     };
     hooks.isArmed = [] { return g_armed; };
-    static int wifiSets = 0;
-    hooks.wifiGet = [](WifiConfig *cfg) { *cfg = WifiConfig{}; };
-    hooks.wifiSet = [](const WifiConfig &, const char **notSaved) -> const char * {
-        ++wifiSets;
-        *notSaved = nullptr;
-        return nullptr;
-    };
     hooks.wifiGet = [](WifiConfig *c) { *c = WifiConfig{}; };
     hooks.wifiSet = [](const WifiConfig &, const char **notSaved) -> const char * {
+        ++wifiSets;
         *notSaved = nullptr;
         weblink::radioDown(false);
         return nullptr;
@@ -566,7 +592,7 @@ int main() {
     }
 
     g_case = "a browser on the command port";
-    for (const char *method : {"POST", "GET", "HEAD"}) {
+    for (const char *method : {"POST", "GET", "HEAD", "OPTIONS"}) {
         tcp_pcb *b = hostConnects();
         CHECK(hostSends(b, std::string(method) + " / HTTP/1.1\r\nHost: 192.168.8.155:4242\r\n\r\nOUTP ON\n") == ERR_ABRT);
         loopPass();

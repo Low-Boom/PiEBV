@@ -31,12 +31,20 @@ function curlJson(url) {
 // EasyEDA Pro: product search -> footprint uuid -> footprint document (cached in ./eda)
 function eda(code) {
   const f = path.join(S, 'eda', code + '.json');
-  if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (fs.existsSync(f)) {
+    const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+    if (j.fp) return j;
+    fs.unlinkSync(f);  // old null entries are not valid cache entries
+  }
   fs.mkdirSync(path.join(S, 'eda'), { recursive: true });
   const sr = curlJson('https://pro.easyeda.com/api/eda/product/search?keyword=' + code);
-  const prod = ((sr.result && sr.result.productList) || []).find(p => p.number === code);
-  const fpu = prod && prod.device_info && prod.device_info.attributes.Footprint;
-  const j = fpu ? { code, fp: curlJson('https://pro.easyeda.com/api/v2/components/' + fpu).result } : { code, fp: null };
+  if (!sr.result || !Array.isArray(sr.result.productList)) throw new Error('EasyEDA product search failed for ' + code);
+  const prod = sr.result.productList.find(p => p.number === code);
+  if (!prod) throw new Error('EasyEDA product not found for ' + code);
+  const fpu = prod.device_info && prod.device_info.attributes.Footprint;
+  if (!fpu) return { code, fp: null };  // do not cache a missing footprint
+  const j = { code, fp: curlJson('https://pro.easyeda.com/api/v2/components/' + fpu).result };
+  if (!j.fp) throw new Error('EasyEDA footprint fetch failed for ' + code);
   fs.writeFileSync(f, JSON.stringify(j));
   return j;
 }
@@ -158,7 +166,7 @@ for (const [ref, mx, my, layer, r0] of rows) {
     rep.push(`${ref.padEnd(4)} ${code.padEnd(10)} ${k.fp.slice(0, 36).padEnd(36)} no JLC footprint; chip passive, corr 0 | rot ${r0} -> ${+k.rot.toFixed(2)}`);
     continue;
   }
-  if (!e || !e.pads.length) { keep('no JLC footprint found'); continue; }
+  if (!e || !e.pads.length) { keep('no JLC footprint found << CHECK'); continue; }
   const res = fit(k.pads.filter(p => p.n !== ''), e.pads);
   let best = res[0], bodyNote = '';
   if (k.body && e.body) {

@@ -13,7 +13,7 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 [Verification](#verification) · [What a failed network check means](#what-a-failed-network-check-means) ·
 [Not done](#not-done)
 
-The control page and the Python GUI have their own page: [GUI.md](GUI.md).
+The control page has its own page: [GUI.md](GUI.md).
 
 > **Status:** tested on one board (Pico 2 W): join, the stored set-up, radio off and on, the TCP
 > link, the web server and the USB network (see [Verification](#verification)). Not measured: the
@@ -138,7 +138,7 @@ rules as the TCP link.
 
 | Subject | Design | Reason |
 |---|---|---|
-| Page | One gzip file in the firmware image, made by `tools/web_page.py` from `tools/piebv_gui/static`. `board.js` does in the browser what `piebv_device.py` does on a computer. | One page for both uses. A browser needs one connection for it. |
+| Page | One gzip file in the firmware image, made by `tools/web_page.py` from `tools/web_static`. | The board serves the page directly. |
 | Commands | `POST /scpi`, run through a `ProtocolLink` of its own, in the same turns as the other links | The same commands, checks and `DISARM` match |
 | State | None between requests: each one starts with an empty error queue | Browsers do not get each other's errors |
 | Replies | Collected in memory, then sent | No reply waits for a host |
@@ -226,7 +226,6 @@ restarts the board, DISARMED. The J11 interlock does not depend on the firmware.
 | One board (Pico 2 W, not armed, 150 and 300 MHz) | Join, and the stored set-up after a power cycle. 60 s with the page and commands over USB, commands over Wi-Fi, the serial port and port 4242 together: no wrong reply. The page in a browser on both connections, with the Wi-Fi set-up over USB. Requests of a foreign site are refused on port 80 and reset on port 4242. `WLAN OFF` and `ON` under load. Arming from the page was tested with the simulator only. |
 | [`tools/piebv_sim`](../../tools/piebv_sim/README.md) | The Wi-Fi commands and all replies, with a radio that joins at once; `scpi_check.py` checks the SCPI replies, the Wi-Fi set-up included |
 | USB replies against `main` | 1500 random inputs gave the same replies as before the network link (a check of the earlier text commands, before the change to SCPI) |
-| GUI against the simulator | The set-up paths, passphrase masking, arming behind a delayed join followed by `DISARM`, malformed requests, the page in a browser. Done with the earlier text commands, and again after the change to SCPI. |
 | SCPI parser on a computer | 400 random inputs with the address and undefined-behaviour sanitizers: no failure, and `DISARM` acted in every case. 802 realized values in NR3 form agree with an exact calculation. |
 
 The link went through four rounds of independent adversarial review, each followed by
@@ -254,7 +253,7 @@ that page.
   `OK :SYST:COMM:WLAN 1 …` reply. The firmware allows 8 s for it (the watchdog period for this
   call). `:DIAG:RES:CAUS?` giving `WATCHDOG` after `WLAN ON` means that the radio start hung.
 - **Check 7: Lost network.** Switch the access point off while connected and ARMED (J11 open), with a host
-  that polls queries over the network (the GUI does). `:SYST:COMM:WLAN:LINK?` over USB gives
+  that polls queries over the network (the board page does). `:SYST:COMM:WLAN:LINK?` over USB gives
   `JOINING,"link lost"` and later `JOINING,"network not found"`. Switch it on: the board joins
   again. During all of this, USB commands answer, `DISARM` over USB acts without a delay that
   you can see, and `:DIAG:WATC:RES?` stays 0. This is the check for a reply that the host no

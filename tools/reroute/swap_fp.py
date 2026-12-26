@@ -9,7 +9,7 @@ import pcbnew
 from schlib import parse, get, getall
 
 PCB, NET = sys.argv[1:3]
-FPLIB = '/usr/share/kicad/footprints'
+FPLIB = os.environ.get('KICAD_FOOTPRINT_DIR', '/usr/share/kicad/footprints')   # as tools/rev2/build.sh
 comps = {str(get(c, 'ref')[1]): (str(get(c, 'footprint')[1]),)
          for c in getall(get(parse(open(NET).read()), 'components'), 'comp')}
 b = pcbnew.LoadBoard(PCB)

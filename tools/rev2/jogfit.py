@@ -3,7 +3,7 @@
 
 Loop: jogs.py with the current choices -> DRC -> every staircase merge whose box holds a clearance,
 short-circuit or track-crossing violation goes from "A" to "B", and from "B" to "skip". The loop ends
-when no violation lies in a merge box. tools/rev2/build.sh then uses the file as it is.
+when no violation lies in a merge box; exit 1 if it does not end in 12 passes. tools/rev2/build.sh then uses the file as it is.
 
 usage: jogfit.py WORK_DIR   (after a build.sh run: reads WORK_DIR/b0.kicad_pcb; KICAD_CLI / KICAD_PY as build.sh)
 """
@@ -27,8 +27,10 @@ for it in range(12):
     json.dump(choice, open(CH, "w"), indent=1, sort_keys=True)
     subprocess.run([PY, os.path.join(HERE, "jogs.py"), os.path.join(W, "b0.kicad_pcb"), os.path.join(D, "PiEBV_Pico.kicad_pcb"),
                     CH, os.path.join(D, "jogs.json")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if os.path.exists(os.path.join(D, "drc.json")):        # never read the result of an earlier pass or run
+        os.remove(os.path.join(D, "drc.json"))
     subprocess.run([CLI, "pcb", "drc", "--severity-all", "--refill-zones", "--format", "json", "-o", os.path.join(D, "drc.json"),
-                    os.path.join(D, "PiEBV_Pico.kicad_pcb")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    os.path.join(D, "PiEBV_Pico.kicad_pcb")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pts = [(i["pos"]["x"], i["pos"]["y"]) for v in json.load(open(os.path.join(D, "drc.json")))["violations"]
            if v["type"] in BAD for i in v["items"]]
     flip = set()
@@ -42,3 +44,5 @@ for it in range(12):
     for k in flip:
         choice[k] = "B" if choice.get(k, "A") == "A" else "skip"
 json.dump(choice, open(CH, "w"), indent=1, sort_keys=True)
+if flip:
+    sys.exit("jogfit: no convergence in 12 passes")

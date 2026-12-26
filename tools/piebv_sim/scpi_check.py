@@ -65,6 +65,14 @@ check("suffixes", run("PULS:DOUB:DEL 0.002 MS;:MARK:WIDT 1US;:FREQ 2 KHZ", "PULS
 check("MHZ is mega", run("FREQ 0.001 MHZ", "FREQ?"), ["1.000000000E+03"])
 check("6.667 ns steps", run("PULS:WIDT 21NS", "PULS:WIDT?"), ["2.000000000E-08"])
 check("6.667 ns steps, not exact", run("PULS:WIDT 27NS", "PULS:WIDT?"), ["2.666666667E-08"])
+check("number too long is rejected", run("PULS:WIDT " + "0.1" + "0" * 50 + "E-6", "SYST:ERR?"),
+      [re.compile(r'-222,"Data out of range;number too long"')])
+check("long exponent is rejected", run("FREQ 1." + "0" * 50 + "E3", "SYST:ERR?"),
+      [re.compile(r'-222,"Data out of range;number too long"')])
+check("out-of-range boolean is rejected", run("OUTP 1e300", "SYST:ERR?"),
+      [re.compile(r'-222,"Data out of range;number too large"')])
+check("out-of-range byte is rejected", run("*ESE 1e300", "SYST:ERR?"),
+      [re.compile(r'-222,"Data out of range;number too large"')])
 check("period", run("FREQ 1000", "PULS:PER?"), ["1.000000000E-03"])
 check("sync clock", run("SOUR:SYNC:FREQ?"), ["1.000000000E+06"])
 check("double pulse always on", run("PULS:DOUB?"), ["1"])

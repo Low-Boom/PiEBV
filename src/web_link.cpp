@@ -22,7 +22,7 @@ constexpr size_t kReplyMax = 4096;
 // Unacknowledged bytes in lwIP, for one connection and for all: its 16 kB heap is shared
 // with the command link and DHCP (see kMaxQueued in tcp_link.cpp).
 constexpr int kMaxQueued = 2 * TCP_MSS, kMaxQueuedAll = 3 * TCP_MSS;
-constexpr uint32_t kIdleMs = 5000;         // a connection without progress is reset
+constexpr uint32_t kIdleMs = 5000;         // for the whole request, and for progress of the reply
 constexpr uint8_t kClosingPollTicks = 10;  // x 0.5 s: a close that its host does not finish
 
 enum class State : uint8_t { Free, Reading, Ready, Running, Sending };
@@ -32,7 +32,7 @@ struct Slot {
     tcp_pcb *pcb = nullptr;   // nullptr: the connection is gone
     bool peerClosed = false;  // the host closed its sending side
     bool usb = false;         // the host is on the USB cable
-    uint32_t lastMs = 0;      // last progress
+    uint32_t lastMs = 0;      // accepted, or bytes of the reply queued
     char rx[kRequestMax + 1];
     size_t rxLen = 0, bodyAt = 0, bodyLen = 0, bodyPos = 0;
     char tx[kReplyMax];
@@ -82,7 +82,7 @@ err_t onRecv(void *arg, tcp_pcb *pcb, pbuf *p, err_t) {
             memcpy(s.rx + s.rxLen, q->payload, n);
             s.rxLen += n;
         }
-        s.lastMs = millis();
+        // lastMs stays: the time limit is for the whole request, not for each piece of it
     }
     tcp_recved(pcb, p->tot_len);
     pbuf_free(p);
@@ -248,7 +248,8 @@ int queued(const Slot &s) {
     return s.pcb ? TCP_SND_BUF - (int)tcp_sndbuf(s.pcb) : 0;
 }
 
-// Queues what lwIP can take now; after the last byte, closes the connection.
+// Queues what lwIP can take now; closes the connection when the host has acknowledged it
+// all. Until then its bytes count in queued(); service() resets a host that never does.
 void send(Slot &s) {
     const size_t total = s.headLen + s.contentLen;
     bool wrote = false;
@@ -273,7 +274,7 @@ void send(Slot &s) {
         s.lastMs = millis();
         tcp_output(s.pcb);
     }
-    if (s.sent == total) {
+    if (s.sent == total && queued(s) == 0) {
         tcp_pcb *pcb = s.pcb;
         s.pcb = nullptr;
         s.state = State::Free;

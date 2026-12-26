@@ -93,9 +93,9 @@ err_t onRecv(void *, tcp_pcb *pcb, pbuf *p, err_t err) {
         g_conn.started = true;
         // A browser, sent here by a page of another site: the lines of its request would
         // run as commands, and the body of a POST can be OUTP ON. Reset it, as its host
-        // would. Browsers send these three methods without asking first; no command
-        // starts with them.
-        for (const char *method : {"GET ", "POST ", "HEAD "}) {
+        // would. Browsers send GET, POST and HEAD without asking first, and OPTIONS to
+        // ask; no command starts with them.
+        for (const char *method : {"GET ", "POST ", "HEAD ", "OPTIONS "}) {
             const size_t n = strlen(method);
             if (p->len >= n && memcmp(p->payload, method, n) == 0) {
                 pbuf_free(p);

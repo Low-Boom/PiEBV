@@ -38,8 +38,8 @@ Change J22 with the power off.
 | Ref | Part | Quantity | Notes |
 |---|---|---|---|
 | P1 | 2 × 5 receptacle, 2.54 mm pitch, crimp or solder contacts | 1 | It must go into the shrouded box header J1–J6 (LCSC C5665). If the housing has no polarising key, mark pin 1 on it. Pin 1 of J1–J6 has the square pad and the triangle mark on the header. |
-| P2 | Hirose ix Industrial plug, key B, 10 positions: `IX30G-B-10S-CV(7.0)` or `IX31G-B-10S-CV(7.0)` | 1 | The mating plug of the camera receptacle `IX80G-B-10P`. `(7.0)` is the cable diameter that the plug accepts. The two types can have different terminations: read the Hirose data sheet before you order. |
-| W1 | Cable with 2 twisted pairs and an overall shield, AWG 26–28, outer diameter 7 mm or less | **2 m or less** | One pair for each signal with its return. Longer cables were not simulated. |
+| P2 | Hirose ix Industrial plug, key B, 10 positions: `IX30G-B-10S-CV(7.0)` | 1 | The mating plug of the camera receptacle `IX80G-B-10P`. IDC termination, for AWG 26–28 only. The EVK4 manual also permits `IX31G-B-10S-CV(7.0)`, but that plug is for AWG 24–25: do not use it with W1. |
+| W1 | Cable with 2 twisted pairs and an overall shield, AWG 26–28, wire insulation diameter 0.95–1.05 mm, cable outer diameter 6.3–7.2 mm | **2 m or less** | One pair for each signal with its return. Longer cables were not simulated. |
 | – | Heat-shrink sleeving | as necessary | Over the cable end at P1. |
 
 ## Assembly
@@ -107,12 +107,11 @@ With the camera connected, measure P2.3 against P2.4:
 | Sync clock | 1 MHz pulse train (camera in slave mode) | 1 MHz, 50 % duty |
 | Negative input voltage | not given | −0.91 V for a short time after a falling edge |
 
-Source: [Prophesee EVK4 HD camera manual, Revision 1.1](https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf).
+Source: [Prophesee EVK4 HD camera manual, Revision 1.1](https://prophesee.ai/wp-content/uploads/2023/01/EVK4-HD-Prophesee-Evaluation-Kit-Camera-Manual-1.1.pdf). Plug and cable sizes: the same manual, page 10, and the [Hirose ix Industrial cable list](https://www.hirose.com/en/product/campaign/pr/ix_industrial-applicable_cable_list).
 
 ## Open items
 
 1. **Before you order: the negative input voltage.** Its limit is not published. Ask the camera supplier for the reverse voltage limit of the Sync In and Trigger In inputs, or measure the level on the first harness (step 3). If a limit makes it necessary, a small-signal Schottky diode across each input at the camera end (cathode to the P pin, anode to the N pin) keeps the level to approximately −0.3 V. This diode is not in the harness design.
-2. **Before you order: the plug.** Confirm the termination type and the cable diameter of P2 in the Hirose ix Industrial data sheet. It was not examined for this page.
-3. **Longer cables.** Only 0.5 m and 2 m were simulated. Do not use a longer cable without a new simulation.
+2. **Longer cables.** Only 0.5 m and 2 m were simulated. Do not use a longer cable without a new simulation.
 
 The reasons for the resistor value and the simulation tables are in the [design notes](design/SIGNALS.md#camera-line-series-resistors).
