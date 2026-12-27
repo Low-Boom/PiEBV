@@ -1,7 +1,7 @@
 # PiEBV design: signals
 
-This page gives the analysis of the signal chains of the Rev 3 board. The track lengths and gaps are in
-[REROUTE.md](REROUTE.md).
+This page gives the analysis of the signal chains of the Rev 4 board. The track lengths and gaps are in
+[REROUTE.md](REROUTE.md). Rev 3 simulation results must be rerun before they are used for Rev 4.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
 **Contents:** [Camera signal chains](#camera-signal-chains) ·
@@ -140,7 +140,7 @@ the 20 ns WIDTH and the 1–2 ns matching, so the D package stays. Its current d
 input pulse of 10 ns typical, 15 ns maximum. The older D-package die needed 15 / 25 ns, and the die
 on the reel is not known (see above): check that a 20 ns WIDTH reaches J7/J8 at full height on the
 first board ([first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs)); TI only guarantees an output above 1.5 V
-into 1.8 nF at the minimum pulse. With the clock jumper (300 MHz) the shortest WIDTH, 10 ns, is
+into 1.8 nF at the minimum pulse. With the clock switch (300 MHz) the shortest WIDTH, 10 ns, is
 below the maximum of either die (15 / 25 ns), so it can be lost or shortened; use WIDTH ≥ 20 ns (≥ 30 ns for an older die) at the outputs. The same
 applies to MARKERWIDTH at J12, through U19. The budget assumes a 50 Ω termination at the
 driver; a load 1 % high adds ~0.6 %. With 1 % divider
@@ -160,12 +160,12 @@ same circuit with R30/R31/R32). Between R6/R7 and each BNC:
 ```
 CHn_DRIVE ──┬── R25/R26 47 Ω 2 W ──┬── CHn_OUT ── BNC centre pin
             │                      │
-        jumper pin 1          jumper pin 2        jumper pin 3 ── CHn_TERM ── R27/R28 82 Ω 2 W ── GND
+        switch pin 1          switch pin 2        switch pin 3 ── CHn_TERM ── R27/R28 82 Ω 2 W ── GND
 ```
 
-- **Shunt on 1-2 (50 Ω mode)** shorts out the 47 Ω, so the output is exactly the circuit budgeted
+- **Switch at 1-2 (50 Ω mode)** shorts out the 47 Ω, so the output is exactly the circuit budgeted
   above: a ~73 Ω source.
-- **Shunt on 2-3 (Hi-Z mode)** leaves the 47 Ω in series and adds the 82 Ω resistor to ground. The
+- **Switch at 2-3 (Hi-Z mode)** leaves the 47 Ω in series and adds the 82 Ω resistor to ground. The
   output is then a source of VDD × Rp / (R6 + ROH + Rx + Rp) behind (R6 + ROH + Rx) ∥ Rp, where Rx is
   the 47 Ω and Rp the 82 Ω. Over every corner of VDD, ROH and the 1 % resistors:
 
@@ -183,14 +183,14 @@ CHn_DRIVE ──┬── R25/R26 47 Ω 2 W ──┬── CHn_OUT ── BNC c
   the J12 circuit; J7/J8 are the same circuit. At the 47.4 Ω source corner, not simulated, the
   overshoot could reach ~4.7 %, with the peak still ~5.25 V. A simpler version, just a 51 Ω resistor
   to ground with no series resistor, would be a ~30 Ω source and overshoot by ~25 %, to about 6 V, on any cable longer than the edge.
-- **No shunt:** the 47 Ω in series and no resistor to ground, so ~12 V open circuit and
-  3.35–3.66 V into 50 Ω. Always fit a shunt.
+- **No switch contact:** the 47 Ω in series and no resistor to ground, so ~12 V open circuit and
+  3.35–3.66 V into 50 Ω. Set a valid switch position and verify it with a meter.
 - **Dissipation in Hi-Z mode** (all 2 W 2512 parts): R27/R28 at most 0.31 W while high; R25/R26 at
   most 0.18 W while high into an open circuit, 0.32 W into 50 Ω, and 0.52 W stuck high into a
   short. The supply current while high is ~60 mA per output, against ~96 mA in 50 Ω mode.
-- **Layout.** The 47 Ω resistor sits in line on the BNC centre-pin row, with jumper pin 2 on the same
+- **Layout.** The 47 Ω resistor sits in line on the BNC centre-pin row, with switch pin 2 on the same
   trace; pin 1 loops back over the resistor to `CHn_DRIVE`, and the 82 Ω resistor and its GND via
-  sit beside the jumper. In Hi-Z mode that loop is an unterminated stub of ~14 mm, far too short to
+  sit beside the switch. In Hi-Z mode that loop is an unterminated stub of ~14 mm, far too short to
   matter at these edge rates. The tracks from the 47 Ω resistors to the BNCs are equal on both
   channels (11.90 mm). The silkscreen reads `LASER n OUT`, with `50Ω` and `HiZ` beside the pin pairs.
 

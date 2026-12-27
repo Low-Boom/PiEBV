@@ -28,7 +28,7 @@
 //     between J12 and the camera trigger with it and sets OUTPut:EXTSync:OFFSet. It is
 //     the one case that puts pulses on TRIGGER and EXTSYNC while DISARMED.
 //   - SYNC (GP15): the continuous 1 MHz camera sync clock, clk_gpout1 dividing clk_sys
-//     by exactly 150, or 300 with the clock jumper (sync_clock.cpp). No PIO: it is
+//     by exactly 150, or 300 with the DIP switch ON (sync_clock.cpp). No PIO: it is
 //     independent of the laser timing, and it runs even if pio0 cannot be claimed.
 //   - PIXGATE (GP16): optional camera pixel reset between pulse pairs. pio0 SM3
 //     runs the pulse program with the pin's output inverted, so its pulse holds
@@ -49,7 +49,7 @@
 // WATCHDOG.
 //
 // Clock. clk_sys is 150 MHz (6.667 ns per PIO cycle), or 300 MHz (3.333 ns) when the
-// clock jumper is fitted at boot (clock_mode.h). All timing follows clock_get_hz().
+// DIP switch is ON at boot (clock_mode.h). All timing follows clock_get_hz().
 //
 // Host links. The command protocol runs on the USB serial port and, with Wi-Fi on,
 // on one TCP connection and from the control page that the board serves to browsers

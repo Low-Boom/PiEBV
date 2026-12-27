@@ -41,8 +41,8 @@ Or send the commands through a pipe:
 printf ':PULS:DOUB:DEL 1003 NS\n:PULS:DOUB:DEL?\n' | ./piebv_sim
 ```
 
-`./piebv_sim --overclock` simulates a board with the clock jumper fitted: clk_sys 300 MHz (3.333 ns
-steps), and `:DIAG:CLOC:MODE?` gives `"OVERCLOCK (jumper fitted)"`.
+`./piebv_sim --overclock` simulates a board with the DIP switch ON: clk_sys 300 MHz (3.333 ns
+steps), and `:DIAG:CLOC:MODE?` gives `"OVERCLOCK (DIP switch ON)"`.
 
 Options for the J12 self-calibration (`:OUTP:EXTS:CAL?`):
 

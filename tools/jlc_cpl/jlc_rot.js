@@ -169,6 +169,18 @@ for (const [ref, mx, my, layer, r0] of rows) {
   if (!e || !e.pads.length) { keep('no JLC footprint found << CHECK'); continue; }
   const res = fit(k.pads.filter(p => p.n !== ''), e.pads);
   let best = res[0], bodyNote = '';
+  // LCSC C126888 numbers its pads opposite to the physical pin-1 marking. J20 is SPST,
+  // so use geometry rather than pad numbers to put the physical ON end at the ON silk.
+  const forceSPST = ref === 'J20' && code === 'C126888';
+  if (forceSPST) {
+    const R = 270, ep = e.pads.map(q => rot(q, R));
+    const m = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const tx = m(k.pads.map(q => q.x)) - m(ep.map(q => q.x));
+    const ty = m(k.pads.map(q => q.y)) - m(ep.map(q => q.y));
+    const worst = Math.max(...k.pads.map(q => Math.min(...ep.map(r => Math.hypot(q.x - r.x - tx, q.y - r.y - ty)))));
+    best = { R, tx, ty, worst, geometric: true };
+    bodyNote = ' | SPST geometry; pad numbers ignored';
+  }
   if (k.body && e.body) {
     const bodyErr = r => { const b = rot(e.body, r.R); return Math.hypot(b.x + r.tx - k.body.x, b.y + r.ty - k.body.y); };
     if (bodyErr(best) > 2) {
@@ -185,7 +197,7 @@ for (const [ref, mx, my, layer, r0] of rows) {
     }
   }
   const ov = overlap(k.pads.filter(p => p.n !== ''), e.pads, best);
-  const alt = res.filter(r => r.R !== best.R && r.worst - best.worst < 0.05).map(r => r.R);
+  const alt = forceSPST ? [] : res.filter(r => r.R !== best.R && r.worst - best.worst < 0.05).map(r => r.R);
   const off = rot({ x: best.tx, y: best.ty }, k.rot);
   const X = k.x + off.x, Y = k.y + off.y, ROT = (k.rot + best.R) % 360;
   lines.push(`"${ref}","${X.toFixed(4)}","${(-Y).toFixed(4)}","${layer}","${+ROT.toFixed(2)}"`);

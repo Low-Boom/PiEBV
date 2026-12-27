@@ -17,20 +17,20 @@
 //   kPinPixGate  GP16      21    J15 pad 20 PIXRST_GATE       U3 pins 1+2 (NAND as inverter) -> U4 ->
 //                                                                TDRSTN1..6; R24 10k to +3V3. Driven INVERTED
 //                                                                (main.cpp): PIO latch high = pixels in reset.
-//   kPinClockSel GP10      14         14     CLK_SEL           R29 1k -> J20.1 (J20.2 = GND). Clock jumper, read once
-//                                                                at boot (clock_mode.cpp): fitted = 300 MHz, open = 150 MHz.
+//   kPinClockSel GP10      14         14     CLK_SEL           R29 1k -> J20.1 (J20.2 = GND). Clock switch, read once
+//                                                                at boot (clock_mode.cpp): DIP ON = 300 MHz, DIP OFF = 150 MHz.
 //                                                                Internal pull-up only; no capacitor on the net. R29
-//                                                                limits the current if GP10 is driven with the shunt fitted.
+//                                                                limits the current if GP10 is driven with J20 DIP ON.
 //   kPinArmedLed GP17      22    J15 pad 19 ARMED_LED         Q2 gate (R38 100k to GND) -> D3 "ARMED" (Rev 2 board). HIGH while
 //                                                                ARMED. D3 lights only if J11 is closed and +12 V is good as
 //                                                                well (LASER_EN -> D3 -> Q2 -> Q1). Status only: it gates nothing.
-//   kPinCalAdc   GP26      31    J15 pad 10 CAL_ADC           Analog input (ADC0), Rev 3 board: the phase detector of the J12
+//   kPinCalAdc   GP26      31    J15 pad 10 CAL_ADC           Analog input (ADC0), Rev 4 board: the phase detector of the J12
 //                                                                self-calibration (XOR of trigger line 6 and the J12 driver output,
 //                                                                10k / 0.1 uF). The digital input buffer stays off (RP2350-E9).
 //                                                                Not connected on a Rev 2 board. GP29 (ADC3) is not free: on a
 //                                                                Pico 2 W the radio uses it.
 //
-// This table is the Rev 3 board. Rev 3 has no trigger jumper (J10 and R19 of Rev 2 are
+// This table is the Rev 4 board. Neither Rev 3 nor Rev 4 has a trigger jumper (J10 and R19 of Rev 2 are
 // removed): the firmware chooses what GP11 and GP9 carry. On a Rev 2 board GP9 is not
 // connected, J12 is a hardware copy of the camera trigger line, and J10 must be on 2-3
 // for GP11 to reach the cameras.
@@ -38,7 +38,7 @@
 // CH1 is the HIGHER GPIO and CH2 the lower. The order is deliberate, so do not
 // "tidy" these into ascending order.
 // GP2-GP5 are not connected on this board. GP17 is not connected on the Rev 1 board (driving it there is harmless). GP10 (SYNC before it moved to the clock generator)
-// is now the clock jumper input.
+// is now the DIP-switch input.
 
 #include <cstdint>
 

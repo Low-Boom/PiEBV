@@ -50,10 +50,10 @@ is in the [README](../README.md).
 
 ## Laser outputs and J12
 
-- **Set the output mode before you connect equipment:** J18 for J7, J19 for J8, J21 for J12. Use 1-2
-  for a 50 Ω input and 2-3 for a high-impedance input. Always fit a shunt. 50 Ω mode gives about 12 V
-  into a high-impedance input, which can damage a 5 V logic input
-  ([levels](SETUP.md#output-mode-j18-j19-j21)).
+- **Set the output mode before you connect equipment:** J18 for J7, J19 for J8, J21 for J12. Set the
+  switch to 1-2 for a 50 Ω input or 2-3 for a high-impedance input. Verify the actuator with a meter
+  and never leave it between positions. 50 Ω mode gives about 12 V into a high-impedance input, which
+  can damage a 5 V logic input ([levels](SETUP.md#output-mode-j18-j19-j21)).
 - **Do not use the output mode to keep a laser off.** J11 is the interlock.
 - **One driver per output.** Never split an output with a BNC tee, and never join J7 and J8. To send
   both pulses to one light source or to two, use [combined mode](COMMANDS.md#combined-mode), still
@@ -92,6 +92,6 @@ is in the [README](../README.md).
   pulse can make that pulse longer, by an estimated 35 to 80 ns.
 - **Before you use a debugger (SWD), send `DISARM` and open J11** (or unplug J17). A debugger reset can
   hold a laser output high for milliseconds.
-- **300 MHz (shunt on J20) is twice the rated speed of the chip.** Nothing detects a chip that runs but
-  makes wrong timing. Do the [soak test](../Hardware.md#clock-jumper-j20-300-mhz-overclock) with each
+- **300 MHz (J20 DIP ON) is twice the rated speed of the chip.** Nothing detects a chip that runs but
+  makes wrong timing. Do the [soak test](../Hardware.md#clock-switch-j20-300-mhz-overclock) with each
   Pico before you rely on it.

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """JLC placement file (CPL) for the Rev 2 board.
 
+Rev 4 must use tools/jlc_cpl instead. This script reuses corrections by reference designator
+and is not valid for the Rev 4 switch footprints.
+
 Parts that are on the Rev 1 board keep their JLC correction (rotation offset and centroid offset
 in the footprint frame, as tools/jlc_cpl found them); it is applied to the part's Rev 2 pose.
 The correction is taken per footprint type and LCSC part from the Rev 1 CPL. One Rev 1 row was

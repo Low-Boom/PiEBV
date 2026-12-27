@@ -41,7 +41,7 @@
 // calibration (cal_store.h) is in a different flash sector, so a write of one cannot
 // erase the other. The set-up is written only at the 150 MHz clock: after a flash write the SDK restores the flash
 // interface timing of its start-up, which is too fast at 300 MHz (clock_mode.cpp sets
-// its own timing there). With the clock jumper fitted, a new set-up holds until
+// its own timing there). With the DIP switch ON, a new set-up holds until
 // power-off.
 
 #include <Arduino.h>

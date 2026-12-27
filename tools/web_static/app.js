@@ -540,10 +540,10 @@ function renderSysline(sys, clk) {
   if (!sys) return;
   const wdtResets = parseInt(sys.WDT_RESETS || "0", 10), dropped = parseInt(sys.TX_DROPPED || "0", 10);
   const items = [];
-  // CLKMODE: STANDARD | OVERCLOCK (...) | STANDARD (jumper fitted, overclock off: why)
-  const clkMode = sys.CLKMODE || "", overclockOff = clkMode.match(/^STANDARD \((jumper fitted, overclock off.*)\)$/);
+  // CLKMODE: STANDARD | OVERCLOCK (...) | STANDARD (DIP switch ON, overclock off: why)
+  const clkMode = sys.CLKMODE || "", overclockOff = clkMode.match(/^STANDARD \((DIP switch ON, overclock off.*)\)$/);
   items.push(
-    [fmtHz(clk) + " clock" + (clkMode.startsWith("OVERCLOCK") ? " (overclock jumper)" : "") +
+    [fmtHz(clk) + " clock" + (clkMode.startsWith("OVERCLOCK") ? " (overclock DIP switch)" : "") +
       " (" + (1e9 / clk).toFixed(3) + " ns steps)", false],
   );
   if (overclockOff) items.push([overclockOff[1], true]);

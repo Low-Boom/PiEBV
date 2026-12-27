@@ -27,7 +27,7 @@ static_assert(kOverclockVreg > VREG_VOLTAGE_DEFAULT && kOverclockVreg <= VREG_VO
               "kOverclockVreg: above the default, at most the SDK's unlocked maximum");
 // Wait after a VREG change, as the SDK's runtime_init_clocks() does.
 constexpr uint32_t kVregSettleUs = SYS_CLK_VREG_VOLTAGE_AUTO_ADJUST_DELAY_US;
-// The pull-up charges the jumper trace well within this.
+// The pull-up charges the DIP-switch trace well within this.
 constexpr uint32_t kJumperSettleUs = 100;
 // Wait after the QMI's BUSY clears, for its chip-select cooldown to end: COOLDOWN is at
 // most 3 x 64 clk_sys cycles, plus half an SCK period (at most 128 cycles).
@@ -40,12 +40,12 @@ void waitUs(uint32_t us) {
     busy_wait_at_least_cycles((uint32_t)((uint64_t)us * clock_get_hz(clk_sys) / 1000000u));
 }
 
-// Jumper fitted = pin pulled to GND through R29 (1 kOhm: ~0.1 V against the internal
+// DIP ON = pin pulled to GND through R29 (1 kOhm: ~0.1 V against the internal
 // pull-up; R29 limits the current if GP10 is ever driven). Internal pull-up (the pad
-// default is a pull-down), read twice kJumperSettleUs apart: both LOW = fitted, anything
-// else = open. The pin stays an input with the pull-up. It starts LOW (pull-down) and
+// default is a pull-down), read twice kJumperSettleUs apart: both LOW = ON, anything
+// else = OFF. The pin stays an input with the pull-up. It starts LOW (pull-down) and
 // charges through the pull-up, so the board must not put a capacitor on it: with an RC
-// of ~100 us or more, an open jumper would still read LOW here.
+// of ~100 us or more, DIP OFF would still read LOW here.
 //
 // Only register writes, as in laser_gate.cpp. Not gpio_init(): its gpio_put() and
 // gpio_set_dir() use the RP2350 GPIO coprocessor, which the SDK enables only after this

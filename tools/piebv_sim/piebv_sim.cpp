@@ -24,7 +24,7 @@
 // The simulated board has J12 a fixed time after the camera trigger at offset 0.
 //
 // Options:
-//   --overclock        the clock jumper fitted (clk_sys 300 MHz, clock_mode.h)
+//   --overclock        the DIP switch ON (clk_sys 300 MHz, clock_mode.h)
 //   --j12-delay <ns>   J12 minus the camera trigger at offset 0, at the connectors (default 10.7;
 //                      may be negative)
 //   --no-12v           no 15 V supply: J12 does not pulse

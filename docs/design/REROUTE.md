@@ -1,12 +1,11 @@
-# PiEBV design: copper of the Rev 3 board
+# PiEBV design: copper of the Rev 4 board
 
 This page describes the routed copper of the present board: the VBUS gate, the timing lines, the vias, the power
 islands, the simulation of the routing and the fabrication check. The positions and the stackup are in
 [LAYOUT.md](LAYOUT.md). What changed from Rev 2 to Rev 3 is in [HISTORY.md](HISTORY.md#rev-3-changes).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
-**Status:** Rev 3 (2026-12-04; made on the branch `pcb-reroute`, which gave this page its name). The pulse outputs
-are not measured on a board yet.
+**Status:** Rev 4 (2026-12-27; the Rev 3 routing history is retained below). The pulse outputs are not measured on a Rev 4 board yet.
 
 **Contents:** [Check results](#check-results) · [VBUS gate (Q3, U25)](#vbus-gate-q3-u25) ·
 [Layers and vias](#layers-and-vias) · [Camera lines](#camera-lines) ·
@@ -30,7 +29,8 @@ are not measured on a board yet.
 | Camera length check (`tools/reroute/lencheck.py`) | spread 0.0000 mm in each group |
 
 The files in `fab/` (Gerbers, drill files, BOM, JLC BOM, placement) are those of this board. They are made with
-`tools/reroute/fab.sh`, `tools/rev2/cpl.py` and `tools/jlc_cpl`. See [Fabrication check](#fabrication-check).
+`tools/reroute/fab.sh` and `tools/jlc_cpl`; `tools/fab_check/check_rev4_placement.py` validates the released CPL.
+See [Fabrication check](#fabrication-check).
 
 ## VBUS gate (Q3, U25)
 
@@ -337,6 +337,11 @@ is in [PARTS.md](PARTS.md#land-patterns).
 - The effect of the longer feedback and switch nodes on U17 and U15 was not analysed.
 
 ## How the board was made
+
+**Rev 4 exception:** the switch and clock-selector changes are manual edits on the Rev 3 routed board.
+The historical sequence below starts at commit `32b87e4`, which predates the new footprints and the J19
+orientation. Do not use it as a Rev 4 rebuild recipe. Start from the current board, then rerun
+`tools/jlc_cpl`, `tools/fab_check/check_rev4_placement.py`, and the fabrication gate.
 
 The scripts are in `tools/reroute/`. The schematic is made by `sch_layout.py` from the schematic
 before commit `9649050` and its netlist. The board scripts each take the board file as the

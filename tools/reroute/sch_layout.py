@@ -236,7 +236,7 @@ s.place('J20', 22, 214)
 s.place('R29', 22 + 9 * U, 214, 90)
 s.wire('J20.1', 'R29.1')
 s.txt('J20', (-1, -3.3), (-1, 6.6))
-s.text(18, 206.5, 'J20 open: 150 MHz. Fitted: 300 MHz.', 1.0)
+s.text(18, 206.5, 'J20 OFF: 150 MHz. ON: 300 MHz.', 1.0)
 s.place('TP3', 88, 214)
 s.txt('TP3', (-1, -3.3), (2, 6.6))
 
@@ -357,7 +357,7 @@ def stage(x, y, rser, rmatch, jmp, rterm, bnc, title):
 stage(486, 146, 'R6', 'R25', 'J18', 'R27', 'J7', 'LASER 1')
 stage(486, 176, 'R7', 'R26', 'J19', 'R28', 'J8', 'LASER 2')
 stage(486, 206, 'R30', 'R31', 'J21', 'R32', 'J12', 'EXT SYNC')
-s.text(351, 215, 'Mode jumpers J18, J19, J21:\n1-2 = for a 50 ohm load\n2-3 = for a high-impedance load', 1.0)
+s.text(351, 215, 'Mode switches J18, J19, J21:\n1-2 = for a 50 ohm load\n2-3 = for a high-impedance load\nVerify actuator direction with a meter before use', 1.0)
 
 # =================================================================================================
 # Row D: USB-C PD input and VBUS gate

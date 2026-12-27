@@ -84,8 +84,8 @@ listens on [TCP port 4242](#tcp-port-4242). The commands and the replies are the
 
 ### Set-up
 
-Do the set-up over the **Pico's USB cable**, with the lasers **DISARMED** and the clock jumper J20
-open.
+Do the set-up over the **Pico's USB cable**, with the lasers **DISARMED** and the J20 DIP switch
+OFF.
 
 **On the control page** (`http://192.168.242.1/`), in the *Network (Wi-Fi)* card:
 
@@ -156,7 +156,7 @@ All Wi-Fi commands, their text rules and their errors are in the
   error -203. A network host can read the set-up, but not the passphrase.
 - The Wi-Fi settings `WLAN ON`, `OFF` and `CLEar` are refused while ARMED (error -200). While the
   board does them it reads no command, `DISARM` included. This time was not measured.
-- With the clock jumper fitted (300 MHz) the set-up is not stored: error 101 (`Set-up not stored`)
+- With the J20 DIP switch ON (300 MHz) the set-up is not stored: error 101 (`Set-up not stored`)
   goes into the error queue. The set-up holds until power-off. A set-up that was stored at 150 MHz is
   used at 300 MHz also.
 - A name or a passphrase cannot contain the letters `disarm` in sequence (in any case): the board

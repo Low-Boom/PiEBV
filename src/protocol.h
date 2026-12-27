@@ -178,7 +178,7 @@ struct SystemInfo {
     char hw[240];
     uint32_t startPendingUs;   // until a pending laser start (restart hold-off), 0 = none
     uint32_t clkHz;
-    char clkMode[96];          // STANDARD | OVERCLOCK (jumper fitted) | STANDARD (jumper fitted, overclock off: ...)
+    char clkMode[96];          // STANDARD | OVERCLOCK (DIP switch ON) | STANDARD (DIP switch ON, overclock off: ...)
     uint32_t vregMv;
     const char *resetCause;    // POWER_ON, WATCHDOG, ...
     uint32_t wdReason, chipReset;  // raw reset registers

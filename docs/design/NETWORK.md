@@ -15,7 +15,7 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 
 The control page has its own page: [GUI.md](GUI.md).
 
-> **Status:** tested on one board (Pico 2 W): join, the stored set-up, radio off and on, the TCP
+> **Status:** Rev 4 network tests have not been rerun. Rev 3 was tested for join, the stored set-up, radio off and on, the TCP
 > link, the web server and the USB network (see [Verification](#verification)). Not measured: the
 > `DISARM` delays, the radio's fault handling and its range. Do the
 > [network checks](../FIRST_BOARD_CHECKS.md#network-checks) on each new board.
@@ -106,7 +106,7 @@ in lwIP's background work. The firmware cannot shorten these waits. It limits ho
 **Flash.** The set-up is one record (magic, enabled flag, name, passphrase, CRC-32) in the core's
 EEPROM sector. It is written only at the 150 MHz clock: after a flash write the SDK restores the
 flash interface timing of its start-up, which does not agree with the timing that
-`clock_mode.cpp` sets at 300 MHz. With the clock jumper fitted, a new set-up holds until power-off
+`clock_mode.cpp` sets at 300 MHz. With J20 DIP ON, a new set-up holds until power-off
 (error 101, `Set-up not stored`; `:SYST:COMM:WLAN:SAV?` gives `0`). A set-up that was stored at 150 MHz is used at
 300 MHz also. The record is written unless the flash holds the same bytes, or is erased and the
 set-up is empty; a record that cannot be read is always written over, because it can hold a
@@ -266,7 +266,7 @@ that page.
   `:SYST:COMM:WLAN ON` must start the radio again. Read `:SYST:COMM:WLAN:LINK?` for some hours of
   normal use at the place of use: a `FAULT` with a radio that is in order means that the test of
   the radio is too strict.
-- **Check 10: 300 MHz.** Fit the clock jumper and power-cycle. The stored set-up joins the network.
+- **Check 10: 300 MHz.** Set J20 DIP ON and power-cycle. The stored set-up joins the network.
   `WLAN ON` with a new name gives error 101 (`Set-up not stored`), and `:SYST:COMM:WLAN:SAV?`
   gives `0`. This combination is outside the RP2350 specification and may not work on every
   Pico.

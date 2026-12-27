@@ -365,6 +365,9 @@ check("SYSTem:VERSion?", run("SYST:VERS?"), ["1999.0"])
 check("diagnostics", run(":DIAG:HARD?;CLOC?;CLOC:MODE?;:DIAG:VREG?;RES:CAUS?;:DIAG:WATC:PER?;RES?;:DIAG:TXDR?"),
       ['"OK";150000000;"STANDARD";1.100000000E+00;POWER_ON;3.000000000E+00;0;0'])
 
+check("diagnostics: DIP switch overclock", run(":DIAG:CLOC?;CLOC:MODE?", args=("--overclock",)),
+      ['300000000;"OVERCLOCK (DIP switch ON)"'])
+
 check("uptime", run(":DIAG:UPT?"), [re.compile(NR3)])
 up = run(":DIAG:UPT?", "*OPC?", ":DIAG:UPT?")
 check("uptime rises", float(up[2]) >= float(up[0]), True)

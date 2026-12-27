@@ -54,7 +54,7 @@ def harness(rows):
     return out
 
 
-clks = [150000000, 300000000, 125000000, 133000000, 200000000]  # 300 MHz: clock jumper
+clks = [150000000, 300000000, 125000000, 133000000, 200000000]  # 300 MHz: DIP switch ON
 cases = []
 for clk in clks:
     cyc = F(10**9, clk)

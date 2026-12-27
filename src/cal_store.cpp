@@ -89,7 +89,7 @@ const char *store(int64_t extSyncOffsetFs) {
         return nullptr;
     }
     if (clock_get_hz(clk_sys) != kStandardClockHz) {
-        return "not stored: flash is written only at the 150 MHz clock; remove the clock jumper to store it";
+        return "not stored: flash is written only at the 150 MHz clock; set the DIP switch OFF to store it";
     }
     const size_t slot = plan == CalWrite::Erase ? 0 : s.used;
     uint8_t page[kCalPageSize];

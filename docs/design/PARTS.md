@@ -1,6 +1,6 @@
 # PiEBV design: parts, land patterns and order data
 
-This page gives the reasons for the parts of the Rev 3 board, the comparison of the footprints with those of
+This page gives the reasons for the parts of the Rev 4 board, the comparison of the footprints with those of
 JLCPCB, and the stock and cost data with their dates. To order boards, use the
 [JLCPCB order checklist](../../fab/jlc/JLC_ORDER.md). The parts that you must not replace are in
 [Manufacturing](../MANUFACTURING.md#parts-that-you-must-not-replace).
@@ -159,7 +159,7 @@ list in `fab/jlc/` is derived from it. `tools/reroute/fab.sh` makes the Gerbers,
 | Step | File |
 |---|---|
 | PCB | `../PiEBV_Pico_Gerbers.zip` (the 14 files of `../gerbers/` without the drill-map PDFs; made by `tools/reroute/fab.sh` from the re-routed board) |
-| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 60 lines (the header line and 59 part lines), every part line with an LCSC part number |
+| BOM (parts list) | `PiEBV_Pico_JLC_BOM.csv`: 62 lines (the header line and 61 part lines), every part line with an LCSC part number |
 | CPL (placement file) | `PiEBV_Pico_JLC_CPL.csv`: 175 part rows, all 175 placed parts. All rows have the rotation and centre corrections of `tools/jlc_cpl`, run on the re-routed board (this includes the 14 new polarised parts D1–D7, Q1, Q2, U20–U24). The new two-pad parts (R33–R70, C23–C38) need no rotation check. The bare test pads TP4–TP9 are not in the file. |
 
 **JLCPCB order:** the board is set up for full assembly by JLCPCB, with every SMD and
@@ -170,8 +170,8 @@ flash the firmware, fit the jumpers, wire the E-stop to J11), and enclosure note
 LCSC number on every line; through-hole parts sit in the placement file at their pad centre,
 because their footprint origins are on pin 1. The placement file was regenerated for the EuroCard
 layout: each part's JLC rotation and centre correction was carried to its new position, so check
-JLC's placement preview as before. The Rev 3 placement file has 175 part rows, and the JLC BOM has
-60 lines (the header line and 59 part lines). `tools/jlc_cpl` was run on the Rev 3 board and its
+JLC's placement preview as before. The Rev 4 placement file has 175 part rows, and the JLC BOM has
+62 lines (the header line and 61 part lines). `tools/jlc_cpl` was run on the Rev 4 board and its
 result is the committed placement file (`tools/jlc_cpl/rot_report.txt`). It read JLC's footprint
 of 172 parts; R25, R26 and R31 have the rotation 0 by convention. The parts to check in JLC's
 placement preview, with their orientations, are in `fab/jlc/JLC_ORDER.md` only. The back silkscreen carries JLC's
@@ -208,7 +208,7 @@ rotation check.
 
 ## Cost estimate of 2026-10-05
 
-For 5 boards, before shipping and Japanese consumption tax. There is no estimate for Rev 3.
+For 5 boards, before shipping and Japanese consumption tax. There is no estimate for Rev 4.
 
 | Item | Estimate |
 |---|---|

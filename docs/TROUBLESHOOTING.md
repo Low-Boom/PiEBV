@@ -40,9 +40,9 @@ You can send the commands in this page from the console of the control page or f
 |---|---|---|
 | `ARMED` on the page (`:OUTP?` gives `1`), but no laser pulses | J11 is not on 1-2; J17 is unplugged or the charger does not give 15 V (`12V OK` is dark); or the start hold-off is not over (`:OUTP:PEND?` not 0) | Check each one. Measure `VBUS_PD` at C12 (about 15 V) and +12V at C17 (about 11.8 V; the outputs stay off outside 10.6–13.3 V). |
 | No pulses after a restart | The board always starts DISARMED | Arm again |
-| About 12 V pulses on the scope | J18/J19 on 1-2 (50 Ω mode) into a 1 MΩ scope input | Set the scope to 50 Ω, or move the shunt to 2-3 for a high-impedance load |
-| About 2.5 V pulses at the laser driver | J18/J19 on 2-3 (Hi-Z mode) into the driver's 50 Ω input | Move the shunt to 1-2 |
-| About 3.5 V into 50 Ω, or about 12 V open | No shunt on J18/J19 of that output | Fit the shunt: 1-2 for 50 Ω, 2-3 for Hi-Z |
+| About 12 V pulses on the scope | J18/J19 on 1-2 (50 Ω mode) into a 1 MΩ scope input | Set the scope to 50 Ω, or move the switch to 2-3 for a high-impedance load |
+| About 2.5 V pulses at the laser driver | J18/J19 on 2-3 (Hi-Z mode) into the driver's 50 Ω input | Move the switch to 1-2 |
+| About 3.5 V into 50 Ω, or about 12 V open | J18/J19 is not at 1-2 | Set the switch: 1-2 for 50 Ω, 2-3 for Hi-Z; verify with a meter |
 | About 3 V pulses at the laser driver | Two 50 Ω loads on one output, for example a tee into a scope input and the driver | Remove the tee. Watch with a high-impedance scope probe, or on R17 pin 1 (CH1; the same net as Pico pin 17) or R18 pin 1 (CH2; Pico pin 16). |
 
 ## Cameras
@@ -59,10 +59,10 @@ You can send the commands in this page from the console of the control page or f
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | No pulses on J12 | The board is DISARMED (J12 pulses only while ARMED); J17 is unplugged or the charger does not give 15 V; or `:DIAG:HARD?` gives `"Sync Out off: …"` | Check J17 and the `12V OK` LED. Arm (open J11 first if the lasers must stay off). For `Sync Out off`, load the firmware again. |
-| About 3.5 V on J12 into 50 Ω | No shunt on J21 | Fit J21: 1-2 for 50 Ω, 2-3 for Hi-Z |
+| About 3.5 V on J12 into 50 Ω | J21 is not at 1-2 | Set J21 to 1-2 for 50 Ω or 2-3 for Hi-Z; verify the switch with a meter |
 | The J12 pulse is some nanoseconds earlier or later than the camera trigger | The J12 driver and the camera buffers have different delays | [Calibrate J12](SETUP.md#calibrate-j12) |
 | `:OUTP:EXTS:STOR?` gives `0` | The flash holds no J12 offset (the board was not calibrated), or the offset in use is not stored (error 101) | Calibrate at 150 MHz (`:OUTP:EXTS:CAL?`) |
-| `101,"Set-up not stored;…"` after `:OUTP:EXTS:OFFS` or `:OUTP:EXTS:CAL` | The clock jumper J20 is fitted (300 MHz): the firmware writes the flash only at 150 MHz | The offset is in use until power-off. To store it, remove the shunt from J20, restart and send the command again. |
+| `101,"Set-up not stored;…"` after `:OUTP:EXTS:OFFS` or `:OUTP:EXTS:CAL` | J20 DIP is ON (300 MHz): the firmware writes the flash only at 150 MHz | The offset is in use until power-off. To store it, set J20 OFF, restart and send the command again. |
 
 If `:OUTP:EXTS:CAL?` gives a code that is not `0`, nothing was changed. Send `:SYST:ERR?` to read the
 text:
@@ -73,7 +73,7 @@ text:
 | `-221`, and the reply has a measured value | The new offset does not fit with a very short period | Set a longer period or a shorter marker, and send the command again |
 | `-241`, `no Sync Out pulse: 15 V supply missing?` | J17 is not connected, the charger does not give 15 V (`12V OK` LED dark), or the J12 driver has a fault | Connect the 15 V USB-C PD charger to J17, wait for the `12V OK` LED, and send the command again |
 | `-241`, `no phase detector signal on GP26: …` | The camera supply +VCAM is off | Measure `VCAM` (TP8): it must be 1.8 V, or 3.3 V with J22 fitted |
-| `-340`, `out of range: …` | The time from the camera trigger to J12 is more than 6 steps (40 ns at 150 MHz, 20 ns at 300 MHz) | Remove the shunt from J20 (150 MHz), restart and calibrate again. If the error stays, examine the J12 driver and the trigger buffer with a scope. |
+| `-340`, `out of range: …` | The time from the camera trigger to J12 is more than 6 steps (40 ns at 150 MHz, 20 ns at 300 MHz) | Set J20 OFF (150 MHz), restart and calibrate again. If the error stays, examine the J12 driver and the trigger buffer with a scope. |
 | `-340`, `… not a V shape …` or `… top of the ADC range …` | The voltage of the phase detector on GP26 (`CAL_ADC`) is not correct: an open or shorted connection, a part fault, or noise | Send the command again. If the error stays, open J11, arm, and measure GP26 (Pico pin 31) with a meter: the voltage must be steady, between 0 V and +VCAM. Until the fault is repaired, set the offset by hand (`:OUTP:EXTS:OFFS`). |
 
 ## Wi-Fi
@@ -92,7 +92,7 @@ Read the state on the USB cable: the card *Network (Wi-Fi)* of the page, or `:SY
 | `UNAVAILABLE`, or `-241,"Hardware missing;…"` after a Wi-Fi command | The `pico2` firmware image is loaded | Load the `pico2w` image on a Pico 2 W |
 | The page does not let you change the Wi-Fi set-up, or `-203,"Command protected;…"` | You are connected over Wi-Fi: only the USB cable can change the set-up | Open `http://192.168.242.1/` on the USB cable, or use the serial port |
 | `-200,"Execution error;DISARM first: …"` after a Wi-Fi command | The board is ARMED, or a laser start is pending | Send `DISARM`, then the Wi-Fi command again |
-| `101,"Set-up not stored;flash is written only at the 150 MHz clock …"` | The clock jumper J20 is fitted | The set-up holds until power-off. To store it, remove the J20 shunt, power-cycle, and do the set-up again. |
+| `101,"Set-up not stored;flash is written only at the 150 MHz clock …"` | J20 DIP is ON | The set-up holds until power-off. To store it, set J20 OFF, power-cycle, and do the set-up again. |
 | `:SYST:COMM:WLAN:SEC?` gives `NONE` for a network with a passphrase | `WLAN:SSID` was sent after `WLAN:PASS`, or without it: a new name discards the passphrase | Send `:SYST:COMM:WLAN:SSID`, then `:SYST:COMM:WLAN:PASS`, then `:SYST:COMM:WLAN ON` |
 | `ERR busy: another host is connected` (port 4242) | Another connection has the link, or your own old connection was cut without a close | Close the other connection, or wait about 11 s |
 

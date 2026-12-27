@@ -1,3 +1,5 @@
+# OBSOLETE: do not run this file. Its board and fab paths now refer to Rev 4.
+# Use piebv-rev4.design.toml instead. This file is retained only for Rev 3 history.
 # Fabrication gate for the PiEBV Rev 3 board, run with the third-party tool
 # kicad-fab-check (https://github.com/creopus/kicad-fab-check, Apache-2.0):
 # it exports the board's own fabrication files with KiCad and compares every
@@ -11,8 +13,8 @@
 # Needs KiCad 10 on PATH or KICAD_CLI set, and the tool's Python requirements.
 # All files referenced are this repository's own (MIT).
 
-name = "piebv-rev3"
-title = "PiEBV Rev 3 board vs released fab files"
+name = "piebv-rev3-obsolete"
+title = "OBSOLETE Rev 3 configuration; do not run"
 board = "../../PiEBV_Pico.kicad_pcb"
 
 [reference]
