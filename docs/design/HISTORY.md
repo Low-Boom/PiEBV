@@ -1,7 +1,7 @@
 # PiEBV design: history of the board and the firmware
 
 This page holds what is not true for the present board and firmware any more: the earlier board
-revisions, the old command names and the changes. The present board is Rev 3.
+revisions, the old command names and the changes. The present board is Rev 4.
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
 **Contents:** [Rev 2 board with this firmware](#rev-2-board-with-this-firmware) ·
@@ -17,7 +17,7 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 
 ## Rev 2 board with this firmware
 
-This firmware is for board Rev 3. Rev 3 has no trigger jumper (J10): the commands `:OUTP:TRIG:SOUR`
+This firmware is for board Rev 4. Neither Rev 3 nor Rev 4 has a trigger jumper (J10): the commands `:OUTP:TRIG:SOUR`
 and `:OUTP:EXTS:OFFS` set what the camera trigger and External Sync Out (J12) carry, the firmware
 drives J12 from GP9, and the board measures the time from the camera trigger to J12 itself
 (`:OUTP:EXTS:CAL?`). On a Rev 2 board:
@@ -32,6 +32,9 @@ drives J12 from GP9, and the board measures the time from the camera trigger to 
   phase detector. The calibration is not available.
 - J10 pin 1 is a scope point for the Laser 1 pulse from the Pico (GP13), for example for the `DISARM`
   latency check.
+
+**Rev 4 changes:** J18, J19 and J21 are SPDT slide switches, and J20 is an SPST DIP switch. The Vcam
+selector J22 remains a jumper. See [REROUTE.md](REROUTE.md) for the Rev 4 manual-edit boundary.
 
 A Rev 3 board with firmware for the Rev 2 board gives no pulses on J12, because that firmware does not
 drive GP9. Load the current firmware.
@@ -63,7 +66,7 @@ More differences for a Rev 2 board:
 | Rev 1, EuroCard 160 × 100 mm | – | commit `4381eab`, [`tools/eurocard`](../../tools/eurocard/README.md) | Same schematic, new placement and routing |
 | Rev 2 | 2026-11-12 | [`tools/rev2`](../../tools/rev2/README.md) | [Rev 2 changes](#rev-2-changes); its copper is in [REV2_LAYOUT.md](REV2_LAYOUT.md) |
 | Rev 2, routed again | 2026-12-03 | branch `pcb-reroute`, `tools/reroute` | New placement, all tracks new, VBUS gate |
-| **Rev 3** | 2026-12-04, silkscreen and field corrections 2026-12-05 | `tools/reroute` | [Rev 3 changes](#rev-3-changes); the present board, [REROUTE.md](REROUTE.md) |
+| **Rev 3** | 2026-12-04, silkscreen and field corrections 2026-12-05 | `tools/reroute` | [Rev 3 changes](#rev-3-changes); the previous board, [REROUTE.md](REROUTE.md) |
 
 An early board had an external input for the camera pixel reset (U12) and a header J16. The change of
 2026-10-31 removed U12, R5, C8 and J16: PiEBV alone controls the pixel reset.

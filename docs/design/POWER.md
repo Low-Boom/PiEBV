@@ -1,6 +1,6 @@
 # PiEBV design: power
 
-This page gives the design of the supply rails of the Rev 3 board: the USB-C PD input, +5 V, +12 V and its
+This page gives the design of the supply rails of the Rev 4 board: the USB-C PD input, +5 V, +12 V and its
 power-good gate, the fan supply, the +VCAM mux with its data-sheet values and load budget, +3.3 V, and the
 derivation of the board output rating. The VBUS gate has its own section in
 [REROUTE.md](REROUTE.md#vbus-gate-q3-u25), with the data of the power islands and tracks.

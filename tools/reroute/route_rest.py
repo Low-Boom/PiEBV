@@ -104,7 +104,7 @@ FIRST = ['/LASER_PWR_OK', '/PIXRST_GATE', '/PWM_Trig', '/EXT_SYNC_GPIO', 'Net-(U
          'Net-(J17-CC1)', 'Net-(J17-CC2)', '/CAL_ADC']     # CAL_ADC: the longest net (80 mm), before the short nets close its path
 # Trigger and External Sync nets: F.Cu (above the full GND plane In1) where a path exists. A B.Cu track would
 # cross the gaps between the In2 islands. Parts that F.Cu cannot complete go to the general pass below.
-# The clock jumper net CLK_SEL follows on F.Cu, below J20: a B.Cu track there closes the thermal spokes of J20 pin 2.
+# The clock switch nets follow on F.Cu below the relocated J20/R29: a B.Cu track there can close the thermal spokes of J20 pin 2.
 g = Grid(brd, 0.25)
 for n in ('/PWM_Trig', '/EXT_SYNC_GPIO', '/CLK_SEL', '/EXT_SYNC_DRIVE_RAW', '/CAL_SYNC'):
     if connect(g, n, 0.25, layers=('F',), limit=4000000):

@@ -42,12 +42,12 @@ short edges and along the bottom:
    J17 also powers the Pico.) Hold the **BOOTSEL** button on the Pico while you connect its USB cable
    to the computer. A drive named `RP2350` appears. Copy the image to it. The drive disappears
    and the Pico starts the firmware. Disconnect the cable.
-3. **Seat the Pico and set the jumpers.**
+3. **Seat the Pico and set the jumpers and switches.**
    - Seat the Pico with its components up and its USB connector at the left edge
      ([details](#seating-the-pico)).
-   - J18, J19 and J21: a shunt on **1-2** (50 Ω outputs, for the LDP-V).
+   - Set J18, J19 and J21 to **1-2** (50 Ω outputs, for the LDP-V), and verify the actuator with a meter.
    - J11: **empty**. The lasers then stay off.
-   - J20: **empty** (150 MHz, the rated clock).
+   - J20: **OFF** (150 MHz, the rated clock).
    - J22: **empty** (1.8 V camera signals).
    - Connect no laser driver and no camera.
 4. **Connect the power and the computer:** the charger to J17, and the Pico's micro-USB to the
@@ -84,7 +84,7 @@ short edges and along the bottom:
    - the J8 pulse exactly the set delay after the J7 pulse.
 
    Click **DISARM** (or press Esc, or send `DISARM`). Both outputs must go to 0 V and stay there.
-8. **Open J11.** If you use J12, set J21 for your equipment, and J22 with the power off ([jumpers](#jumpers)), then
+8. **Open J11.** If you use J12, set J21 for your equipment, and J22 with the power off ([jumpers and switches](#jumpers-and-switches)), then
    [calibrate J12](#calibrate-j12), before you connect other equipment.
 9. **Connect the laser drivers.** Set J18 and J19 for the input of each driver
    ([output mode](#output-mode-j18-j19-j21)). Connect one driver to J7 and one to J8.
@@ -111,19 +111,20 @@ running, and closing the serial port or the page does not restart it.
 
 **To load new firmware later,** send `DISARM`, then use `pio run -t upload`, or repeat step 2.
 
-## Jumpers
+## Jumpers and switches
 
-Pin 1 always has the square pad. J11 is numbered 1-2-3 from **left to right**. J18, J19 and J21 stand
-upright beside the BNCs: pin 1 of J18 and J21 is at the top, pin 1 of J19 at the bottom.
+Pin 1 always has the square pad. J11 is numbered 1-2-3 from **left to right**. On Rev 4, pin 1 of
+J18, J19 and J21 is at the top. J20 pin 1 is at the bottom. Verify each slide-switch actuator with a
+meter before power; do not leave a switch between positions.
 
-| Jumper | Board label | Shunt on 1-2 | Shunt on 2-3 | No shunt |
+| Part | Board label | Position 1-2 | Position 2-3 | Open / other |
 |---|---|---|---|---|
-| **J11** laser enable | `ON` … `OFF` | **Lasers enabled** (the firmware must also be ARMED) | Lasers off | Lasers off (fail-safe) |
-| **J18** Laser 1 output mode | `50Ω` by pins 1-2, `HiZ` by 2-3 | **50 Ω mode** (normal, for the LDP-V) | Hi-Z mode | Wrong for everything: always fit a shunt |
+| **J11** laser enable | `ON` … `OFF` | Shunt: **lasers enabled** (the firmware must also be ARMED) | Shunt: lasers off | Lasers off (fail-safe) |
+| **J18** Laser 1 output mode | `50Ω` by pins 1-2, `HiZ` by 2-3 | Switch: **50 Ω mode** (normal, for the LDP-V) | Switch: Hi-Z mode | Not permitted; verify with a meter |
 | **J19** Laser 2 output mode | as J18 | as J18 | as J18 | as J18 |
-| **J21** External Sync Out mode | as J18 | **50 Ω mode** (normal) | Hi-Z mode | as J18 |
-| **J20** clock (2 pins) | `CLOCK JUMPER` · `OPEN = 150 MHz` · `FIT = 300 MHz (OVERCLOCK)` | 300 MHz overclock | – | **150 MHz, the rated clock** (normal) |
-| **J22** camera signal level (2 pins) | `CAMERA I/O LEVEL (J22)` · `OPEN = 1V8  IDS` · `SHUNT = 3V3  EVK4` | **3.3 V** on all six camera ports | – | **1.8 V** (IDS cameras; normal) |
+| **J21** External Sync Out mode | as J18 | Switch: **50 Ω mode** (normal) | Switch: Hi-Z mode | as J18 |
+| **J20** clock DIP switch (2 pins) | `ON = 300 MHz` · `OFF = 150 MHz` | **ON: 300 MHz overclock** | – | **OFF: 150 MHz, the rated clock** (normal) |
+| **J22** camera signal level (2 pins) | `CAMERA I/O LEVEL (J22)` · `OPEN = 1V8  IDS` · `SHUNT = 3V3  EVK4` | Shunt: **3.3 V** on all six camera ports | – | **1.8 V** (IDS cameras; normal) |
 
 J23 looks like a 2-pin jumper, but it is the fan supply: **do not fit a shunt on J23.**
 
@@ -139,11 +140,13 @@ cable turns the lasers off, so the stop is fail-safe. J11 does not stop the came
 J18 sets J7 (Laser 1), J19 sets J8 (Laser 2) and J21 sets J12 (External Sync Out). They are
 independent. The firmware cannot see them, and the pulse timing is the same in both modes.
 
-| Shunt | Mode | Use it for | Into a 50 Ω input | Into a high-impedance input |
+| Switch position | Mode | Use it for | Into a 50 Ω input | Into a high-impedance input |
 |---|---|---|---|---|
 | **1-2** | 50 Ω | The PicoLas LDP-V, or any 50 Ω input | **about 4.8 V** (4.53–5.14 V), correct | about 12 V: can damage a 5 V logic input |
 | **2-3** | Hi-Z | TTL or 5 V CMOS inputs, a scope at 1 MΩ, instruments without termination | about 2.5 V (2.3–2.6 V): too low to fire an LDP-V | **about 4.8 V** (4.55–5.08 V), correct |
-| none | – | nothing: always fit a shunt | about 3.5 V | about 12 V |
+| none / between positions | – | nothing: set a valid switch position | about 3.5 V | about 12 V |
+
+Verify the actuator contact direction with a meter before power.
 
 In Hi-Z mode the output is matched to 50 Ω coax, so a long cable to an input without termination gives
 a clean edge (at most about 5 % overshoot). Do not use Hi-Z mode to keep a laser off: J11 is the
@@ -164,9 +167,9 @@ J22 sets the level of the sync, trigger and pixel-reset lines on **all six** cam
 
 ### Clock (J20)
 
-A shunt on J20 runs the Pico at 300 MHz, so the time settings have steps of 3.333 ns instead of
-6.667 ns. That is twice the rated speed of the chip: first do the soak test with each Pico
-([clock jumper](../Hardware.md#clock-jumper-j20-300-mhz-overclock)).
+The J20 DIP switch set to ON runs the Pico at 300 MHz, so the time settings have steps of 3.333 ns
+instead of 6.667 ns. That is twice the rated speed of the chip: first do the soak test with each Pico
+([clock switch](../Hardware.md#clock-switch-j20-300-mhz-overclock)).
 
 - The board reads J20 only at a start (power-up or reset). `:DIAG:CLOC:MODE?` gives the mode in use.
 - After a watchdog restart the Pico stays at 150 MHz until you power-cycle the board.
@@ -204,7 +207,7 @@ each board, and again after a change of J21 or J22.
 > is DISARMED.** Do not do it during a measurement. Disconnect equipment on J12 that these pulses can
 > damage or start.
 
-1. Connect the 15 V charger (`12V OK` lit). J20 must be open. The board must be DISARMED.
+1. Connect the 15 V charger (`12V OK` lit). J20 must be OFF. The board must be DISARMED.
 2. Click **Calibrate Sync Out** in the card *Timing settings*, or send `:OUTP:EXTS:CAL?`.
 3. The page shows the measured time, the offset that the board set, and the time that remains (at most
    half a step, 3.333 ns). The command gives the same values in seconds, after a code:

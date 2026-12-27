@@ -4,8 +4,8 @@ These are the acceptance checks for a newly built board. Do them before you conn
 camera. To set up a board that passed them, see [SETUP.md](SETUP.md). The parts, pins and test pads are
 in the [hardware reference](../Hardware.md).
 
-**Status:** one board (Pico 2 W) was tested for the start at 150 and 300 MHz, the network link and the
-control page. The pulse outputs, the `DISARM` delays and the radio range are not measured on a board yet.
+**Status:** Rev 4 has not completed these checks on hardware yet. The pulse outputs, the `DISARM`
+delays and the radio range are not measured on a Rev 4 board yet.
 
 **You need:** a multimeter, a scope with 50 Ω inputs and a 10× probe with a short ground spring, the 15 V
 charger that you will use, and a Pico 2 W with the [firmware loaded](SETUP.md#set-up-the-board).
@@ -20,7 +20,7 @@ charger that you will use, and a Pico 2 W with the [firmware loaded](SETUP.md#se
 | 4 | [Check 1: laser outputs](#check-1-laser-outputs) | J17 and Pico USB |
 | 5 | [Check 8: status LEDs](#check-8-status-leds) | J17 and Pico USB |
 | 6 | [Check 4: External Sync Out (J12)](#check-4-external-sync-out-j12) | J17 and Pico USB |
-| 7 | [Check 6: clock jumper](#check-6-clock-jumper-j20) | J17 and Pico USB |
+| 7 | [Check 6: clock switch](#check-6-clock-switch-j20) | J17 and Pico USB |
 | 8 | [Check 10: fan supply](#check-10-fan-supply), if you use a fan | J17 |
 | 9 | [Check 3: camera lines](#check-3-camera-lines) and, for EVK4 cameras, [check 9](#check-9-evk4-harness) | J17 and Pico USB |
 | 10 | [Network checks](#network-checks), if you use Wi-Fi | J17 and Pico USB |
@@ -33,7 +33,7 @@ charger that you will use, and a Pico 2 W with the [firmware loaded](SETUP.md#se
 
 ## Check 1: laser outputs
 
-**No laser driver connected.** Put J18 and J19 on 1-2 (50 Ω mode), connect J7 and J8 to scope inputs with
+**No laser driver connected.** Set J18 and J19 to 1-2 (50 Ω mode; verify the switches with a meter), connect J7 and J8 to scope inputs with
 **50 Ω termination**, fit J11 on 1-2, and send `:OUTP ON`.
 
 | Do | Pass |
@@ -49,9 +49,9 @@ charger that you will use, and a Pico 2 W with the [firmware loaded](SETUP.md#se
 | Power-cycle the board (unplug both J17 and the Pico's USB) | J7 and J8 stay at 0 V |
 | While ARMED with pulses, unplug J17, then plug it in again | J7 and J8 are at 0 V while J17 is unplugged, and there is no stray pulse when you plug it in |
 | Send `:PULS:WIDT 20 NS` | The pulse reaches full height on J7 and J8 |
-| Put J18 and J19 on 2-3 and the scope at 1 MΩ, at the end of a 2 m cable (or your longest cable) | 0 V to 4.55–5.08 V, with at most about 5 % overshoot (5.3 V) |
+| Set J18 and J19 to 2-3 and the scope at 1 MΩ, at the end of a 2 m cable (or your longest cable) | 0 V to 4.55–5.08 V, with at most about 5 % overshoot (5.3 V) |
 
-Send `DISARM` and open J11. Then put J18 and J19 on the mode that you need.
+Send `DISARM` and open J11. Then set J18 and J19 to the mode that you need and verify the switches with a meter.
 
 **First board only: watchdog restart.** With the board ARMED, force a watchdog restart with a debugger, as
 described in [Boot and arming](design/FIRMWARE_HW.md#boot-and-arming). **Pass:** J7 and J8 are at 0 V
@@ -87,7 +87,7 @@ Send `DISARM`. Connect the other cameras only after this check.
 
 ## Check 4: External Sync Out (J12)
 
-Put J21 on 1-2, and connect J12 to a scope input with **50 Ω termination**. Open J11: the lasers then stay
+Set J21 to 1-2 (verify the switch with a meter), and connect J12 to a scope input with **50 Ω termination**. Open J11: the lasers then stay
 off. Leave the trigger source at `:OUTP:TRIG:SOUR MARK` (the default).
 
 | Do | Pass |
@@ -151,17 +151,21 @@ Do this check **before the first power-up on J17,** with nothing plugged in.
 | Measure U17 OUT (pins 11 and 12) against ADJ (pin 10) | No short |
 | Look at the four shell legs of J17 | All four are soldered (they get no solder paste) |
 
-## Check 6: clock jumper (J20)
+## Check 6: clock switch (J20)
+
+Verify the actuator positions with a meter before first power.
 
 | Do | Pass |
 |---|---|
-| With no shunt and no power: measure J20 pin 1 to Pico pin 14 (GP10) | about 1 kΩ (R29) |
-| Measure J20 pin 2 to GND, and J20 pin 1 to pin 2 | Continuity to GND, and no short between the pins |
-| Start with no shunt and send `:DIAG:CLOC?;CLOC:MODE?` | `150000000;"STANDARD"` |
-| Fit a shunt, power-cycle, and send it again | `300000000;"OVERCLOCK (jumper fitted)"` |
+| With J20 OFF and no power: measure PCB pin 1 to Pico pin 14 (GP10) | about 1 kΩ (R29) |
+| Measure PCB pin 2 to GND | Continuity |
+| With J20 OFF, measure PCB pin 1 to pin 2 | No continuity |
+| Set J20 ON and measure PCB pin 1 to pin 2 | Continuity |
+| Start with J20 OFF and send `:DIAG:CLOC?;CLOC:MODE?` | `150000000;"STANDARD"` |
+| Set J20 ON, power-cycle, and send it again | `300000000;"OVERCLOCK (DIP switch ON)"` |
 
-Remove the shunt and power-cycle. If you will use 300 MHz, first do the
-[soak test](../Hardware.md#clock-jumper-j20-300-mhz-overclock) with each Pico.
+Set J20 OFF and power-cycle. If you will use 300 MHz, first do the
+[soak test](../Hardware.md#clock-switch-j20-300-mhz-overclock) with each Pico.
 
 ## Check 7: camera signal level
 

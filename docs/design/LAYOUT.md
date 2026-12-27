@@ -1,7 +1,7 @@
 # PiEBV design: layout and mechanics
 
 This page gives the board images, the stackup, the finish, the footprints, the assembly data and the
-mechanics of the Rev 3 board. The routed copper (lengths, vias, power islands) is in
+mechanics of the Rev 4 board. The routed copper (lengths, vias, power islands) is in
 [REROUTE.md](REROUTE.md). The layout of the Rev 2 board is in [REV2_LAYOUT.md](REV2_LAYOUT.md).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
@@ -18,7 +18,7 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 
 ## Board images
 
-The images show the Rev 3 board. They are made by `tools/rev2/images.sh` and `tools/rev2/svg2png.js` from
+The images show the Rev 3 board and must be regenerated for Rev 4. They are made by `tools/rev2/images.sh` and `tools/rev2/svg2png.js` from
 `PiEBV_Pico.kicad_pcb`.
 
 **3-D render**
@@ -153,7 +153,7 @@ pad with a solid connection to the GND pour: it needs more heat than the other p
   pins). J11, J18, J19, J20 and J21 are labelled as described in the [hardware reference](../../Hardware.md).
   It also has the LED names (`12V OK`, `ARMED`, `3V3`, `L1`, `L2`, `SYNC`), `J22` with
   `CAMERA I/O LEVEL (J22)` / `OPEN = 1V8  IDS` / `SHUNT = 3V3  EVK4`, the rail names at TP4–TP9, the fan
-  header text `J23  FAN 12V` / `0.2 A MAX` with `+` beside pin 1 and `-` beside pin 2, and `PiEBV Rev 3`.
+  header text `J23  FAN 12V` / `0.2 A MAX` with `+` beside pin 1 and `-` beside pin 2, and `PiEBV Rev 4`.
   The reference designators of the parts that Rev 2 added (R52–R69 included) are on F.Fab only, not on the
   silkscreen, except U9, C6, C7 and U24. All silkscreen text is 1.0 mm high.
 - **Label positions.** `CONTROL / PROGRAM — PICO MICRO-USB` is above the Pico, near the left edge.
@@ -220,7 +220,7 @@ and the details.
   with the ribbons stacked flat; a harness with only the five used wires (pins 2, 3, 4, 5 and 7) makes a
   smaller bundle.
 - **MH1–MH4:** M3, unplated, in the corners, 4 mm in from the 100 mm edges and 6 mm in from the
-  160 mm edges: centres 152 × 88 mm apart. The output block (BNCs, jumpers, resistors, U7/U8/U13/U19) sits low enough that an M3
+  160 mm edges: centres 152 × 88 mm apart. The output block (BNCs, switches, resistors, U7/U8/U13/U19) sits low enough that an M3
   washer (7 mm) at MH2 clears the J7 BNC body. In card guides or the 1455N1601 slots, leave the
   holes empty (no screw, nut, washer or standoff): a 7 mm washer reaches the 2.5 mm guide border.
 - **Hammond 1455N1601** (values from the Hammond drawing; confirm them on a sample): 11 board slots

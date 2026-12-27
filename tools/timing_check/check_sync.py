@@ -19,7 +19,7 @@ def fmt3(x):
     return "%d.%03d" % (v // 1000, v % 1000)
 
 
-clks = [150000000, 125000000, 133000000, 200000000, 48000000, 300000000]  # 300 MHz: clock jumper
+clks = [150000000, 125000000, 133000000, 200000000, 48000000, 300000000]  # 300 MHz: DIP switch ON
 cases = [(clk, 1000, 100, 10000, 2000) for clk in clks]
 inp = "\n".join(" ".join(map(str, c)) for c in cases) + "\n"
 out = subprocess.run([HARNESS], input=inp, capture_output=True, text=True).stdout.splitlines()

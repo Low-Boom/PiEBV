@@ -6,8 +6,8 @@
 	(paper "A2")
 	(title_block
 		(title "Event-camera Synchronizer, IDS EVS / Prophesee EVK4 (Pico 2)")
-		(date "2026-12-04")
-		(rev "3")
+		(date "2026-12-27")
+		(rev "4")
 		(comment 1 "Louis M. Edelman")
 		(comment 2 "Chris Willert")
 	)
@@ -11659,7 +11659,51 @@
 			)
 			(embedded_fonts no)
 		)
-	)
+	(symbol "PiEBV_Local:SW_Slide_SPDT"
+(pin_names (offset 1.016) (hide yes))
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+		(in_pos_files yes)
+(property "Reference" "J" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
+(property "Value" "SW_Slide_SPDT" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "PiEBV_Local:SW_Slide_SPDT_GSwitch_SS-12D01_P2.5mm" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/dd96ceebdbaaba00ef27b5cfb4447797.pdf?productCode=C2876014" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))(property "LCSC" "C2876014" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))(property "MPN" "SS-12D01-G040" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "Description" "SPDT slide switch, pin 2 = common" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(symbol "SW_Slide_SPDT_1_1"
+(rectangle (start -0.889 3.302) (end 0 -0.762) (stroke (width 0.254) (type default)) (fill (type outline)))
+(rectangle (start -1.27 3.81) (end 1.524 -3.81) (stroke (width 0.254) (type default)) (fill (type none)))
+(circle (center 0.762 2.54) (radius 0.508) (stroke (width 0) (type default)) (fill (type none)))
+(pin passive line (at 5.08 2.54 180) (length 3.81) (name "A" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+(circle (center 0.762 0) (radius 0.508) (stroke (width 0) (type default)) (fill (type none)))
+(pin passive line (at 5.08 0 180) (length 3.81) (name "COM" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+(circle (center 0.762 -2.54) (radius 0.508) (stroke (width 0) (type default)) (fill (type none)))
+(pin passive line (at 5.08 -2.54 180) (length 3.81) (name "B" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+)
+(embedded_fonts no)
+)
+(symbol "PiEBV_Local:SW_DIP_SPST"
+(pin_names (offset 1.016) (hide yes))
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+		(in_pos_files yes)
+(property "Reference" "J" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
+(property "Value" "SW_DIP_SPST" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "PiEBV_Local:SW_DIP_SPSTx01_Kingtek_DSWB01" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/f14d7f1041c91d6f6776e10f026da21e.pdf?productCode=C126888" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))(property "LCSC" "C126888" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))(property "MPN" "DSWB01LHGET" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "Description" "1-way DIP switch" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+(symbol "SW_DIP_SPST_1_1"
+(polyline (pts (xy 0.508 -0.508) (xy -0.889 -2.286)) (stroke (width 0.254) (type default)) (fill (type none)))
+(rectangle (start -1.27 1.27) (end 1.524 -3.81) (stroke (width 0.254) (type default)) (fill (type none)))
+(circle (center 0.762 0) (radius 0.508) (stroke (width 0) (type default)) (fill (type none)))
+(pin passive line (at 5.08 0 180) (length 3.81) (name "1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+(circle (center 0.762 -2.54) (radius 0.508) (stroke (width 0) (type default)) (fill (type none)))
+(pin passive line (at 5.08 -2.54 180) (length 3.81) (name "2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+)
+(embedded_fonts no)
+)
+)
 	(symbol
 		(lib_id "Device:L")
 		(at 283.21 262.89 90)
@@ -17597,7 +17641,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_01x03_Pin")
+		(lib_id "PiEBV_Local:SW_Slide_SPDT")
 		(at 514.35 158.75 90)
 		(unit 1)
 		(body_style 1)
@@ -17627,7 +17671,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+		(property "Footprint" "PiEBV_Local:SW_Slide_SPDT_GSwitch_SS-12D01_P2.5mm"
 			(at 514.35 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -17638,7 +17682,27 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/dd96ceebdbaaba00ef27b5cfb4447797.pdf?productCode=C2876014"
+			(at 514.35 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "LCSC" "C2876014"
+			(at 514.35 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "MPN" "SS-12D01-G040"
 			(at 514.35 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -17649,7 +17713,7 @@
 				)
 			)
 		)
-		(property "Description" "Laser 1 output mode: 1-2 = 50 ohm load (R25 bypassed); 2-3 = Hi-Z load (R25 47 ohm in series, R27 82 ohm shunt). Ship with the shunt on 1-2"
+		(property "Description" "Laser 1 output mode switch: 1-2 = 50 ohm load (R25 bypassed); 2-3 = Hi-Z load (R25 47 ohm in series, R27 82 ohm shunt). Ship with the switch on 1-2 (50 ohm)"
 			(at 514.35 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -17837,7 +17901,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_01x03_Pin")
+		(lib_id "PiEBV_Local:SW_Slide_SPDT")
 		(at 514.35 189.23 90)
 		(unit 1)
 		(body_style 1)
@@ -17867,7 +17931,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+		(property "Footprint" "PiEBV_Local:SW_Slide_SPDT_GSwitch_SS-12D01_P2.5mm"
 			(at 514.35 189.23 0)
 			(hide yes)
 			(show_name no)
@@ -17878,7 +17942,27 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/dd96ceebdbaaba00ef27b5cfb4447797.pdf?productCode=C2876014"
+			(at 514.35 189.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "LCSC" "C2876014"
+			(at 514.35 189.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "MPN" "SS-12D01-G040"
 			(at 514.35 189.23 0)
 			(hide yes)
 			(show_name no)
@@ -17889,7 +17973,7 @@
 				)
 			)
 		)
-		(property "Description" "Laser 2 output mode: 1-2 = 50 ohm load (R26 bypassed); 2-3 = Hi-Z load (R26 47 ohm in series, R28 82 ohm shunt). Ship with the shunt on 1-2"
+		(property "Description" "Laser 2 output mode switch: 1-2 = 50 ohm load (R26 bypassed); 2-3 = Hi-Z load (R26 47 ohm in series, R28 82 ohm shunt). Ship with the switch on 1-2 (50 ohm)"
 			(at 514.35 189.23 0)
 			(hide yes)
 			(show_name no)
@@ -17998,7 +18082,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_01x02_Pin")
+		(lib_id "PiEBV_Local:SW_DIP_SPST")
 		(at 21.59 214.63 0)
 		(unit 1)
 		(body_style 1)
@@ -18018,7 +18102,7 @@
 				)
 			)
 		)
-		(property "Value" "Clock jumper"
+		(property "Value" "Clock switch"
 			(at 20.59 221.23 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18028,7 +18112,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" "PiEBV_Local:SW_DIP_SPSTx01_Kingtek_DSWB01"
 			(at 21.59 214.63 0)
 			(hide yes)
 			(show_name no)
@@ -18039,7 +18123,27 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/f14d7f1041c91d6f6776e10f026da21e.pdf?productCode=C126888"
+			(at 21.59 214.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "LCSC" "C126888"
+			(at 21.59 214.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "MPN" "DSWB01LHGET"
 			(at 21.59 214.63 0)
 			(hide yes)
 			(show_name no)
@@ -18050,7 +18154,7 @@
 				)
 			)
 		)
-		(property "Description" "Clock jumper: shunt GP10 to GND = 300 MHz overclock, open = 150 MHz"
+		(property "Description" "Clock DIP switch: ON connects GP10 to GND = 300 MHz overclock, OFF = 150 MHz"
 			(at 21.59 214.63 0)
 			(hide yes)
 			(show_name no)
@@ -18130,7 +18234,7 @@
 				)
 			)
 		)
-		(property "Description" "Clock jumper series resistor: limits GP10 current if GP10 is driven while the J20 shunt is fitted"
+		(property "Description" "Clock switch series resistor: limits GP10 current if GP10 is driven while J20 is ON"
 			(at 44.45 214.63 0)
 			(hide yes)
 			(show_name no)
@@ -18158,7 +18262,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_01x03_Pin")
+		(lib_id "PiEBV_Local:SW_Slide_SPDT")
 		(at 514.35 218.44 90)
 		(unit 1)
 		(body_style 1)
@@ -18188,7 +18292,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+		(property "Footprint" "PiEBV_Local:SW_Slide_SPDT_GSwitch_SS-12D01_P2.5mm"
 			(at 514.35 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -18199,7 +18303,27 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/dd96ceebdbaaba00ef27b5cfb4447797.pdf?productCode=C2876014"
+			(at 514.35 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "LCSC" "C2876014"
+			(at 514.35 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)(property "MPN" "SS-12D01-G040"
 			(at 514.35 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -18210,7 +18334,7 @@
 				)
 			)
 		)
-		(property "Description" "External sync output mode: 1-2 = 50 ohm load (R31 bypassed); 2-3 = Hi-Z load (R31 47 ohm in series, R32 82 ohm shunt). Ship with the shunt on 1-2"
+		(property "Description" "External sync output mode switch: 1-2 = 50 ohm load (R31 bypassed); 2-3 = Hi-Z load (R31 47 ohm in series, R32 82 ohm shunt). Ship with the switch on 1-2 (50 ohm)"
 			(at 514.35 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -48806,7 +48930,7 @@
 		)
 		(uuid "09bba2de-7d44-4fb4-8640-0eeaefc21200")
 	)
-	(text "J20 open: 150 MHz. Fitted: 300 MHz."
+	(text "J20 OFF: 150 MHz. ON: 300 MHz."
 		(exclude_from_sim no)
 		(at 18 206.5 0)
 		(effects
@@ -48922,7 +49046,7 @@
 		)
 		(uuid "6a04c954-1637-4821-9689-332b7fac9e5e")
 	)
-	(text "Mode jumpers J18, J19, J21:\n1-2 = for a 50 ohm load\n2-3 = for a high-impedance load"
+	(text "Mode switches J18, J19, J21:\n1-2 = for a 50 ohm load\n2-3 = for a high-impedance load\nVerify actuator direction with a meter before use"
 		(exclude_from_sim no)
 		(at 351 215 0)
 		(effects

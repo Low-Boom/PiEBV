@@ -56,7 +56,7 @@ Set `PIDG_HARNESS` to use a harness binary somewhere else. On Windows, give a na
 | `check_extsync.py` | `extsync: accepted 826 rejected 4174 simulated 826 (marker 299, CH1 copy 527) mismatches 0`, then four `boundary …: ok` lines |
 
 Every script that takes a clock rate (all but `check_exhaustive.py`, which works in cycles) includes
-300 MHz, the clock with the clock jumper fitted (`src/clock_mode.h`).
+300 MHz, the clock with the DIP switch ON (`src/clock_mode.h`).
 
 The flash record of the External Sync Out offset (`src/cal_store.h`) has its own host check,
 [`tools/cal_check`](../cal_check): `g++ -std=c++17 -O2 -Wall -Wextra -o cal_check cal_check.cpp`,

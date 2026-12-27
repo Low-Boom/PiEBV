@@ -163,8 +163,8 @@ All are queries only.
 | Command | Returns |
 |---|---|
 | `:DIAGnostic:HARDware?` | `"OK"`, or the problem of the hardware. See the texts below. |
-| `:DIAGnostic:CLOCk[:FREQuency]?` | The processor clock in Hz: `150000000`, or `300000000` with the clock jumper |
-| `:DIAGnostic:CLOCk:MODE?` | `"STANDARD"` (150 MHz); `"OVERCLOCK (jumper fitted)"`; or `"STANDARD (jumper fitted, overclock off: …)"` with the reason, for example a watchdog restart since power-up |
+| `:DIAGnostic:CLOCk[:FREQuency]?` | The processor clock in Hz: `150000000`, or `300000000` with the J20 DIP switch ON |
+| `:DIAGnostic:CLOCk:MODE?` | `"STANDARD"` (150 MHz); `"OVERCLOCK (DIP switch ON)"`; or `"STANDARD (DIP switch ON, overclock off: …)"` with the reason, for example a watchdog restart since power-up |
 | `:DIAGnostic:VREG?` | The core voltage setting in volts: `1.100000000E+00` at 150 MHz, `1.300000000E+00` at 300 MHz |
 | `:DIAGnostic:RESet:CAUSe?` | Why the board last restarted: `POWER_ON`, `WATCHDOG` (the firmware stopped and the watchdog restarted it), `SOFT`, `DEBUG`, `BROWNOUT`, `GLITCH`, `RUN_PIN` or `UNKNOWN` |
 | `:DIAGnostic:RESet:RAW?` | The raw restart registers, as two decimal numbers: the watchdog reason register and the chip reset register (for bug reports) |
@@ -277,7 +277,7 @@ MARKER     _|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|_________
 SYNC       _|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_ ... runs all the time, 1 MHz
 ```
 
-A "step" is one 6.667 ns cycle of the 150 MHz clock. With the clock jumper fitted (300 MHz) a step
+A "step" is one 6.667 ns cycle of the 150 MHz clock. With the J20 DIP switch ON (300 MHz) a step
 is 3.333 ns, and every limit given in steps is half as long in ns. The examples in this
 documentation are for 150 MHz.
 
@@ -432,11 +432,11 @@ your own, before or after a calibration. The procedure for a new board is check 
   `DISARM first: the flash write stops the command loop for a moment`.
 - **The value is stored in flash.** It is a calibration of the board. A restart and `*RST` do not
   change it. A board that never got a value has the offset 0. `:OUTP:EXTS:OFFS DEF` sets 0.
-- **Store it at 150 MHz.** With the clock jumper fitted (300 MHz) the new value is in use until
+- **Store it at 150 MHz.** With the J20 DIP switch ON (300 MHz) the new value is in use until
   power-off, and the setting gives error 101 (`Set-up not stored;flash is written only at the 150 MHz
-  clock; remove the clock jumper to store it`). With the echo on, the `OK` line then ends in
+  clock; set the DIP switch OFF to store it`). With the echo on, the `OK` line then ends in
   `not stored)`.
-- The flash holds the value that you sent, not the steps. After a change of the clock jumper the
+- The flash holds the value that you sent, not the steps. After a change of the J20 DIP switch the
   firmware rounds the same value to the steps of the new clock.
 - `:OUTP:EXTS:STOR?` gives `0` for a board that was not calibrated. This is not a fault:
   `:DIAG:HARD?` does not report it.
@@ -468,7 +468,7 @@ offset. You do not need an oscilloscope.
 1. Send `DISARM`.
 2. Connect the 15 V USB-C PD charger to J17. The J12 driver needs the 12 V supply. (The detector
    uses the camera supply +VCAM, which has no switch.)
-3. Use the 150 MHz clock (clock jumper J20 open). At 300 MHz the calibration works, but the board
+3. Use the 150 MHz clock (J20 DIP OFF). At 300 MHz the calibration works, but the board
    does not store the result (error 101), and the measuring range is smaller.
 
 ```
@@ -509,8 +509,8 @@ does the same calibration and gives no reply. With the echo on, it gives one lin
   the first board, compare the result with an oscilloscope (check 4 of the
   [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks)).
 - **Measuring range:** ±40 ns at 150 MHz and ±20 ns at 300 MHz. Outside this range the command gives
-  error -340. At 300 MHz a board with a slow J12 driver can be outside the range: then remove the
-  clock jumper J20 and calibrate at 150 MHz.
+  error -340. At 300 MHz a board with a slow J12 driver can be outside the range: then set the
+  J20 DIP switch OFF and calibrate at 150 MHz.
 - **Calibrate again after a change of J22** (camera voltage) **or J21** (J12 level).
 
 How the board measures is in the [design notes](design/FIRMWARE_HW.md#self-calibration-of-the-offset).
@@ -629,7 +629,7 @@ For an open network, the `OK` line has `open` in place of `WPA2`.
   means an open network.
 - Error 101 (`Set-up not stored;…`) after `WLAN ON`, `OFF` or `CLEar` means that the set-up is in
   use but not in flash. The text gives the reason, for example
-  `flash is written only at the 150 MHz clock; remove the clock jumper to store it` or
+  `flash is written only at the 150 MHz clock; set the DIP switch OFF to store it` or
   `the flash write failed`. `:SYST:COMM:WLAN:SAV?` then gives `0`. With the echo on, the `OK`
   line of `ON` and `OFF` ends in `not stored)`.
 

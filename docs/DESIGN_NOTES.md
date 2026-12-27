@@ -10,7 +10,7 @@ To use the board, start with the [README](../README.md). The pins, the limits an
 | **Electronics** | [design/POWER.md](design/POWER.md) | Why 15 V and what a smaller charger does; +5 V, +12 V and the power-good gate, fan supply, camera level +VCAM (1.8 V or 3.3 V), board output rating |
 | | [design/SIGNALS.md](design/SIGNALS.md) | Camera signal chains, why the sync clock is 1 MHz, trigger source, pixel reset, laser amplitude budget, output mode, J12 delay and its detector, why the series resistors are 47 Ω, IDS and EVK4 inputs, laser interlock, status LEDs |
 | | [design/PARTS.md](design/PARTS.md) | Why these parts; land patterns, placement data, stock and cost with their dates |
-| **Board** | [design/REROUTE.md](design/REROUTE.md) | The copper of Rev 3: VBUS gate, line lengths, power islands, simulation, fabrication check, how the board was made |
+| **Board** | [design/REROUTE.md](design/REROUTE.md) | The copper of Rev 4: VBUS gate, line lengths, power islands, simulation, fabrication check, how the board was made |
 | | [design/LAYOUT.md](design/LAYOUT.md) | Images of all layers, stackup, finish and footprints, assembly data, enclosure mechanics, KiCad checks and what not to update in KiCad |
 | **Firmware** | [design/FIRMWARE_HW.md](design/FIRMWARE_HW.md) | Pin choice, where the timing limits come from, combined mode, J12 offset, its flash sector and its self-calibration, pixel-reset gate, boot and arming, 300 MHz clock |
 | | [design/NETWORK.md](design/NETWORK.md) | Wi-Fi, TCP link, web server and USB network: decisions, `DISARM` delays, radio faults, what was verified and what was not |

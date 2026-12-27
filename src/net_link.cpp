@@ -339,7 +339,7 @@ const char *store(const WifiConfig &cfg) {
         return nullptr;
     }
     if (clock_get_hz(clk_sys) != kStandardClockHz) {
-        return "not stored: flash is written only at the 150 MHz clock; remove the clock jumper to store it";
+        return "not stored: flash is written only at the 150 MHz clock; set the DIP switch OFF to store it";
     }
     memcpy(EEPROM.getDataPtr(), rec, sizeof(rec));  // marks the buffer as changed
     if (!EEPROM.commit()) {

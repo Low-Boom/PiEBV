@@ -1,6 +1,6 @@
 # PiEBV design: firmware and hardware
 
-This page gives the firmware behaviour that the hardware depends on. **This firmware is for board Rev 3.**
+This page gives the firmware behaviour that the hardware depends on. **This firmware is for board Rev 4.**
 For a Rev 2 board, see [HISTORY.md](HISTORY.md#rev-2-board-with-this-firmware).
 Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESIGN_NOTES.md)
 
@@ -11,7 +11,7 @@ Back to: [hardware reference](../../Hardware.md) · [design notes index](../DESI
 [first-board detail](#first-board-detail-of-the-calibration)) ·
 [Pixel-reset gate](#pixel-reset-gate-pixgate) ·
 [Timing: what you set is what you get](#timing-what-you-set-is-what-you-get) ·
-[Boot and arming](#boot-and-arming) · [Clock jumper (J20)](#clock-jumper-j20-300-mhz-overclock)
+[Boot and arming](#boot-and-arming) · [Clock switch (J20)](#clock-switch-j20-300-mhz-overclock)
 
 ---
 
@@ -34,7 +34,7 @@ ARMED; otherwise `src/laser_gate.cpp` holds them LOW.
 | `kPinCh1` | 13 | `_PULSE_OUT_CH1` | U7 → U13 → J7 (Laser 1); R17 4.7 k to GND |
 | `kPinSync` | 15 (J14 pad 20) | `PWM_1MHz` | U1 → U2 → Sync1–6, and TP3. Clock generator, not PIO. |
 | `kPinPixGate` | 16 (J15 pad 20) | `PIXRST_GATE` | U3.1 and U3.2 (74LVC1G04 inverter, pins 1 and 2 joined) → U4 → TDRSTN1–6; R24 10 k to +3V3. Output inverted in the GPIO block. |
-| `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; a shunt to J20.2 (GND) selects 300 MHz, read once at boot ([clock jumper](#clock-jumper-j20-300-mhz-overclock)). Input with the internal pull-up; no shunt reads as 150 MHz. |
+| `kPinClockSel` | 10 (J14 pad 14) | `CLK_SEL` | R29 (1 kΩ) → J20.1; J20 DIP ON connects J20.1 to J20.2 (GND) and selects 300 MHz, read once at boot ([clock switch](#clock-switch-j20-300-mhz-overclock)). Input with the internal pull-up; OFF reads as 150 MHz. |
 | `kPinArmedLed` | 17 (J15 pad 19) | `ARMED_LED` | Q2 gate (R38 100 kΩ to GND) → D3 ([Status LEDs](SIGNALS.md#status-leds)). Plain GPIO output, high while ARMED. Status only: it gates nothing. |
 | `kPinCalAdc` | 26 (ADC0; Pico pin 31, J15 pad 10) | `CAL_ADC` | An input. The phase detector of the J12 self-calibration (Rev 3 board): XOR of trigger line 6 and the J12 driver output → 10 kΩ → 0.1 µF → GP26 ([Self-calibration of the offset](#self-calibration-of-the-offset)). Analog pin: no pulls, digital input buffer off. |
 
@@ -56,7 +56,7 @@ The Pico numbers its pins like a chip: along one row from 1 to 20 (from the USB 
 
 The firmware (`realizeTiming()` in `src/pulse_timing.h`) re-checks the whole set of settings on
 every command, using the **realized** values (after rounding to whole PIO cycles: 6.667 ns, or
-3.333 ns with the [clock jumper](#clock-jumper-j20-300-mhz-overclock)). It sets
+3.333 ns with the [clock switch](#clock-switch-j20-300-mhz-overclock)). It sets
 **no laser-driver ratings**: pulse width, duty and spacing depend on the attached driver (the
 PicoLas LDP-V datasheets were used only for the electrical interface), so set values within your
 driver's ratings. FREQ, WIDTH, DELAY, MARKERWIDTH, PIXLEAD and PIXLAG are the short names of the
@@ -367,7 +367,7 @@ full text behind them, with the points that are still open.
   measures the offset itself with its phase detector (GP26). You do not need an oscilloscope
   for this step.
   1. Power the board with the 15 V charger on J17 (`12V OK` LED lit) and with the camera
-     power on. Use the 150 MHz clock (clock jumper open). The board must be DISARMED.
+     power on. Use the 150 MHz clock (J20 DIP OFF). The board must be DISARMED.
   2. Send `:OUTP:EXTS:STOR?`. A board that was not calibrated gives `0`.
   3. Send `:OUTP:EXTS:CAL?`. The command takes approximately 0.2 s. During this time the
      camera trigger lines and J12 carry pulses at 2.3 MHz: disconnect a device that these
@@ -479,7 +479,7 @@ laser timing.
   USB, the Pico 2 W's radio-chip initialisation and `setup()`. They stay LOW until the host sends
   `:OUTP ON` (over USB, or over the network link if it is set up). The camera trigger and J12 stay LOW in the same way. SYNC starts in `setup()` and keeps running
   while DISARMED. A second hook (`src/clock_mode.cpp`, priority 00700, after the clock setup) reads
-  the [clock jumper](#clock-jumper-j20-300-mhz-overclock); the laser pins are already LOW then.
+  the [clock switch](#clock-switch-j20-300-mhz-overclock); the laser pins are already LOW then.
 - **`:OUTP ON`** (arming) starts CH1, CH2, the camera trigger and J12 together, so the first
   laser pulse is full width and in step. The command ends at once; the pulses begin after a **restart
   hold-off** of one pulse period (the longer of the old and new periods, ≤ 1 s), counted from when
@@ -541,33 +541,32 @@ the chance per reset is at most the duty.
   the watchdog test in [first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs), done into a 50 Ω scope input with
   no laser driver connected.
 
-## Clock jumper (J20): 300 MHz overclock
+## Clock switch (J20): 300 MHz overclock
 
-**J20** is a vertical 2-pin header right of the Pico's GPIO end, below the J14 row, with R29 just
-right of it (silkscreen `CLOCK JUMPER`, `OPEN = 150 MHz`, `FIT = 300 MHz (OVERCLOCK)`). Pin 1
+**J20** is below TP3, next to R29, with the silkscreen `ON = 300 MHz` and `OFF = 150 MHz`. Pin 1
 (square pad, the lower pin) is `CLK_SEL_JMP`, which reaches `CLK_SEL` = GP10 (J14 pad 14) through
 **R29 (1 kΩ)**; pin 2 is GND.
 
-- **R29 protects GP10.** Firmware older than the clock jumper (before commit 5dfedd5) drove GP10
-  push-pull as the SYNC output, and any other program may drive it too. With the shunt fitted, R29
-  limits that current to about 3.3 mA. The internal pull-up is tens of kΩ, so a fitted shunt still
+- **R29 protects GP10.** Firmware older than the clock switch (before commit 5dfedd5) drove GP10
+  push-pull as the SYNC output, and any other program may drive it too. With J20 DIP ON, R29
+  limits that current to about 3.3 mA. The internal pull-up is tens of kΩ, so J20 DIP ON still
   reads about 0.1 V, far below the 0.8 V LOW threshold.
 - **No external pull-up and no capacitor on `CLK_SEL`.** The internal pull-up is enough for the
-  short trace, and a capacitor would slow the rise so that an open jumper could read as fitted.
-- On a bare Pico, a wire from GP10 (pin 14) to GND (pin 13) acts as a fitted shunt (add a 1 kΩ
+  short trace, and a capacitor would slow the rise so that an OFF switch could read as fitted.
+- On a bare Pico, a wire from GP10 (pin 14) to GND (pin 13) acts as J20 DIP ON (add a 1 kΩ
   resistor in series for the same protection).
 
-| Clock jumper (GP10 to GND) | clk_sys | Step | Shortest `WIDTH` / `MARKERWIDTH` |
+| Clock switch (GP10 to GND) | clk_sys | Step | Shortest `WIDTH` / `MARKERWIDTH` |
 |---|---|---|---|
-| Open, no shunt (default, fail-safe) | 150 MHz, the RP2350's rated speed | 6.667 ns | 20.000 ns |
-| Shunt fitted | 300 MHz, twice the rated speed | 3.333 ns | 10.000 ns |
+| OFF (default, fail-safe) | 150 MHz, the RP2350's rated speed | 6.667 ns | 20.000 ns |
+| ON | 300 MHz, twice the rated speed | 3.333 ns | 10.000 ns |
 
 - **Read once at boot**, by a start-up hook (`src/clock_mode.cpp`, `.preinit_array` priority 00700).
   It runs after the SDK's clock setup and before the Pico 2 W's radio-chip initialisation, USB and
-  `setup()`, so everything after it sees the final clock. Moving the shunt has no effect until the
-  next reset. GP10 has the internal pull-up, and the jumper pulls it to GND; a lost shunt gives the
+  `setup()`, so everything after it sees the final clock. Changing the switch has no effect until the
+  next reset. GP10 has the internal pull-up, and the DIP switch pulls it to GND; J20 DIP OFF gives the
   rated clock.
-- **With the shunt fitted, the hook:**
+- **With J20 DIP ON, the hook:**
   1. raises the core voltage from 1.10 V to 1.30 V (the highest the SDK allows without unlocking
      the limit) and waits 1 ms, as the SDK does after a voltage change;
   2. doubles the flash-interface (QMI) timing fields that count clk_sys cycles, so the flash keeps
@@ -581,12 +580,12 @@ right of it (silkscreen `CLOCK JUMPER`, `OPEN = 150 MHz`, `FIT = 300 MHz (OVERCL
   USB, the timer and the watchdog run from their own clocks and do not change.
 - **Everything timed follows the clock.** All settings realize in 3.333 ns steps, the SYNC divider is
   exactly 300 (SYNC stays an exact 1 MHz), and every query returns the realized values.
-  `:DIAG:CLOC?` gives `300000000`, `:DIAG:CLOC:MODE?` gives `"OVERCLOCK (jumper fitted)"` and
+  `:DIAG:CLOC?` gives `300000000`, `:DIAG:CLOC:MODE?` gives `"OVERCLOCK (DIP switch ON)"` and
   `:DIAG:VREG?` gives `1.300000000E+00`. `tools/timing_check` runs every clock-dependent check at
   300 MHz too.
 - **No overclock after a watchdog restart.** If the watchdog has fired since the last power-up or
-  RUN reset (`:DIAG:WATC:RES?` > 0), the hook keeps 150 MHz with the shunt fitted, and
-  `:DIAG:CLOC:MODE?` gives `"STANDARD (jumper fitted, overclock off: watchdog reset since power-up;
+  RUN reset (`:DIAG:WATC:RES?` > 0), the hook keeps 150 MHz with J20 DIP ON, and
+  `:DIAG:CLOC:MODE?` gives `"STANDARD (DIP switch ON, overclock off: watchdog reset since power-up;
   power-cycle to retry)"`. An unstable chip therefore can't crash in a loop at 300 MHz. To try 300 MHz again,
   power-cycle both J17 and the Pico's USB.
 - **Back to 1.10 V at 150 MHz.** The voltage regulator keeps its setting through a watchdog or soft
@@ -595,14 +594,14 @@ right of it (silkscreen `CLOCK JUMPER`, `OPEN = 150 MHz`, `FIT = 300 MHz (OVERCL
 - **300 MHz is outside the RP2350's specification.** Each chip is different, and the higher voltage
   makes the chip hotter. Once running, the watchdog catches a hang (the chip restarts DISARMED, then
   at 150 MHz). It starts only at the end of `setup()`, about 1.5 s after a reset: a chip that hangs
-  before then shows no serial port and stays hung. Then remove the shunt and power-cycle. The laser
+  before then shows no serial port and stays hung. Then set J20 OFF and power-cycle. The laser
   pins are LOW from the first start-up hook on, so they stay LOW. Nothing detects a chip that keeps
   running and makes wrong timing. J11 and the 12 V power-good gate stay the hardware stops.
 
 **Before you rely on 300 MHz with a given Pico** (again for every replacement Pico):
 
-1. Fit the heat sink on the RP2350. Fit the shunt, power-cycle, and check that
-   `:DIAG:CLOC?;CLOC:MODE?` gives `300000000;"OVERCLOCK (jumper fitted)"`.
+1. Fit the heat sink on the RP2350. Set J20 ON, power-cycle, and check that
+   `:DIAG:CLOC?;CLOC:MODE?` gives `300000000;"OVERCLOCK (DIP switch ON)"`.
 2. With J11 open (lasers off) and the outputs into 50 Ω scope inputs, repeat the timing points of
    [first-board check 1](../FIRST_BOARD_CHECKS.md#check-1-laser-outputs) at the finer step, e.g.
    `:PULS:DOUB:DEL 13 NS` → 13.333 ns and `:PULS:WIDT 10 NS` → 10.000 ns.

@@ -177,7 +177,7 @@ on Windows with a compiler that is a native Windows program. The command lines t
 ## Signal simulation
 
 `tools/signal_sim/` is a transmission-line simulation of the trigger, laser, External Sync Out and camera lines. It runs
-the ngspice of KiCad 10 on the geometry of the routed board. For the present board (Rev 3), with the Python of KiCad:
+the ngspice of KiCad 10 on the geometry of the routed board. The Rev 3 geometry must be regenerated for Rev 4 before you use these results.
 
 ```
 cd tools/signal_sim
@@ -197,7 +197,7 @@ The run takes about 1.5 minutes and writes `results_rev3.md`. The other scripts 
 | `src/pulse_timing.h` | Timing arithmetic and its checks |
 | `src/pio_pulse.*` | PIO programs |
 | `src/sync_clock.*` | 1 MHz SYNC clock |
-| `src/clock_mode.*` | Clock jumper: 150 or 300 MHz at boot |
+| `src/clock_mode.*` | Clock DIP switch: 150 or 300 MHz at boot |
 | `src/laser_gate.*` | Laser output gate |
 | `src/board.h` | Pin map |
 | `src/cal_store.*` | J12 offset in its own flash sector |

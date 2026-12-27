@@ -4,6 +4,7 @@
     python3 route_laser.py PiEBV_Pico.kicad_pcb
 
 The CH1 and CH2 paths from the Pico pin to the series resistor R25 / R26 have the same length.
+Later steps complete LASER_EN, PWM_1MHz and EXT_SYNC_DRIVE_RAW; DRC before them reports open nets.
 """
 import sys
 from rlib import Board, chamfer, plen
@@ -46,7 +47,9 @@ for ch, u, pin_g, pin_d, rs, rm, jm, rt, bnc, up in (
     a, c = pad(rs + '.2'), pad(rm + '.1')                     # 68 ohm -> 47 ohm
     n += T('/%s_DRIVE' % ch, [a, (a[0], c[1] - sg * (c[0] - 2.35 - a[0])), (c[0] - 2.35, c[1]), c])
     j = pad(jm + '.1')
-    T('/%s_DRIVE' % ch, [c, (c[0], j[1] - sg * 0.49), (c[0] + 0.49, j[1]), j])
+    assert j[1] < pad(jm + '.2')[1], 'Rev4 mode switch pin 1 must be above pin 2'
+    # Both mode switches now have pin 1 above the common pin, so use the same stub geometry.
+    T('/%s_DRIVE' % ch, [c, (c[0], j[1] + 0.49), (c[0] + 0.49, j[1]), j])
     T('/%s_OUT' % ch, [pad(rm + '.2'), pad(jm + '.2'), pad(bnc + '.1')])
     T('/%s_TERM' % ch, [pad(jm + '.3'), pad(rt + '.1')])
     length[ch] = n

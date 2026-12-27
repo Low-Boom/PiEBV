@@ -1,17 +1,17 @@
 # PiEBV hardware reference
 
-This page gives the pins, the connectors, the jumpers, the limits and the ratings of the PiEBV board **Rev 3** (the silkscreen shows `PiEBV Rev 3`). To set up and use the board, start with the [README](README.md) and [Setup](docs/SETUP.md). The reasons, the analysis and the data of other board revisions are in the [design notes](docs/DESIGN_NOTES.md).
+This page gives the pins, the connectors, the jumpers and switches, the limits and the ratings of the PiEBV board **Rev 4** (the silkscreen shows `PiEBV Rev 4`). To set up and use the board, start with the [README](README.md) and [Setup](docs/SETUP.md). The reasons, the analysis and the data of other board revisions are in the [design notes](docs/DESIGN_NOTES.md).
 
 Levels and times on this page are design values (data sheets, calculation, simulation). The pulse outputs were not measured on a board: do the [first-board checks](docs/FIRST_BOARD_CHECKS.md#first-board-checks) on each new board.
 
 ## Contents
 
 - [At a glance](#at-a-glance) · [How the board works](#how-the-board-works) · [Board views](#board-views)
-- [Connectors](#connectors) · [Jumpers](#jumpers) · [Status LEDs](#status-leds) · [Test points](#test-points)
+- [Connectors](#connectors) · [Jumpers and switches](#jumpers-and-switches) · [Status LEDs](#status-leds) · [Test points](#test-points)
 - [Pico pins and sockets](#pico-pins-and-sockets) · [Signal chains](#signal-chains)
 - [Electrical limits](#electrical-limits) · [Timing limits](#timing-limits) · [Board output rating](#board-output-rating)
 - [Laser outputs and output mode](#output-mode) · [External Sync Out (J12)](#external-sync-out-j12) · [Trigger source](#trigger-source)
-- [Laser interlock](#laser-interlock) · [Boot and arming](#boot-and-arming) · [Clock jumper (J20)](#clock-jumper-j20-300-mhz-overclock)
+- [Laser interlock](#laser-interlock) · [Boot and arming](#boot-and-arming) · [Clock switch (J20)](#clock-switch-j20-300-mhz-overclock)
 - [Power](#power) · [Mechanical data and enclosure](#mechanical-data-and-enclosure) · [Files](#files)
 
 ## At a glance
@@ -22,10 +22,10 @@ Levels and times on this page are design values (data sheets, calculation, simul
 | Processor | Raspberry Pi Pico 2 W, in sockets (not soldered) |
 | Power input | J17, USB-C PD, **15 V** (a charger rated 30 W or more) |
 | Power from the Pico's USB only | the logic and the cameras run; the laser outputs, J12 and the fan are off |
-| Laser outputs | J7, J8: BNC, 4.53–5.14 V into 50 Ω, or 4.55–5.08 V into high impedance (jumper) |
+| Laser outputs | J7, J8: BNC, 4.53–5.14 V into 50 Ω, or 4.55–5.08 V into high impedance (switch) |
 | External Sync Out | J12: BNC, the pulse of the camera trigger, same levels |
 | Camera ports | J1–J6: pixel reset, trigger and 1 MHz sync at 1.8 V, or at 3.3 V with J22 fitted |
-| Time step | 6.667 ns (150 MHz clock), or 3.333 ns with the clock jumper J20 (300 MHz overclock) |
+| Time step | 6.667 ns (150 MHz clock), or 3.333 ns with the clock switch J20 (300 MHz overclock) |
 | Hardware stops of the lasers | J11 (interlock, E-stop) and unplugging J17 |
 | Fan supply | J23: 12 V, 200 mA maximum |
 
@@ -39,7 +39,7 @@ Levels and times on this page are design values (data sheets, calculation, simul
                                             └─► +12V_FAN (cooling fan header J23), from its own regulator (U24)
 
  PC ──USB──► Pico 2 W ──┬─ CH1, CH2 ──► interlock ──► 12 V driver ──► output resistors ──► J7, J8
-                        │             (arm, J11)      (U13, on only    and mode jumpers      Laser 1, 2
+                        │             (arm, J11)      (U13, on only    and mode switches      Laser 1, 2
                         │                              if 12 V is OK)  (R6/R7, J18/J19)
                         ├─ camera trigger ───────────► +VCAM buffers ──► camera trigger (J1–J6)
                         ├─ external sync ────────────► 12 V driver (U19) ──► R30, J21 ──► J12
@@ -53,7 +53,7 @@ Levels and times on this page are design values (data sheets, calculation, simul
 - **Each camera line** has its own buffer gate and its own 47 Ω series resistor on the board.
 - **The Pico is the only source** of the camera pixel reset.
 
-Names on this page: `U13.7` is pin 7 of part U13. Names in `code` are net names of the schematic. "Shunt" is the plastic jumper cap. "Hi-Z" is high impedance.
+Names on this page: `U13.7` is pin 7 of part U13. Names in `code` are net names of the schematic. "Shunt" is the plastic jumper cap; a switch position is set by its actuator. "Hi-Z" is high impedance.
 
 ## Board views
 
@@ -80,7 +80,7 @@ Positions are as seen from the top side, with the BNCs on the right.
 | [J17](#j17-usb-c-power-input) | Power input, 15 V | USB-C, power only | right edge, below J12 |
 | Pico micro-USB | Commands, control page, firmware | on the Pico | left edge, top |
 | [J23](#j23-fan) | Fan supply, 12 V | 1×2 header, 2.54 mm | bottom right, between J6 and U24 |
-| J11 | Interlock, E-stop | 1×3 header, 2.54 mm | centre ([Jumpers](#jumpers)) |
+| J11 | Interlock, E-stop | 1×3 header, 2.54 mm | centre ([Jumpers and switches](#jumpers-and-switches)) |
 | J14, J15 | Sockets of the Pico | 1×20 sockets | top left ([Pico pins](#pico-pins-and-sockets)) |
 | TP3 | 1 MHz clock and GND, for a scope | 1×2 right-angle header | left edge, below the Pico ([Test points](#test-points)) |
 
@@ -119,7 +119,7 @@ Pins 1–8 agree 1:1 with the 8-pin I/O connector of the **IDS uEye UE-39B0XCP-E
 
 ### BNCs (50 Ω)
 
-| Ref | Label | Signal | Mode jumper |
+| Ref | Label | Signal | Mode switch |
 |---|---|---|---|
 | J7 | `LASER 1 OUT` | Laser 1 (CH1) | J18 |
 | J8 | `LASER 2 OUT` | Laser 2 (CH2) | J19 |
@@ -143,32 +143,35 @@ Pins 1–8 agree 1:1 with the 8-pin I/O connector of the **IDS uEye UE-39B0XCP-E
 | 2 | GND | `-` |
 
 - For one 2-wire 12 V DC fan of 40 mm, **200 mA maximum**. Label: `J23  FAN 12V`, `0.2 A MAX`.
-- **Do not fit a shunt on J23.** It shorts the fan supply to GND. J23 is the same header type as the jumpers J20 and J22.
+- **Do not fit a shunt on J23.** It shorts the fan supply to GND. J23 is a fan header; J20 is a DIP switch and J22 is a 2-pin header.
 - J23 has no key: connect the fan with the correct polarity.
 - Do not connect a fan to the +12V rail of the output drivers.
 - The fan runs at all times while J17 gets 15 V. There is no firmware control and no tachometer input.
 - There is no fuse. The regulator U24 has a current limit (short circuit: 240 mA typical, peak 700 mA typical) and thermal protection (data-sheet values, not tested on this board).
 
-## Jumpers
+## Jumpers and switches
 
-Pin 1 has the square pad. The board labels and the full description are in [Setup](docs/SETUP.md#jumpers).
+Pin 1 has the square pad. The board labels and the full description are in [Setup](docs/SETUP.md#jumpers-and-switches).
 
-| Ref | Function | Shunt on 1-2 | Shunt on 2-3 | No shunt | Normal |
+| Ref | Function | Position 1-2 | Position 2-3 | Open / other | Normal |
 |---|---|---|---|---|---|
-| **J11** | Laser interlock | lasers enabled (the firmware must also be ARMED) | lasers off | lasers off | 1-2, or an E-stop switch |
-| **J18** | Output mode of J7 (Laser 1) | 50 Ω mode | Hi-Z mode | **not permitted** | 1-2 |
-| **J19** | Output mode of J8 (Laser 2) | 50 Ω mode | Hi-Z mode | **not permitted** | 1-2 |
-| **J21** | Output mode of J12 | 50 Ω mode | Hi-Z mode | **not permitted** | 1-2 |
-| **J20** (2 pins) | [Clock](#clock-jumper-j20-300-mhz-overclock), read at start-up | 300 MHz overclock | – | 150 MHz | open |
-| **J22** (2 pins) | Camera signal level, all six ports | 3.3 V (EVK4) | – | 1.8 V (IDS) | open |
+| **J11** | Laser interlock | shunt: lasers enabled (the firmware must also be ARMED) | shunt: lasers off | lasers off | 1-2, or an E-stop switch |
+| **J18** | Output mode of J7 (Laser 1) | switch: 50 Ω mode | switch: Hi-Z mode | **not permitted; verify with a meter** | 1-2 |
+| **J19** | Output mode of J8 (Laser 2) | switch: 50 Ω mode | switch: Hi-Z mode | **not permitted; verify with a meter** | 1-2 |
+| **J21** | Output mode of J12 | switch: 50 Ω mode | switch: Hi-Z mode | **not permitted; verify with a meter** | 1-2 |
+| **J20** (2 pins) | [Clock switch](#clock-switch-j20-300-mhz-overclock), read at start-up | DIP ON: 300 MHz overclock | – | DIP OFF: 150 MHz | OFF |
+| **J22** (2 pins) | Camera signal level, all six ports | shunt: 3.3 V (EVK4) | – | open: 1.8 V (IDS) | open |
 
-The camera trigger source is a command, not a jumper ([Trigger source](#trigger-source)).
+On Rev 4, J18, J19 and J21 are SPDT slide switches. Verify which actuator position closes 1-2 and
+which closes 2-3 with a meter before power. J20 is an SPST DIP switch; OFF is the rated clock.
+
+The camera trigger source is a command, not a hardware setting ([Trigger source](#trigger-source)).
 
 | Ref | Pin 1 | Pin 2 | Pin 3 | Position of pin 1 |
 |---|---|---|---|---|
 | J11 | `LASER_EN_PU` (R2 3.3 kΩ to +5V) | `LASER_EN_JMP` (U10.1; R8 10 kΩ to GND) | GND | left |
 | J18 | `CH1_DRIVE` | `CH1_OUT` (J7) | `CH1_TERM` (R27) | top |
-| J19 | `CH2_DRIVE` | `CH2_OUT` (J8) | `CH2_TERM` (R28) | **bottom** |
+| J19 | `CH2_DRIVE` | `CH2_OUT` (J8) | `CH2_TERM` (R28) | top |
 | J21 | `EXT_SYNC_DRIVE` | `EXT_SYNC_OUT` (J12) | `EXT_SYNC_TERM` (R32) | top |
 | J20 | `CLK_SEL_JMP` (R29 1 kΩ to GP10) | GND | – | bottom |
 | J22 | GND | R35 1 kΩ to `VCAM_SEL` (U20.4) | – | top |
@@ -233,7 +236,7 @@ The constants are in `src/board.h`.
 | GPIO | Pico pin | Socket pad | Net | Direction and function | Idle level without firmware | Constant |
 |---|---|---|---|---|---|---|
 | GP9 | 12 | J14.12 | `EXT_SYNC_GPIO` | out: External Sync Out (U19 → J12) | low, R77 4.7 kΩ | `kPinExtSync` |
-| GP10 | 14 | J14.14 | `CLK_SEL` | in: clock jumper (R29 1 kΩ → J20.1), read at start-up | high, internal pull-up | `kPinClockSel` |
+| GP10 | 14 | J14.14 | `CLK_SEL` | in: clock switch (R29 1 kΩ → J20.1), read at start-up | high, internal pull-up | `kPinClockSel` |
 | GP11 | 15 | J14.15 | `PWM_Trig` | out: camera trigger (U5 → U6 → Trigger1–6) | low, R9 4.7 kΩ | `kPinTrigger` |
 | GP12 | 16 | J14.16 | `_PULSE_OUT_CH2` | out: Laser 2 (U8 → U13 → J8) | low, R18 4.7 kΩ | `kPinCh2` |
 | GP13 | 17 | J14.17 | `_PULSE_OUT_CH1` | out: Laser 1 (U7 → U13 → J7) | low, R17 4.7 kΩ | `kPinCh1` |
@@ -299,8 +302,8 @@ The firmware checks all settings together on every command, after it rounds them
 
 | Clock | One cycle | 3 cycles | 8 cycles | 13 cycles |
 |---|---|---|---|---|
-| 150 MHz (J20 open) | 6.667 ns | 20.000 ns | 53.333 ns | 86.667 ns |
-| 300 MHz (J20 fitted) | 3.333 ns | 10.000 ns | 26.667 ns | 43.333 ns |
+| 150 MHz (J20 OFF) | 6.667 ns | 20.000 ns | 53.333 ns | 86.667 ns |
+| 300 MHz (J20 ON) | 3.333 ns | 10.000 ns | 26.667 ns | 43.333 ns |
 
 **Limits that the firmware applies**
 
@@ -350,14 +353,14 @@ J18 sets the mode of J7 (Laser 1), J19 of J8 (Laser 2) and J21 of J12 (External 
 ```
 CHn_DRIVE ──┬── R25/R26 47 Ω 2 W ──┬── CHn_OUT ── BNC centre pin
             │                      │
-        jumper pin 1          jumper pin 2        jumper pin 3 ── CHn_TERM ── R27/R28 82 Ω 2 W ── GND
+        switch pin 1          switch pin 2        switch pin 3 ── CHn_TERM ── R27/R28 82 Ω 2 W ── GND
 ```
 
-| Shunt | Use it for | Source impedance | Level: low corner / typical / high corner |
+| Switch position | Use it for | Source impedance | Level: low corner / typical / high corner |
 |---|---|---|---|
 | **1-2**, 50 Ω mode | a 50 Ω terminated load (LDP-V) | ~73 Ω | into 50 Ω: 4.54 / 4.79 / 5.14 V. **Into an open circuit or a high-impedance load: ~12 V.** |
 | **2-3**, Hi-Z mode | a load with no termination | 47.4 / 48.7 / 49.8 Ω | open circuit: 4.55 / 4.79 / 5.08 V; into 10 kΩ: 4.53 / 4.76 / 5.05 V; into 50 Ω (wrong mode for an LDP-V): 2.29 / 2.43 / 2.59 V |
-| none | **not permitted. Always fit a shunt.** | – | open circuit ~12 V; into 50 Ω 3.35–3.66 V |
+| none / between positions | **not permitted. Set a valid switch position.** | – | open circuit ~12 V; into 50 Ω 3.35–3.66 V |
 
 With the load of the activity LED, the low corner of the 50 Ω mode is 4.53 V.
 
@@ -452,30 +455,31 @@ J8 output = AND( LASER_EN , CH2 pulse )      -- U8
 - **A watchdog reset or a firmware upload** can make that one pulse longer by an estimated 35–80 ns. Send `DISARM` before you upload firmware.
 - **A debugger reset** can hold a laser pin HIGH for milliseconds. **Before any SWD session or debugger reset: send `DISARM` and open J11 (or unplug J17).** The one exception is the watchdog test in [first-board check 1](docs/FIRST_BOARD_CHECKS.md#check-1-laser-outputs), into a 50 Ω scope input with no laser driver connected.
 
-## Clock jumper (J20): 300 MHz overclock
+## Clock switch (J20): 300 MHz overclock
 
-J20 is right of the Pico, below the J14 row (label `CLOCK JUMPER`, `OPEN = 150 MHz`, `FIT = 300 MHz` / `(OVERCLOCK)`).
+J20 is below TP3, next to R29. Use the `ON = 300 MHz` and `OFF = 150 MHz` labels. The DIP switch
+is read at start-up.
 
 | J20 | Clock | Step | Shortest WIDTH / MARKERWIDTH that the firmware accepts |
 |---|---|---|---|
-| Open (default) | 150 MHz, the rated speed of the RP2350 | 6.667 ns | 20.000 ns |
-| Shunt fitted | 300 MHz, twice the rated speed | 3.333 ns | 10.000 ns |
+| OFF (default) | 150 MHz, the rated speed of the RP2350 | 6.667 ns | 20.000 ns |
+| ON | 300 MHz, twice the rated speed | 3.333 ns | 10.000 ns |
 
 - **300 MHz is outside the specification of the RP2350.** Each chip is different. The core voltage is 1.30 V in place of 1.10 V, and the chip gets hotter.
 - **Nothing detects a chip that keeps running and makes wrong timing.** J11 and the 12 V power-good gate stay the hardware stops.
 - **Use WIDTH ≥ 20 ns at the outputs also at 300 MHz** (≥ 30 ns for an older driver die; see [Timing limits](#timing-limits)).
-- The jumper is read once at start-up. After you move the shunt, power-cycle the board (J17 and the Pico's USB).
-- After a watchdog restart the board stays at 150 MHz with the shunt fitted. To try 300 MHz again, power-cycle both J17 and the Pico's USB.
-- A chip that hangs in the first ~1.5 s after a reset shows no serial port and stays hung (the watchdog does not run yet). The laser pins stay LOW. Remove the shunt and power-cycle.
-- Do not add a capacitor to `CLK_SEL`: an open jumper could then read as fitted. Do not add an external pull-up: the Pico has one.
+- The switch is read once at start-up. After you change it, power-cycle the board (J17 and the Pico's USB).
+- After a watchdog restart the board stays at 150 MHz with the switch ON. To try 300 MHz again, power-cycle both J17 and the Pico's USB.
+- A chip that hangs in the first ~1.5 s after a reset shows no serial port and stays hung (the watchdog does not run yet). The laser pins stay LOW. Set the switch OFF and power-cycle.
+- Do not add a capacitor to `CLK_SEL`: an OFF switch could then read as ON. Do not add an external pull-up: the Pico has one.
 
 **Qualify each Pico before you rely on 300 MHz.** Do this again for every replacement Pico:
 
-1. Fit a heat sink on the RP2350. Fit the shunt on J20 and power-cycle the board.
-2. Send `:DIAG:CLOC?;CLOC:MODE?`. The reply must be `300000000;"OVERCLOCK (jumper fitted)"`. `:DIAG:VREG?` must give `1.300000000E+00`.
+1. Fit a heat sink on the RP2350. Set J20 ON and power-cycle the board.
+2. Send `:DIAG:CLOC?;CLOC:MODE?`. The reply must be `300000000;"OVERCLOCK (DIP switch ON)"`. `:DIAG:VREG?` must give `1.300000000E+00`.
 3. **Disconnect the laser drivers.** Connect J7 and J8 to 50 Ω scope inputs, fit J11 on 1-2 and send `:OUTP ON`. Repeat the timing points of [first-board check 1](docs/FIRST_BOARD_CHECKS.md#check-1-laser-outputs) at the finer step: `:PULS:DOUB:DEL 13 NS` gives 13.333 ns and `:PULS:WIDT 10 NS` gives 10.000 ns. (The output driver can shorten or lose a 10 ns pulse: measure it at R17 pin 1 and R18 pin 1.)
 4. Soak test: run at the highest frequency and the shortest settings that you will use, in the enclosure, at the highest room temperature that you expect, for several hours (overnight is better). Set the pulse-width trigger of the scope to catch any pulse of the wrong width.
-5. After the soak test, `:DIAG:WATC:RES?` must give `0` and `:DIAG:HARD?` must give `"OK"`. If one of them does not, or if the scope caught a wrong pulse, remove the shunt and use this Pico at 150 MHz only.
+5. After the soak test, `:DIAG:WATC:RES?` must give `0` and `:DIAG:HARD?` must give `"OK"`. If one of them does not, or if the scope caught a wrong pulse, set J20 OFF and use this Pico at 150 MHz only.
 6. Send `DISARM` and open J11 before you connect the laser drivers again.
 
 ## Power
@@ -555,7 +559,7 @@ Hardware files only. The other files of the repository are in the [README](READM
 
 | Path | Contents |
 |---|---|
-| `PiEBV_Pico.kicad_pro`, `.kicad_sch`, `.kicad_pcb` | KiCad project, schematic and board, Rev 3 |
+| `PiEBV_Pico.kicad_pro`, `.kicad_sch`, `.kicad_pcb` | KiCad project, schematic and board, Rev 4 |
 | `libs/`, `sym-lib-table`, `fp-lib-table` | project symbols and footprints |
 | `fab/PiEBV_Pico_Gerbers.zip`, `fab/gerbers/` | Gerbers, drill files (plated and unplated) and job file. The directory also has the drill maps. |
 | `fab/PiEBV_Pico_BOM.csv` | master parts list, with design notes for each part |

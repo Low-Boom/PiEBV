@@ -1,6 +1,6 @@
 # Manufacturing notes
 
-This page gives the data that a board manufacturer needs, the parts that you must not replace, and the assembly by hand with a hot plate. It is for board Rev 3.
+This page gives the data that a board manufacturer needs, the parts that you must not replace, and the assembly by hand with a hot plate. It is for board Rev 4.
 
 **To order assembled boards from JLCPCB,** use the [JLCPCB order checklist](../fab/jlc/JLC_ORDER.md). JLCPCB then fits every SMD and through-hole part, and you do not need this page. After assembly, do the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks).
 
@@ -51,8 +51,8 @@ You can also assemble the board by hand.
 3. Place all SMD parts. They are all on the top side. In places the parts are less than 0.2 mm apart, for example at U26, R20, R79, R80, R82, C44, C45, and at C9 and C21 beside U13 and U19.
 4. Reflow on the plate. The bottom side has no parts, so the board lies flat. The exposed pads of U14 and U17 reflow in this step.
 5. Examine U20 (0.5 mm pitch), U16 and U17 (0.65 mm pitch) and J17 (pad gaps of 0.27–0.38 mm) for solder bridges.
-6. Solder the through-hole parts with an iron: sockets, headers, BNCs and the shell legs of J17.
-7. Do the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks). Start with [first-board check 5](FIRST_BOARD_CHECKS.md#check-5-solder-bridges) (solder bridges), before the first power-up on J17.
+6. Solder the through-hole parts with an iron: sockets, headers, BNCs, switches and the shell legs of J17. Keep the J20 actuator OFF during soldering. Check the washing and sealing requirements of the unsealed switches with the assembler.
+7. Verify the J18/J19/J21 actuator contact mapping and the J20 ON/OFF direction with a meter. JLC does not control actuator position. Then do the [first-board checks](FIRST_BOARD_CHECKS.md#first-board-checks). Start with [first-board check 5](FIRST_BOARD_CHECKS.md#check-5-solder-bridges) (solder bridges), before the first power-up on J17.
 
 **Without a stencil:** put paste only on the exposed pads of U14 and U17 and on the larger parts, and reflow. Then drag-solder the leads of U16, U17, U20 and J17 with an iron and flux, and remove bridges with braid.
 

@@ -5,7 +5,7 @@
 
 J10 and R19 are removed: the firmware selects the camera trigger. Their silkscreen texts go, and one
 text changes. The field for the measured J12 offset is removed also: the firmware keeps the offset. The title block
-gets revision 3. This is a separate process: pcbnew objects are not safe to use after a Remove().
+gets revision 3. Rev 4 is a later manual edit; do not use this script to stamp a Rev 4 board. This is a separate process: pcbnew objects are not safe to use after a Remove().
 """
 import sys
 import pcbnew

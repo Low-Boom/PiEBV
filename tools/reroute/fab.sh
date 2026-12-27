@@ -1,11 +1,31 @@
 #!/usr/bin/env bash
 # Fabrication package for the re-routed board: DRC gate, gerbers, drill files, job file, zip.
 # usage: bash tools/reroute/fab.sh        (KICAD_CLI / KICAD_PY override the defaults; run from any directory)
-# The CPL is made by tools/rev2/cpl.py and tools/jlc_cpl; the two BOM files are maintained by hand.
+# The CPL is made by tools/jlc_cpl; tools/rev2/cpl.py is historical Rev 2 only. The BOM files are maintained by hand.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 KICAD_CLI="${KICAD_CLI:-kicad-cli}"; KICAD_PY="${KICAD_PY:-python3}"
 B="$ROOT/PiEBV_Pico.kicad_pcb"; G="$ROOT/fab/gerbers"; T="$(mktemp -d)"
+completed=0
+# Keep the previous release unless the whole package completes.
+cp -a "$G" "$T/gerbers-backup"
+cp -a "$ROOT/fab/PiEBV_Pico_Gerbers.zip" "$T/gerbers-backup.zip"
+restore() {
+    status=$?
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [ "$completed" -ne 1 ]; then
+        rm -rf "$G"
+        cp -a "$T/gerbers-backup" "$G"
+        cp -a "$T/gerbers-backup.zip" "$ROOT/fab/PiEBV_Pico_Gerbers.zip"
+    fi
+    rm -rf "$T"
+    exit "$status"
+}
+trap restore EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 # 1. DRC with the project rules on a copy with refilled zones (the board file is not changed; build.sh saved it
 #    with filled zones). Any error, unconnected item or schematic parity issue stops the script.
 "$KICAD_CLI" pcb drc --schematic-parity --severity-all --refill-zones --format json -o "$T/drc.json" "$B" >/dev/null
@@ -32,4 +52,4 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(zi, open(os.path.join(g, n), "rb").read())
 PY
 echo "fab: $(ls "$G" | wc -l) files in fab/gerbers, zip sha256 $(sha256sum "$ROOT/fab/PiEBV_Pico_Gerbers.zip" | cut -c1-64)"
-rm -rf "$T"
+completed=1

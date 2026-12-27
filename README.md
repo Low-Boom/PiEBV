@@ -5,11 +5,11 @@ Pico 2 W. It triggers two laser drivers and synchronizes up to six event cameras
 its own control page: connect a USB cable, open `http://192.168.242.1/` in a browser, and set the
 pulses. The computer needs no program for this (tested with Windows 11). Wi-Fi, a serial port and Python scripts work too.
 
-> **Status:** This firmware and documentation are for board **Rev 3** (the revision is printed on
-> the board). Tested on one board: the firmware at 150 and 300 MHz, the network link, and the
-> control page over USB and Wi-Fi. **Not measured yet:** the pulse outputs on an oscilloscope, the
-> `DISARM` delays and the radio range. Thus always check the outputs with a scope before you connect
-> a laser driver.
+> **Status:** This firmware and documentation are for board **Rev 4** (the revision is printed on
+> the board). Rev 3 was tested at 150 and 300 MHz, with the network link and control page over USB
+> and Wi-Fi. Rev 4 has not completed the same hardware tests. **Not measured yet:** the pulse outputs
+> on an oscilloscope, the `DISARM` delays and the radio range. Thus always check the outputs with a
+> scope before you connect a laser driver.
 >
 > **Rev 2 board:** set the trigger jumper J10 to 2-3, and never fit a shunt across all three pins of
 > J10. The other differences are in
@@ -18,7 +18,7 @@ pulses. The computer needs no program for this (tested with Windows 11). Wi-Fi, 
 ## Quick start
 
 You need: the assembled board, a Pico 2 W with pin headers, a micro-USB **data** cable, a USB-C PD
-charger that offers 15 V (30 W or more), four jumper shunts, and a scope with 50 Ω inputs. To build
+charger that offers 15 V (30 W or more), up to two jumper shunts, and a scope with 50 Ω inputs. To build
 the firmware you need Python and Git.
 
 **Is the board newly built?** Then do the [first-board checks](docs/FIRST_BOARD_CHECKS.md) also. The
@@ -30,9 +30,10 @@ check for solder bridges comes before step 3, the other checks before step 6.
    cable. (To build the image yourself, see [Building from source](docs/FIRMWARE_BUILD.md).)
 2. **Prepare the board.** Seat the Pico with its components up and its USB connector at the board
    edge marked `CONTROL / PROGRAM` (the BNC connectors are at the opposite edge): the other way round
-   can destroy it. Fit a shunt on the pin pair marked `50Ω` (pins 1-2) of J18, J19 and J21. Leave
-   J11, J20 and J22 empty, and never fit a shunt on J23 (the fan supply). Connect no laser driver and
-   no camera.
+   can destroy it. Set J18, J19 and J21 to the position marked `50Ω` (pins 1-2), and verify the
+   actuator contact direction with a meter before you apply power. Leave J11 and J22 empty, set J20
+   to OFF (150 MHz), and never fit a shunt on J23 (the fan supply). Connect no laser driver and no
+   camera.
 3. **Connect the power and the computer:** the 15 V charger to J17, and the Pico's micro-USB to the
    computer. The green LED `12V OK` comes on.
 4. **Open `http://192.168.242.1/`** in a browser. The page shows the identity of the board and
@@ -65,7 +66,7 @@ something does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
    network link. Use J11 or J17 for that.
 5. **There is no password.** Each computer that can reach the board on the network can arm the
    lasers. Use Wi-Fi only on a network that you control.
-6. **Set each output's mode (J18, J19, J21) before you connect anything to it.**
+6. **Set each output's mode (J18, J19, J21) before you connect anything to it.** Use 1-2 for 50 Ω or 2-3 for Hi-Z, and verify the switch with a meter.
 7. **One laser driver per output.** Never split an output with a BNC tee, and never join J7 and J8.
 8. **Cameras:** build the harness with wires 2, 3, 4, 5 and 7 only, and set every camera to sync
    slave. **Never fit J22 with an IDS camera connected:** 3.3 V can destroy its inputs.
@@ -84,7 +85,7 @@ first time.
 | **Pixel reset** | Camera ports J1–J6 | Holds the camera sensors blank between pulse pairs (optional) |
 | **External Sync Out** | BNC J12 | The same pulse as the camera trigger, for other equipment: a 5 V pulse, only while ARMED |
 
-- Times are set in steps of **6.667 ns**, or **3.333 ns** with the 300 MHz clock jumper J20. The page
+- Times are set in steps of **6.667 ns**, or **3.333 ns** with the 300 MHz clock switch J20. The page
   and every query show the exact value that the hardware makes.
 - Both laser pulses share one width and one frequency.
 - The firmware sets **no laser-driver limits** (pulse width, duty, spacing). Set what your driver is
@@ -112,12 +113,12 @@ Make sure that a metal guide does not touch R70: see [Hardware.md](Hardware.md#m
 | **J12** | External Sync Out, BNC | Equipment that must follow the camera trigger |
 | **J1–J6** | Camera ports | The I/O cable of one camera each |
 | **J11** | Laser enable | A shunt on 1-2, or a normally-closed E-stop switch |
-| **J18**, **J19**, **J21** | Output mode of J7, J8 and J12 | A shunt: 1-2 for a 50 Ω input, 2-3 for a high-impedance input |
-| **J20** | Clock jumper | Nothing (150 MHz), or a shunt (300 MHz overclock). Leave it open unless this Pico passed the [soak test](Hardware.md#clock-jumper-j20-300-mhz-overclock). |
+| **J18**, **J19**, **J21** | Output mode of J7, J8 and J12 | Switch: 1-2 for a 50 Ω input, 2-3 for a high-impedance input; verify with a meter |
+| **J20** | Clock DIP switch | OFF (150 MHz), or ON (300 MHz overclock). Leave it OFF unless this Pico passed the [soak test](Hardware.md#clock-switch-j20-300-mhz-overclock). |
 | **J22** | Camera signal level | Nothing (1.8 V, IDS), or a shunt (3.3 V, EVK4) |
 | **J23** | Fan supply | One 12 V fan, 200 mA maximum. Not a jumper: a shunt shorts the fan supply to ground. |
 
-The jumpers are described in [docs/SETUP.md](docs/SETUP.md#jumpers). The pins, the ratings, the LEDs
+The jumpers and switches are described in [docs/SETUP.md](docs/SETUP.md#jumpers-and-switches). The pins, the ratings, the LEDs
 and the test points are in [Hardware.md](Hardware.md).
 
 ## Connecting
